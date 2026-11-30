@@ -17,7 +17,7 @@
  10. 創界神 (Grandwalker) 技與域   -> 搜尋: function useGrandwalkerSkill
  11. 顕現 (Manifest) 系統與特效    -> 搜尋: function triggerManifestFromHand
 ========================================================================= -->
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>BS v7.4.3.39</title><script src="https://cdn.tailwindcss.com"></script><style>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>BS v7.4.3.40</title><script src="https://cdn.tailwindcss.com"></script><style>
 /* #region 1. 基礎排版、卡背 SVG 與戰場區域樣式 */
 body,html{touch-action:manipulation;overflow-x:hidden!important;overscroll-behavior-x:none}.action-btn,.counter-box,.counter-title,.counter-value,.small-action-btn,body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}body{background-color:#0d0c0b;background-image:radial-gradient(ellipse at 50% 50%,rgba(46,40,34,.45) 0,rgba(10,9,8,.95) 100%),repeating-linear-gradient(135deg,rgba(255,255,255,.012) 0,rgba(255,255,255,.012) 2px,transparent 2px,transparent 8px);color:#dcd6cc;font-family:Cinzel,"Noto Serif TC",PMingLiU,Georgia,serif}.custom-scrollbar::-webkit-scrollbar{display:none}.custom-scrollbar{-ms-overflow-style:none;scrollbar-width:none}:root{--bs-cardback-svg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 280'%3E%3Crect width='200' height='280' rx='13' fill='%23040404'/%3E%3Cg fill='none' stroke='%23dcdcdc' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.5' y='4.5' width='191' height='271' rx='10' stroke-width='2.6'/%3E%3Crect x='11' y='11' width='178' height='258' rx='7' stroke-width='1.1' stroke-opacity='0.6'/%3E%3Cpath d='M5 42 C18 16,48 6,86 14 C122 22,152 6,195 26' stroke-width='3'/%3E%3Cpath d='M10 26 C32 6,76 22,118 10 C152 2,178 14,190 38' stroke-width='1.8'/%3E%3Cpath d='M5 238 C18 264,48 274,86 266 C122 258,152 274,195 254' stroke-width='3'/%3E%3Cpath d='M10 254 C32 274,76 258,118 270 C152 278,178 266,190 242' stroke-width='1.8'/%3E%3Cpath d='M14 5 C4 36,20 82,8 138 C-2 184,18 232,10 275' stroke-width='2.8'/%3E%3Cpath d='M6 28 C22 68,4 114,16 156 C24 192,6 226,18 262' stroke-width='1.5'/%3E%3Cpath d='M186 5 C196 36,180 82,192 138 C202 184,182 232,190 275' stroke-width='2.8'/%3E%3Cpath d='M194 28 C178 68,196 114,184 156 C176 192,194 226,182 262' stroke-width='1.5'/%3E%3Cpath d='M8 46 C26 42,34 24,22 14 C14 8,6 18,16 28' stroke-width='2.2'/%3E%3Cpath d='M192 46 C174 42,166 24,178 14 C186 8,194 18,184 28' stroke-width='2.2'/%3E%3Cpath d='M8 234 C26 238,34 256,22 266 C14 272,6 262,16 252' stroke-width='2.2'/%3E%3Cpath d='M192 234 C174 238,166 256,178 266 C186 272,194 262,184 252' stroke-width='2.2'/%3E%3C/g%3E%3Cg transform='translate(100,128)'%3E%3Cg stroke='%23d4d4d4' stroke-width='1.35' opacity='0.88'%3E%3Cline x1='0' y1='-96' x2='0' y2='96'/%3E%3Cline x1='-74' y1='-74' x2='74' y2='74'/%3E%3Cline x1='74' y1='-74' x2='-74' y2='74'/%3E%3Cline x1='-38' y1='-90' x2='38' y2='90'/%3E%3Cline x1='38' y1='-90' x2='-38' y2='90'/%3E%3Cline x1='-86' y1='-36' x2='86' y2='36'/%3E%3Cline x1='86' y1='-36' x2='-86' y2='36'/%3E%3Cline x1='-20' y1='-93' x2='20' y2='93' stroke-width='0.8'/%3E%3Cline x1='20' y1='-93' x2='-20' y2='93' stroke-width='0.8'/%3E%3Cline x1='-58' y1='-82' x2='58' y2='82' stroke-width='0.8'/%3E%3Cline x1='58' y1='-82' x2='-58' y2='82' stroke-width='0.8'/%3E%3C/g%3E%3Cpolygon points='0,-84 4,-26 0,-18 -4,-26' fill='%23dcdcdc'/%3E%3Cpolygon points='0,84 4,26 0,18 -4,26' fill='%23dcdcdc'/%3E%3Cpolygon points='-64,-64 -18,-22 -14,-14 -22,-18' fill='%23dcdcdc'/%3E%3Cpolygon points='64,-64 18,-22 14,-14 22,-18' fill='%23dcdcdc'/%3E%3Cpolygon points='-64,64 -18,22 -14,14 -22,18' fill='%23dcdcdc'/%3E%3Cpolygon points='64,64 18,22 14,14 22,18' fill='%23dcdcdc'/%3E%3Cpolygon points='-32,-78 -10,-26 -6,-20 -14,-24' fill='%23dcdcdc'/%3E%3Cpolygon points='32,-78 10,-26 6,-20 14,-24' fill='%23dcdcdc'/%3E%3Cpolygon points='-32,78 -10,26 -6,20 -14,24' fill='%23dcdcdc'/%3E%3Cpolygon points='32,78 10,26 6,20 14,24' fill='%23dcdcdc'/%3E%3Ccircle r='50' fill='none' stroke='%23dcdcdc' stroke-width='1.8' stroke-dasharray='7 4'/%3E%3Ccircle r='40' fill='%23050505' stroke='%23e5e5e5' stroke-width='2.2'/%3E%3Cpath d='M-46,-18 C-62,-32 -32,-58 -12,-42 C2,-58 36,-54 26,-32 C52,-38 62,-8 40,8 C58,26 32,52 12,38 C-4,56 -38,50 -28,28 C-54,32 -60,4 -46,-18 Z' fill='none' stroke='%23dcdcdc' stroke-width='2'/%3E%3Cellipse cx='-4' cy='0' rx='46' ry='33' fill='%23050505' stroke='%23ececec' stroke-width='3.8'/%3E%3Cellipse cx='-4' cy='0' rx='41' ry='28' fill='%23050505' stroke='%23888888' stroke-width='1.1'/%3E%3Ctext x='-7' y='17' text-anchor='middle' font-family='Georgia,Times New Roman,serif' font-size='50' font-weight='900' font-style='italic' fill='%23e8e8e8' stroke='%23050505' stroke-width='1.5' letter-spacing='-3'%3EBS%3C/text%3E%3C/g%3E%3Ctext x='100' y='244' text-anchor='middle' font-family='Georgia,Times New Roman,serif' font-size='23' font-weight='900' font-style='italic' fill='%23e2e2e2' letter-spacing='0.6'%3EBattle Spirits%3C/text%3E%3C/svg%3E")}.zone{min-height:100px;background-color:rgba(10,9,8,.18);border:1px solid rgba(186,158,108,.34);border-radius:3px;position:relative;transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease}.field-zone{background:0 0!important;border:none!important;border-radius:0!important;box-shadow:none!important}.card{width:100px;height:140px;background-color:#0e0e0e;border:1px solid rgba(196,168,118,.55);border-radius:3.5px;display:flex;justify-content:center;align-items:center;cursor:grab;position:absolute;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,opacity .15s;box-shadow:0 6px 16px rgba(0,0,0,.85),0 1px 3px rgba(0,0,0,.7);background-size:cover;background-position:center;background-repeat:no-repeat;image-rendering:-webkit-optimize-contrast;transform-origin:center center;color:#a89f91;font-size:10px;font-weight:700;overflow:visible}body.mobile-mode .card{touch-action:none}.card:active{cursor:grabbing;box-shadow:0 14px 30px rgba(0,0,0,.95);z-index:1000!important}.card.has-soul-core{border:2px solid #f87171!important;box-shadow:0 0 12px 3px rgba(239,68,68,.95),0 0 24px 6px rgba(185,28,28,.65),inset 0 0 10px rgba(252,165,165,.55)!important}.card.face-down{background-image:var(--bs-cardback-svg)!important;background-size:100% 100%!important;background-position:center!important;background-color:#050505!important;border:1px solid rgba(220,220,220,.65)!important;box-shadow:0 6px 14px rgba(0,0,0,.85)}.card.face-down::after{content:none!important}.card-controls{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) translateY(90px);display:none;align-items:center;gap:5px;background:rgba(10,9,8,.76);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:3px 7px;border-radius:4px;border:1px solid rgba(186,158,108,.55);box-shadow:0 4px 12px rgba(0,0,0,.8);z-index:60;white-space:nowrap;pointer-events:auto}.field-zone .card .card-controls{display:flex!important;opacity:1!important;visibility:visible!important}.field-bottom-left-dock{position:absolute;left:10px;bottom:10px;top:auto;display:flex;flex-direction:row;align-items:flex-end;gap:10px;max-width:calc(100% - 20px);z-index:25;pointer-events:none}.opponent-field-top .field-bottom-left-dock{bottom:auto;top:10px;left:auto;right:10px;flex-direction:row-reverse;align-items:flex-start}.opponent-main-area>.side-col-left{grid-column:3;grid-row:1;flex-direction:column-reverse}.opponent-main-area>.field-zone{grid-column:2;grid-row:1}.opponent-main-area>.side-col-right{grid-column:1;grid-row:1;flex-direction:column-reverse}.god-zone-wrapper,.openhand-zone-wrapper{pointer-events:auto;width:max-content;max-width:100%;flex-shrink:0;background:rgba(12,11,10,.28);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);border:1px solid rgba(186,158,108,.42);border-radius:3px;padding:5px 8px;display:inline-flex;flex-direction:column;box-shadow:0 4px 14px rgba(0,0,0,.45);transition:border-color .2s,background-color .2s,box-shadow .2s;box-sizing:border-box}.god-zone-wrapper.drag-over,.openhand-zone-wrapper.drag-over{background-color:rgba(176,148,102,.18)!important;border-color:rgba(235,205,145,.85)!important}.god-zone,.openhand-zone{display:inline-flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;width:max-content;min-width:112px;min-height:152px;padding:6px 8px;overflow:visible;background:rgba(10,9,8,.18);border:1px solid rgba(186,158,108,.25);border-radius:3px;position:relative;box-sizing:border-box}.openhand-zone{gap:0!important;padding:6px 10px!important}.openhand-zone .card+.card{margin-left:-52px!important}.god-zone.has-cards{padding-bottom:36px}.openhand-zone.has-cards{padding-bottom:6px}.god-zone .card,.openhand-zone .card{position:relative!important;left:auto!important;top:auto!important;flex-shrink:0;margin:0}.field-zone .god-zone .card .card-controls,.god-zone .card .card-controls{display:flex!important;opacity:1!important;visibility:visible!important;border-color:rgba(255,255,255,.18)}.field-zone .card .card-core-pill,.god-zone .card .card-core-pill{cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;border-radius:2px;transition:background-color .15s,transform .15s}.field-zone .card .card-core-pill:hover,.god-zone .card .card-core-pill:hover{background-color:rgba(56,189,248,.25);transform:scale(1.08)}.field-zone .card .card-core-pill:active,.god-zone .card .card-core-pill:active{cursor:grabbing}.god-zone .card .card-soul-btn{display:none!important}.field-zone .openhand-zone .card .card-controls,.openhand-zone .card .card-controls{display:none!important}.card-btn{background:rgba(24,22,19,.95);color:#e2dacd;border:1px solid rgba(176,148,102,.5);border-radius:2px;width:19px;height:19px;font-size:12px;font-weight:700;display:flex;justify-content:center;align-items:center;cursor:pointer;padding:0;line-height:1;flex-shrink:0;transition:background .15s,color .15s,border-color .15s}.card-btn:hover{background:#d4b886;color:#000;border-color:#fff}.card-btn.soul-active{width:20px;height:20px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);background:linear-gradient(135deg,#fff 0,#cbd5e1 45%,#64748b 100%)!important;border:none!important;border-radius:0!important;color:transparent!important;font-size:0!important;position:relative;filter:drop-shadow(0 0 6px rgba(239,68,68,.95));box-shadow:none!important}.card-btn.soul-active::after{content:"";position:absolute;inset:3.5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fecaca 0,#ef4444 45%,#7f1d1d 100%);box-shadow:inset 0 0 3px #fff;pointer-events:none}.card-core-pill{display:flex;align-items:center;gap:4px;padding:1px 5px;background:rgba(255,255,255,.03);border:1px solid rgba(56,189,248,.25)}.card-core-dot,.physical-core-gem{width:17px;height:17px;display:inline-block;position:relative;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);background:radial-gradient(circle at 35% 30%,#fff 0,#bae6fd 22%,#38bdf8 52%,#0284c7 82%,#0c4a6e 100%);box-shadow:inset 0 0 4px rgba(255,255,255,.9);filter:drop-shadow(0 0 4px rgba(56,189,248,.75));flex-shrink:0;transition:transform .12s ease,filter .12s ease}.card-core-dot::after,.physical-core-gem::after{content:"";position:absolute;inset:3px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);background:linear-gradient(135deg,rgba(255,255,255,.85) 0,rgba(125,211,252,.25) 55%,rgba(2,132,199,.6) 100%);pointer-events:none}.card-core-dot{width:14px;height:14px}.physical-core-gem.interactive-core{cursor:pointer}.physical-core-gem.interactive-core:hover{transform:scale(1.22);filter:drop-shadow(0 0 8px rgba(125,211,252,1))}.core-gem-tray{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;min-height:24px;padding:3px 4px;margin-top:2px}.card-cores{color:#f8fafc;font-size:13px;font-weight:900;min-width:14px;text-align:center;text-shadow:1px 1px 2px #000}.soul-core-token{width:19px;height:19px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);font-size:0px;display:inline-flex;align-items:center;justify-content:center;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;position:relative;transition:transform .15s,filter .15s;z-index:40;background:linear-gradient(135deg,#fff 0,#cbd5e1 45%,#64748b 100%);filter:drop-shadow(0 0 6px rgba(239,68,68,.9))}.soul-core-token::after{content:"";position:absolute;inset:3.5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fecaca 0,#ef4444 45%,#7f1d1d 100%);box-shadow:inset 0 0 3px #fff}.soul-core-token:hover{transform:scale(1.22);filter:drop-shadow(0 0 10px rgba(248,113,113,1))}.soul-core-token:active{cursor:grabbing}.soul-core-slot-empty{width:17px;height:17px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);background:rgba(255,255,255,.08);color:rgba(255,255,255,.35);font-size:8px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s}.soul-core-slot-empty:hover{background:rgba(239,68,68,.45);color:#fff;transform:scale(1.15)}.counter-box{border:1px solid rgba(186,158,108,.42);border-radius:3px;padding:5px 7px;text-align:center;background:rgba(12,11,10,.24);box-shadow:inset 0 0 10px rgba(0,0,0,.28);transition:border-color .2s,box-shadow .2s,background-color .2s;transform:translateZ(0);backface-visibility:hidden}.counter-title{font-size:11px;color:#d8ccb8;font-weight:700;letter-spacing:.1em;margin-bottom:2px;text-transform:uppercase;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.9);transform:translateZ(0)}.counter-value{font-size:15px;font-weight:900;color:#f5efe6;display:flex;align-items:center;justify-content:center;gap:8px;transform:translateZ(0)}.counter-btn{background:rgba(255,255,255,.05);color:#d6cbb9;border:1px solid rgba(176,148,102,.45);border-radius:1px;width:16px;height:16px;display:flex;justify-content:center;align-items:center;cursor:pointer;font-size:11px;line-height:1;transition:all .15s ease}.counter-btn:hover{background:#c8aa76;color:#090a0f;border-color:#fff}.action-btn{font-size:8.5px;border:1px solid rgba(176,148,102,.38);border-radius:1px;padding:3px 5px;background:rgba(16,15,14,.85);color:#d6cbb9;cursor:pointer;text-transform:uppercase;font-weight:700;letter-spacing:.06em;width:100%;margin-top:2px;transition:all .15s ease}.action-btn:hover{background:rgba(196,164,108,.9);color:#090a0f;border-color:#fff}.small-action-btn{font-size:7.5px;font-weight:700;border:1px solid rgba(176,148,102,.38);border-radius:1px;padding:1px 4px;background:rgba(12,12,12,.85);color:#bfb39e;cursor:pointer;position:absolute;top:3px;right:4px;transition:all .15s ease}.small-action-btn:hover{background:rgba(196,164,108,.85);border-color:#fff;color:#000}.highlight-action-btn{font-size:8px;font-weight:900;padding:1.5px 5px;border-radius:1px;cursor:pointer;position:absolute;top:3px;right:4px;letter-spacing:.5px;transition:all .18s ease;text-transform:uppercase}.btn-take-life{background:rgba(127,29,29,.65);border:1px solid rgba(248,113,113,.55);color:#fecaca}.btn-take-life:hover{background:#dc2626;color:#fff;border-color:#fff}.btn-pay-cost{background:rgba(12,74,110,.65);border:1px solid rgba(56,189,248,.55);color:#bae6fd}.btn-pay-cost:hover{background:#0284c7;color:#fff;border-color:#fff}.btn-refresh-state{background:rgba(6,78,59,.7);border:1px solid rgba(52,211,153,.55);color:#a7f3d0;border-radius:1px;transition:all .18s ease}.btn-refresh-state:hover{background:#10b981;color:#050608;border-color:#fff}
 /* #endregion */
@@ -366,7 +366,7 @@ body:not(.mobile-mode) #life-box-p1 .counter-value,body:not(.mobile-mode) #life-
 <header id="main-top-header" class="flex flex-wrap justify-between items-center bg-[#0a0a0a]/90 border border-[#b09466]/40 rounded-sm py-1.5 px-3 flex-none gap-x-2 gap-y-1.5 shadow-lg transition-all duration-200">
 <div class="header-brand-row flex items-center gap-2 flex-shrink-0">
 <div class="relative text-sm sm:text-base font-black tracking-wider text-[#e5dccb] flex items-center gap-1.5 whitespace-nowrap">
-<span id="bs-brand-title-text" class="cursor-pointer hover:text-[#e0b25b] transition-colors" onclick="openChangelogModal()" title="點擊查看更新日誌">BS v7.4.3.39</span>
+<span id="bs-brand-title-text" class="cursor-pointer hover:text-[#e0b25b] transition-colors" onclick="openChangelogModal()" title="點擊查看更新日誌">BS v7.4.3.40</span>
 <button id="btn-changelog" type="button" class="text-[10px] sm:text-xs bg-black/70 border border-[#b09466]/50 hover:bg-[#c8aa76] hover:text-black text-[#e0b25b] px-1.5 py-0.5 rounded-sm cursor-pointer transition-colors leading-none font-bold" onclick="openChangelogModal()" title="查看版本更新日誌">📜 日誌</button>
 <button id="btn-version-gear" type="button" class="text-xs bg-black/70 border border-[#b09466]/50 hover:bg-[#c8aa76] hover:text-black text-[#e0b25b] px-1.5 py-0.5 rounded-sm cursor-pointer transition-colors leading-none" onclick="toggleVersionGearMenu(event)" title="點擊調整版本號數字">⚙️</button>
 <div id="bs-version-gear-menu" class="hidden absolute left-0 top-full mt-1.5 z-[12500] bg-[#0d0c0b]/95 border border-[#c8aa76] rounded-sm shadow-2xl p-2 flex items-center gap-1.5">
@@ -12362,7 +12362,7 @@ ensureMirageFormUI();
 /* =========================================================================
 PART 1: 左上角 BS 版本號齒輪控制（語意化 major.minor：支援 3.7 -> 3.8 -> 3.9 -> 3.10 -> 3.11）
 ========================================================================= */
-const BS_DEFAULT_VERSION = "7.4.3.39";
+const BS_DEFAULT_VERSION = "7.4.3.40";
 const VER_KEY = "bs_app_version_str";
 const VER_BASE_KEY = "bs_app_version_base";
 window.BS_APP_VERSION = BS_DEFAULT_VERSION;
@@ -12676,7 +12676,7 @@ godDeployBtn.classList.add("hidden");
     <div class="changelog-header">
       <div class="flex items-center gap-2.5 flex-wrap">
         <h2 id="changelog-modal-title" class="text-base sm:text-lg font-black tracking-widest text-[#e0b25b]">📜 更新日誌 (CHANGELOG)</h2>
-        <span id="changelog-current-ver" class="text-xs font-black bg-emerald-950/80 border border-emerald-500/60 text-emerald-300 px-2 py-0.5 rounded-sm">v7.4.3.39</span>
+        <span id="changelog-current-ver" class="text-xs font-black bg-emerald-950/80 border border-emerald-500/60 text-emerald-300 px-2 py-0.5 rounded-sm">v7.4.3.40</span>
       </div>
       <button type="button" class="border border-[#b09466]/55 bg-black/70 text-[#dcd6cc] hover:bg-[#c8aa76] hover:text-black px-3 py-1 rounded-sm text-xs font-bold cursor-pointer transition-colors" onclick="closeChangelogModal()">關閉 (✕)</button>
     </div>
@@ -12690,6 +12690,17 @@ godDeployBtn.classList.add("hidden");
 版本更新日誌資料（往後每次更新 3.8、3.9、3.10、3.11… 請於陣列最上方新增物件）
 ========================================================================= */
 window.BS_CHANGELOG = [
+{
+  version: "7.4.3.40",
+  date: "2026-11-30",
+  title: "v7.4.3.40 全新重寫「BS 效果直寫工作室 2.0」：零浮動彈窗三欄工作台、BS 卡面直寫思維、超大點擊面板與完整兼容卡池",
+  highlights: [
+    "【從零重寫：徹底取消浮動彈窗（零出界・零點唔到）】全新 BS 效果工作室 2.0 改採「左原文卡表 × 中 BS 卡面直寫畫布 × 右固定超大編輯面板」三欄滿版架構（平板／手機自動切換分頁並點句直達右面板），任何選項皆在固定捲動區內以 38px+ 大字大按鈕呈現，永遠不再彈出細盒仔或衝出螢幕底部。",
+    "【廢除 3 模式打交，統一為純 BS 卡面直寫思維】不再出現 TRIGGERED / SEQ / 多層程式縮排；每條效果直接按 BS 卡面由上到下條列：一般動作、「藉由 A，使 B（支援行內條件時）」、「尾句強化（計數≥2時不可防止／視為無色）」、「或者（多選一）」與「『這個效果發揮後』」。",
+    "【100% 兼容既有卡池、規則引擎與雲端同步】背後直接輸出標準 BSRuleCompiler AST，支援一鍵「✨ 依原文自動預填」、實時驗證、寫入雲端卡池與多人共用暫存區；頂部同時保留「🩺 捉漏體檢」與「舊版」切換入口。",
+    "【新增 T160 端對端自檢（累計 T01–T160）】驗證工作室 2.0 零浮動彈窗、三欄渲染、純點擊組裝『イザナギ&イザナミ』3 句效果（含尾句計數≥2除外不可防止）並通過規則引擎實戰執行斷言。"
+  ]
+},
 {
   version: "7.4.3.39",
   date: "2026-11-30",
@@ -34214,6 +34225,101 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
             window.toggleBseeSidebar(origSidebarCollapsed);
             sess.cleanup();
           }
+        }      },
+      {
+        id: "T160", group: "碎片積木與引擎新原語", name: "v7.4.3.40：全新重寫「BS 效果工作室 2.0」(零浮動彈窗三欄工作台) 純點擊組裝『イザナギ&イザナミ』3句效果並實戰貫穿驗證",
+        run: async () => {
+          assertCond(typeof window.BSStudioV2?.__testMountCard === "function", "BSStudioV2 未掛載");
+          const mockCard = {
+            number: "__T160_STUDIO2", name: "工作室2.0黃泉測試Spirit", type: "Spirit", cost: 3, attribute: "紫", family: "冥主",
+            effect: "Lv1・Lv2『這個Spirit召喚時』\n可以從空間將1個Core移至自己的Spirit。\n之後，自己有「イザナギ&イザナミ」在場時，藉由將對手廢棄區中的1張卡從對戰中除外，使自己的計數值+1。\n自己的計數值在2或以上時，這個「除外効果」不能被對手的效果防止。",
+            structuredEffects: []
+          };
+          const mockGod = { number: "__T160_GOD", name: "創界神イザナギ&イザナミ", type: "Nexus", cost: 2, attribute: "紫/綠", family: "創界神", effect: "", structuredEffects: [] };
+          const mockOpp = {
+            number: "__T160_OPP", name: "防禦測試Spirit", type: "Spirit", cost: 3, attribute: "白", family: "機人", effect: "",
+            structuredEffects: [{ schema: 28, kind: "CONTINUOUS", minLv: 0, fromZones: ["trash", "field"], targetQuery: { selfOnly: true }, modifier: { immuneToOppEffects: true } }]
+          };
+          window.catalogByNumber.set(mockGod.number, mockGod);
+          window.catalogByNumber.set(mockOpp.number, mockOpp);
+
+          const sess = window.BSStudioV2.__testMountCard(mockCard);
+          let builtScript = null;
+          try {
+            // Confirm 3-column fixed workbench exists & ZERO floating popovers!
+            assertCond(Boolean(document.getElementById("bss2-left") && document.getElementById("bss2-center") && document.getElementById("bss2-right")), "工作室 2.0 必須具備左・中・右三欄固定架構");
+            assertCond(document.querySelectorAll(".bsee-tok-popover").length === 0, "工作室 2.0 絕不可使用任何浮動 .bsee-tok-popover 彈窗");
+
+            // Step 1: Add Triggered『召喚時』effect in right panel
+            document.getElementById("bss2-btn-add-effect")?.click();
+            document.querySelector('[data-bss2-new-ef="AFTER_SUMMON"]')?.click();
+            assertCond(document.querySelectorAll(".bsee-tok-popover").length === 0, "新增效果後依然須保持零浮動彈窗");
+
+            // Step 2: Clause 1 -> MOVE_CORES (Space 1 Core -> Own Spirit)
+            document.querySelector('[data-bss2-add-op="MOVE_CORES"]')?.click();
+
+            // Step 3: Clause 2 -> PAY_THEN ("藉由…使…") with inline whenCond + Cost(EXCLUDE) + Result(COUNTER +1)
+            document.querySelector('[data-bss2-add-root="0"]')?.click();
+            document.querySelector('[data-bss2-add-op="PAY_THEN"]')?.click();
+            const allyNameInp = [...document.querySelectorAll("#bss2-insp-body input")].find(i => (i.placeholder || "").includes("イザナギ"));
+            assertCond(Boolean(allyNameInp), "右側固定面板應直接提供「己方有指定卡名」輸入框");
+            allyNameInp.value = "イザナギ&イザナミ";
+            allyNameInp.dispatchEvent(new Event("change"));
+
+            document.querySelector('[data-bss2-add-sub="0:1.cost"]')?.click();
+            document.querySelector('[data-bss2-add-op="EXCLUDE"]')?.click();
+            document.querySelector('[data-bss2-add-sub="0:1.then"]')?.click();
+            document.querySelector('[data-bss2-add-op="COUNTER"]')?.click();
+
+            // Step 4: Clause 3 -> TRAILING_MOD (default Count>=2, exclude, unpreventable)
+            document.querySelector('[data-bss2-add-root="0"]')?.click();
+            document.querySelector('[data-bss2-add-op="TRAILING_MOD"]')?.click();
+            assertCond(document.querySelectorAll(".bsee-tok-popover").length === 0, "全程組裝完畢必須維持 0 個浮動彈窗");
+
+            const draft = sess.getDraft();
+            const vRes = window.BSRuleCompiler.validate(draft);
+            assertCond(vRes.ok, `工作室 2.0 組裝結果必須通過 BSRuleCompiler.validate：${vRes.errors.join("; ")}`);
+            builtScript = draft[0]?.script;
+            assertCond(builtScript?.type === "SEQ" && builtScript.nodes.length === 3, "應產生 3 句平排 SEQ");
+            assertCond(builtScript.nodes[1]?.type === "PAY_THEN" && builtScript.nodes[1]?.whenCond?.hasAllyName === "イザナギ&イザナミ", "第 2 句應為帶行內條件的藉由…使…");
+            assertCond(builtScript.nodes[2]?.type === "TRAILING_MOD" && builtScript.nodes[2]?.effectTag === "exclude" && builtScript.nodes[2]?.cond?.minCount === 2, "第 3 句應為計數≥2除外不可防止尾句");
+          } finally {
+            sess.cleanup();
+          }
+
+          // Runtime execution check with the AST produced purely by Studio 2.0 UI clicks!
+          const prevAutoPick = window.__bsSelfTestAutoPick;
+          const prevOpt = window.__bsSelfTestAutoOptional;
+          window.__bsSelfTestAutoPick = true;
+          window.__bsSelfTestAutoOptional = true;
+          window.catalogByNumber.set(mockCard.number, mockCard);
+          const sp = makeTestCard("__t160_sp", "p1", mockCard.number, "field-p1", { cores: 1 });
+          const god = makeTestCard("__t160_god", "p1", mockGod.number, "zone-god-p1", { cores: 2 });
+          const oppTr = makeTestCard("__t160_opp", "p2", mockOpp.number, "zone-trash-p2", { cores: 0 });
+          try {
+            gameState.cards[sp.id] = sp;
+            gameState.cards[god.id] = god;
+            gameState.cards[oppTr.id] = oppTr;
+            gameState.p1_count = 1;
+            BSComputedState.invalidate?.();
+            await executeAstNode(builtScript, { owner: "p1", sourceCard: sp });
+            assertCond(oppTr.zone === "zone-trash-p2" && gameState.p1_count === 1, `計數=1時應被抗性擋住（zone=${oppTr.zone}, cnt=${gameState.p1_count}）`);
+
+            gameState.p1_count = 2;
+            BSComputedState.invalidate?.();
+            await executeAstNode(builtScript, { owner: "p1", sourceCard: sp });
+            assertCond(oppTr.zone === "zone-exclude-p2" && gameState.p1_count === 3, `計數=2時尾句應貫穿除外並使計數+1（zone=${oppTr.zone}, cnt=${gameState.p1_count}）`);
+            return "BS 效果工作室 2.0（零浮動彈窗三欄直寫＋純點擊組裝＋實戰貫穿執行）PASS";
+          } finally {
+            window.__bsSelfTestAutoPick = prevAutoPick;
+            window.__bsSelfTestAutoOptional = prevOpt;
+            delete gameState.cards[sp.id];
+            delete gameState.cards[god.id];
+            delete gameState.cards[oppTr.id];
+            window.catalogByNumber.delete(mockCard.number);
+            window.catalogByNumber.delete(mockGod.number);
+            window.catalogByNumber.delete(mockOpp.number);
+          }
         }
       }
     ];
@@ -46859,4 +46965,1714 @@ body.bs-full-manual-mode .god-domain-inline{display:none!important}
 }
 </style>
 <!-- #endregion -->
+
+<!-- #region 31. [v7.4.3.40 全新重寫] BS 效果直寫工作室 2.0（零浮動彈窗三欄固定工作台 × BS 原生卡面直寫思維） -->
+<style>
+#bs-studio-v2-modal{
+  position:fixed;inset:0;z-index:31500;
+  background:rgba(5,5,4,0.92);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  display:flex;align-items:stretch;justify-content:center;padding:8px;box-sizing:border-box;
+  font-family:"Noto Sans TC","PingFang TC",system-ui,-apple-system,sans-serif;
+  color:#f3ede2;
+}
+#bs-studio-v2-modal.hidden{display:none!important}
+.bss2-shell{
+  width:min(1820px,100%);height:100%;max-height:100%;
+  background:#0e0d0b;
+  border:1px solid rgba(229,193,120,0.52);
+  border-radius:6px;
+  box-shadow:0 24px 80px rgba(0,0,0,0.95);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.bss2-head{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:10px 16px;
+  background:linear-gradient(180deg,#1c1813 0%,#12100d 100%);
+  border-bottom:1px solid rgba(229,193,120,0.34);
+}
+.bss2-head-l,.bss2-head-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bss2-brand{
+  font-family:Cinzel,"Noto Serif TC",Georgia,serif;
+  font-size:16px;font-weight:900;letter-spacing:0.05em;color:#f5e6c4;white-space:nowrap;
+}
+.bss2-card-pill{
+  font-size:13px;font-weight:900;padding:4px 10px;border-radius:4px;
+  background:rgba(88,28,135,0.48);border:1px solid rgba(192,132,252,0.68);color:#f3e8ff;
+}
+.bss2-valid-pill{
+  font-size:12.5px;font-weight:900;padding:4px 10px;border-radius:4px;
+  background:rgba(6,78,59,0.58);border:1px solid rgba(74,222,128,0.65);color:#bbf7d0;
+}
+.bss2-valid-pill.is-err{
+  background:rgba(127,29,29,0.75);border-color:#f87171;color:#fecaca;
+}
+.bss2-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:36px;padding:7px 13px;border-radius:4px;
+  border:1px solid rgba(229,193,120,0.38);background:#1a1713;color:#f0e6d2;
+  font-size:13px;font-weight:800;cursor:pointer;line-height:1.25;
+  transition:background-color 140ms ease,border-color 140ms ease,color 140ms ease,transform 100ms ease;
+}
+.bss2-btn:hover{background:rgba(229,193,120,0.2);border-color:#e5c178;color:#fff}
+.bss2-btn:active:not(:disabled){transform:translateY(1px)}
+.bss2-btn:disabled{opacity:0.45;cursor:not-allowed}
+.bss2-btn.is-primary{
+  background:linear-gradient(180deg,#e8c67c 0%,#c79c45 100%);
+  border-color:#fae4a8;color:#110d07;font-weight:900;
+}
+.bss2-btn.is-primary:hover{background:linear-gradient(180deg,#f5dc9c 0%,#d7ac54 100%);color:#080706}
+.bss2-btn.is-emerald{background:rgba(6,78,59,0.58);border-color:rgba(74,222,128,0.62);color:#bbf7d0}
+.bss2-btn.is-emerald:hover{background:#22c55e;color:#05140b;border-color:#bbf7d0}
+.bss2-btn.is-violet{background:rgba(76,29,149,0.52);border-color:rgba(192,132,252,0.65);color:#ede9fe}
+.bss2-btn.is-violet:hover{background:#a855f7;color:#0a0612}
+.bss2-btn.is-danger{background:rgba(127,29,29,0.48);border-color:rgba(248,113,113,0.58);color:#fecaca}
+.bss2-btn.is-danger:hover{background:#dc2626;color:#fff;border-color:#fca5a5}
+.bss2-btn.is-active{background:rgba(229,193,120,0.26);border-color:#facc15;color:#fef08a}
+.bss2-btn.is-sm{min-height:30px;padding:4px 9px;font-size:12px}
+
+.bss2-mob-tabs{
+  display:none;flex:0 0 auto;background:#12100d;border-bottom:1px solid rgba(229,193,120,0.26);
+  padding:6px 10px;gap:6px;
+}
+.bss2-mob-tab{
+  flex:1;min-height:38px;border-radius:4px;border:1px solid rgba(229,193,120,0.3);
+  background:#191612;color:#c8bea8;font-size:13.5px;font-weight:900;cursor:pointer;
+}
+.bss2-mob-tab.is-active{background:#e5c178;color:#0e0c09;border-color:#fef08a}
+
+.bss2-body{
+  flex:1 1 0%;min-height:0;display:grid;
+  grid-template-columns:300px minmax(0,1fr) 440px;
+  overflow:hidden;
+}
+.bss2-body.is-left-hidden{grid-template-columns:minmax(0,1fr) 440px}
+.bss2-body.is-left-hidden #bss2-left{display:none}
+.bss2-col{
+  display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;
+}
+#bss2-left{
+  background:#0b0a09;border-right:1px solid rgba(229,193,120,0.24);
+  padding:12px;gap:10px;
+}
+#bss2-center{
+  background:#110f0d;border-right:1px solid rgba(229,193,120,0.24);
+}
+#bss2-right{
+  background:#14120f;
+}
+.bss2-scroll{
+  flex:1 1 0%;min-height:0;overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;scrollbar-color:#c8aa76 #12100d;
+}
+.bss2-input,.bss2-select,.bss2-textarea{
+  width:100%;box-sizing:border-box;
+  background:#090807;color:#f5efe6;
+  border:1px solid rgba(229,193,120,0.42);border-radius:4px;
+  padding:8px 10px;font-size:13.5px;line-height:1.45;outline:none;
+}
+.bss2-input:focus,.bss2-select:focus,.bss2-textarea:focus{
+  border-color:#facc15;box-shadow:0 0 0 2px rgba(250,204,21,0.22);
+}
+
+/* Left Card List & Reference */
+.bss2-card-list{
+  flex:0 0 auto;max-height:190px;overflow-y:auto;
+  display:flex;flex-direction:column;gap:4px;padding-right:2px;
+}
+.bss2-card-row{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:7px 9px;border-radius:4px;border:1px solid rgba(229,193,120,0.18);
+  background:#161411;color:#e8decb;font-size:12.5px;font-weight:700;
+  text-align:left;cursor:pointer;width:100%;
+}
+.bss2-card-row:hover{border-color:#e5c178;background:#211d17}
+.bss2-card-row.is-selected{border-color:#facc15;background:rgba(229,193,120,0.2);color:#fff}
+.bss2-ref-box{
+  flex:1 1 0%;min-height:180px;display:flex;flex-direction:column;gap:8px;
+  padding:10px;border-radius:5px;border:1px solid rgba(229,193,120,0.3);
+  background:#151310;overflow:hidden;
+}
+.bss2-ref-head{display:flex;gap:10px;align-items:flex-start;flex-shrink:0}
+.bss2-ref-img{
+  width:68px;height:95px;object-fit:cover;border-radius:4px;
+  border:1px solid rgba(229,193,120,0.55);background:#000;flex-shrink:0;
+}
+.bss2-ref-effect{
+  flex:1 1 0%;min-height:0;overflow-y:auto;white-space:pre-wrap;
+  font-size:13.5px;line-height:1.72;color:#f3ede2;
+  background:#0a0908;border:1px solid rgba(229,193,120,0.2);border-radius:4px;
+  padding:10px;user-select:text;-webkit-user-select:text;
+}
+
+/* Center BS Direct Card-Text Canvas */
+.bss2-center-bar{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  padding:10px 14px;background:#161310;border-bottom:1px solid rgba(229,193,120,0.24);
+}
+.bss2-canvas{
+  padding:14px 16px 40px 16px;display:flex;flex-direction:column;gap:14px;
+}
+.bss2-ef-card{
+  border:1px solid rgba(229,193,120,0.38);border-radius:6px;
+  background:#171411;overflow:hidden;
+  box-shadow:0 6px 20px rgba(0,0,0,0.45);
+}
+.bss2-ef-card.is-active-ef{border-color:#e5c178}
+.bss2-ef-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  padding:10px 14px;background:linear-gradient(90deg,#251f17 0%,#1a1612 100%);
+  border-bottom:1px solid rgba(229,193,120,0.25);cursor:pointer;
+}
+.bss2-ef-head:hover{background:linear-gradient(90deg,#30271c 0%,#201b15 100%)}
+.bss2-ef-head.is-selected{
+  box-shadow:inset 3px 0 0 #facc15;
+  background:linear-gradient(90deg,rgba(229,193,120,0.22) 0%,#1f1a14 100%);
+}
+.bss2-ef-title{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  font-size:14.5px;font-weight:900;color:#fef3c7;
+}
+.bss2-kind-badge{
+  font-size:11.5px;font-weight:900;padding:3px 8px;border-radius:3px;
+  background:rgba(14,116,144,0.42);border:1px solid rgba(56,189,248,0.65);color:#bae6fd;
+}
+.bss2-kind-badge.is-cont{background:rgba(120,53,15,0.48);border-color:#e5c178;color:#fde68a}
+.bss2-kind-badge.is-rule{background:rgba(88,28,135,0.52);border-color:#c084fc;color:#f3e8ff}
+.bss2-ef-summary{
+  padding:9px 14px;background:#110f0c;border-bottom:1px solid rgba(229,193,120,0.16);
+  font-size:13.5px;line-height:1.65;color:#e5d8bc;
+}
+.bss2-ef-body{
+  padding:12px 14px;display:flex;flex-direction:column;gap:10px;
+}
+
+/* BS Clause Rows */
+.bss2-clause{
+  display:flex;flex-direction:column;gap:8px;
+  padding:11px 13px;border-radius:5px;
+  border:1px solid rgba(229,193,120,0.24);border-left:4px solid #4ade80;
+  background:#1d1a15;cursor:pointer;
+  transition:border-color 140ms ease,background-color 140ms ease;
+}
+.bss2-clause:hover{border-color:rgba(229,193,120,0.65);background:#24201a}
+.bss2-clause.is-selected{
+  border-color:#facc15;background:rgba(229,193,120,0.13);
+  box-shadow:0 0 0 1px rgba(250,204,21,0.35);
+}
+.bss2-clause.is-pay{border-left-color:#f59e0b}
+.bss2-clause.is-trailing{border-left-color:#c084fc;background:rgba(48,22,72,0.34)}
+.bss2-clause.is-barrier{border-left-color:#38bdf8;border-style:dashed;background:rgba(12,34,48,0.35)}
+.bss2-clause.is-ctrl{border-left-color:#e5c178}
+.bss2-clause-top{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+}
+.bss2-clause-text{
+  flex:1;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px;
+  font-size:14px;font-weight:700;line-height:1.6;color:#f5efe6;
+}
+.bss2-num-tag{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:24px;height:24px;padding:0 6px;border-radius:999px;
+  background:rgba(229,193,120,0.18);border:1px solid rgba(229,193,120,0.5);
+  color:#fde68a;font-size:12px;font-weight:900;flex-shrink:0;
+}
+.bss2-pill{
+  display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:3px;
+  font-size:12.5px;font-weight:900;line-height:1.4;
+}
+.bss2-pill.is-cond{background:rgba(14,76,92,0.58);border:1px solid rgba(56,189,248,0.6);color:#bae6fd}
+.bss2-pill.is-unprev{background:rgba(88,28,135,0.58);border:1px solid rgba(192,132,252,0.72);color:#f3e8ff}
+.bss2-pill.is-opt{background:rgba(68,52,14,0.65);border:1px solid rgba(250,204,21,0.55);color:#fef08a}
+.bss2-clause-acts{display:inline-flex;align-items:center;gap:4px;flex-shrink:0}
+.bss2-sub-group{
+  margin-left:12px;padding-left:12px;border-left:2px dashed rgba(229,193,120,0.34);
+  display:flex;flex-direction:column;gap:7px;
+}
+.bss2-sub-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-size:12.5px;font-weight:900;color:#e5c178;
+}
+.bss2-add-line-btn{
+  width:100%;min-height:40px;padding:8px 12px;border-radius:4px;
+  border:1.5px dashed rgba(74,222,128,0.55);background:rgba(6,78,59,0.22);
+  color:#bbf7d0;font-size:13.5px;font-weight:900;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.bss2-add-line-btn:hover{background:rgba(16,185,129,0.32);border-color:#4ade80;color:#fff}
+
+/* Right Fixed Dedicated Inspector Panel */
+.bss2-insp-head{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:12px 16px;background:linear-gradient(90deg,#241e16 0%,#181511 100%);
+  border-bottom:1px solid rgba(229,193,120,0.32);
+}
+.bss2-insp-title{font-size:15px;font-weight:900;color:#fde68a}
+.bss2-insp-body{
+  padding:14px 16px 40px 16px;display:flex;flex-direction:column;gap:16px;
+}
+.bss2-sec{
+  display:flex;flex-direction:column;gap:8px;
+  padding:12px;border-radius:5px;border:1px solid rgba(229,193,120,0.24);
+  background:#1b1814;
+}
+.bss2-sec-title{
+  font-size:13px;font-weight:900;color:#e5c178;letter-spacing:0.02em;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.bss2-chip-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
+}
+.bss2-chip-grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bss2-chip-grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bss2-opt-btn{
+  min-height:40px;padding:8px 10px;border-radius:4px;
+  border:1px solid rgba(229,193,120,0.28);background:#12100d;color:#e8decb;
+  font-size:13px;font-weight:800;text-align:left;cursor:pointer;line-height:1.35;
+  white-space:normal;word-break:break-word;
+  transition:background-color 120ms ease,border-color 120ms ease,color 120ms ease;
+}
+.bss2-opt-btn:hover{border-color:#e5c178;background:#241f18;color:#fff}
+.bss2-opt-btn.is-active{
+  background:rgba(229,193,120,0.26);border-color:#facc15;color:#fef08a;
+  box-shadow:inset 0 0 0 1px rgba(250,204,21,0.45);
+}
+.bss2-opt-btn.is-center{text-align:center}
+.bss2-field-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bss2-field{display:flex;flex-direction:column;gap:4px}
+.bss2-field > span{font-size:12px;font-weight:800;color:#c8bea8}
+.bss2-stepper{
+  display:inline-flex;align-items:center;gap:6px;
+}
+.bss2-stepper button{
+  width:40px;height:40px;border-radius:4px;border:1px solid rgba(229,193,120,0.45);
+  background:#12100d;color:#fef08a;font-size:18px;font-weight:900;cursor:pointer;
+}
+.bss2-stepper button:hover{background:#e5c178;color:#0e0c09}
+.bss2-stepper .bss2-step-num{
+  min-width:48px;text-align:center;font-size:17px;font-weight:900;color:#fff;
+  font-variant-numeric:tabular-nums;
+}
+.bss2-foot{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:10px 16px;background:#100e0c;border-top:1px solid rgba(229,193,120,0.34);
+}
+.bss2-status{font-size:13px;font-weight:700;color:#d6cbb9}
+.bss2-mob-back{display:none}
+
+@media (max-width: 1080px){
+  #bs-studio-v2-modal{padding:0}
+  .bss2-shell{border-radius:0;border:none}
+  .bss2-mob-tabs{display:flex}
+  .bss2-body,.bss2-body.is-left-hidden{grid-template-columns:minmax(0,1fr)!important}
+  #bss2-left,#bss2-center,#bss2-right{display:none!important;border-right:none}
+  .bss2-body[data-mob-tab="left"] #bss2-left{display:flex!important}
+  .bss2-body[data-mob-tab="center"] #bss2-center{display:flex!important}
+  .bss2-body[data-mob-tab="right"] #bss2-right{display:flex!important}
+  .bss2-mob-back{display:inline-flex}
+  #bss2-btn-toggle-left{display:none}
+}
+</style>
+
+<div id="bs-studio-v2-modal" class="hidden" role="dialog" aria-modal="true" aria-label="BS 效果直寫工作室 2.0">
+  <div class="bss2-shell">
+    <header class="bss2-head">
+      <div class="bss2-head-l">
+        <button type="button" id="bss2-btn-toggle-left" class="bss2-btn is-sm" onclick="BSStudioV2.toggleLeftSidebar()">◧ 收合卡表</button>
+        <span class="bss2-brand">BS 效果工作室 2.0</span>
+        <span id="bss2-card-badge" class="bss2-card-pill">尚未選擇卡牌</span>
+        <span id="bss2-valid-badge" class="bss2-valid-pill">✅ 就緒</span>
+      </div>
+      <div class="bss2-head-r">
+        <button type="button" id="bss2-btn-auto-parse" class="bss2-btn is-violet is-sm" onclick="BSStudioV2.autoParseFromCardText()" title="根據左側卡牌原文自動拆解並預填為 BS 句型">✨ 依原文預填</button>
+        <button type="button" id="bss2-btn-json-toggle" class="bss2-btn is-sm" onclick="BSStudioV2.toggleJsonView()">{} JSON</button>
+        <button type="button" class="bss2-btn is-sm" onclick="BSStudioV2.openAudit()">🩺 捉漏體檢</button>
+        <button type="button" class="bss2-btn is-sm" onclick="BSStudioV2.switchToLegacy()" title="如需要進階批量／舊版視圖可隨時切換">切換舊版</button>
+        <button type="button" id="bss2-btn-save" class="bss2-btn is-primary" onclick="BSStudioV2.saveChanges()">💾 儲存並套用</button>
+        <button type="button" class="bss2-btn is-sm" onclick="BSStudioV2.close()">關閉 ✕</button>
+      </div>
+    </header>
+
+    <div class="bss2-mob-tabs" role="tablist">
+      <button type="button" class="bss2-mob-tab" data-bss2-mtab="left" onclick="BSStudioV2.setMobileTab('left')">📜 選卡・原文</button>
+      <button type="button" class="bss2-mob-tab is-active" data-bss2-mtab="center" onclick="BSStudioV2.setMobileTab('center')">🎴 效果直寫</button>
+      <button type="button" class="bss2-mob-tab" data-bss2-mtab="right" onclick="BSStudioV2.setMobileTab('right')">🎛️ 編輯面板</button>
+    </div>
+
+    <div id="bss2-body" class="bss2-body" data-mob-tab="center">
+      <!-- LEFT: Card Picker & Original Text -->
+      <aside id="bss2-left" class="bss2-col">
+        <select id="bss2-deck-select" class="bss2-select" onchange="BSStudioV2.onDeckChange()"></select>
+        <div style="display:flex;gap:6px">
+          <input id="bss2-search" class="bss2-input" type="search" placeholder="搜尋卡號／卡名／效果…" oninput="BSStudioV2.renderCardList()">
+        </div>
+        <div id="bss2-card-list" class="bss2-card-list bss2-scroll"></div>
+        <div class="bss2-ref-box">
+          <div class="bss2-ref-head">
+            <img id="bss2-ref-img" class="bss2-ref-img hidden" alt="">
+            <div style="min-width:0;flex:1">
+              <div id="bss2-ref-title" style="font-size:14px;font-weight:900;color:#fde68a">請選擇卡牌</div>
+              <div id="bss2-ref-meta" style="font-size:12px;color:#b8ad99;margin-top:3px"></div>
+            </div>
+          </div>
+          <div style="font-size:12px;font-weight:900;color:#e5c178">📜 原始卡牌效果文字</div>
+          <div id="bss2-ref-effect" class="bss2-ref-effect"></div>
+        </div>
+      </aside>
+
+      <!-- CENTER: BS Direct Card-Text Canvas -->
+      <main id="bss2-center" class="bss2-col">
+        <div class="bss2-center-bar">
+          <span style="font-size:13.5px;font-weight:900;color:#e5d8bc">🎴 BS 卡面效果直寫（點任何一句 ➔ 右邊大面板即刻修改）</span>
+          <button type="button" id="bss2-btn-add-effect" class="bss2-btn is-primary is-sm" onclick="BSStudioV2.selectAddEffect()">＋ 新增一條效果</button>
+        </div>
+        <div id="bss2-canvas" class="bss2-canvas bss2-scroll"></div>
+      </main>
+
+      <!-- RIGHT: Fixed Large Inspector Panel (ZERO POPOVERS!) -->
+      <aside id="bss2-right" class="bss2-col">
+        <div class="bss2-insp-head">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0">
+            <button type="button" class="bss2-btn is-sm bss2-mob-back" onclick="BSStudioV2.setMobileTab('center')">← 返回畫布</button>
+            <span id="bss2-insp-title" class="bss2-insp-title">🎛️ 屬性編輯面板</span>
+          </div>
+        </div>
+        <div id="bss2-insp-body" class="bss2-insp-body bss2-scroll"></div>
+      </aside>
+    </div>
+
+    <footer class="bss2-foot">
+      <span id="bss2-status" class="bss2-status">☁️ 全新零彈窗 BS 直寫工作室：所有選項固定在右側大面板，修改即時同步至卡池與規則引擎。</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button type="button" class="bss2-btn is-sm" onclick="BSStudioV2.revertCard()">♻️ 還原未儲存修改</button>
+        <button type="button" class="bss2-btn is-primary" onclick="BSStudioV2.saveChanges()">💾 儲存並套用</button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<script>
+(function () {
+  const deepClone = (v) => JSON.parse(JSON.stringify(v));
+  const h = (tag, attrs = {}, children = []) => {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k === "className") node.className = v;
+      else if (k === "style" && typeof v === "object") Object.assign(node.style, v);
+      else if (k === "text") node.textContent = v;
+      else if (k.startsWith("on") && typeof v === "function") node[k] = v;
+      else if (k === "disabled" || k === "checked" || k === "selected") node[k] = Boolean(v);
+      else if (v !== undefined && v !== null) node.setAttribute(k, String(v));
+    }
+    (Array.isArray(children) ? children : [children]).forEach(ch => {
+      if (ch == null || ch === false) return;
+      node.appendChild(typeof ch === "string" ? document.createTextNode(ch) : ch);
+    });
+    return node;
+  };
+
+  const COLORS = ["紅", "紫", "綠", "白", "黃", "藍"];
+  const ZONES = [
+    ["field", "場上"], ["trash", "廢棄區"], ["hand", "手牌"], ["openhand", "手元區"],
+    ["deck", "卡組"], ["god", "創界神"], ["burst", "爆裂區"], ["exclude", "除外區"]
+  ];
+  const ZONE_MAP = Object.fromEntries(ZONES);
+  const TYPES = [
+    ["spirit", "Spirit"], ["ultimate", "Ultimate"], ["nexus", "Nexus"],
+    ["brave", "Brave"], ["magic", "Magic"], ["god", "創界神"]
+  ];
+  const TYPE_MAP = Object.fromEntries(TYPES);
+  const EVENTS = [
+    ["AFTER_SUMMON", "召喚時"], ["AFTER_ATTACK_DECLARE", "攻擊時"], ["AFTER_DEPLOY", "配置時"],
+    ["AFTER_ADVENT", "煌臨時"], ["AFTER_MANIFEST", "顯現時"], ["AFTER_TURN_FLIP", "轉醒時"],
+    ["AFTER_BLOCK_DECLARE", "防禦時"], ["AFTER_CARD_DESTROYED", "破壞時"], ["AFTER_CARD_LEAVE_FIELD", "離場時"],
+    ["MAIN_WINDOW", "主要階段"], ["FLASH_WINDOW", "閃光時機"], ["ON_BURST", "爆裂發動時"],
+    ["PHASE_OWN_START", "自己回合開始"], ["PHASE_OPP_START", "對手回合開始"], ["PHASE_OWN_ATTACK_START", "自己攻擊階段開始"],
+    ["AFTER_OWN_COUNT_INCREASED", "計數增加時"], ["ON_REVEALED_FROM_DECK", "從卡組公開時"], ["ON_MILLED_FROM_DECK", "從卡組破棄時"],
+    ["AFTER_ALLY_SUMMON", "己方召喚時"], ["AFTER_OWN_LIFE_REDUCED", "自己生命減少時"]
+  ];
+  const EVENT_MAP = Object.fromEntries(EVENTS);
+  const EFFECT_TAGS = [
+    ["exclude", "「除外效果」"], ["destroy", "「破壞效果」"], ["bp_destroy", "「BP破壞效果」"],
+    ["exhaust", "「疲労効果」"], ["heavy_exhaust", "「重疲労効果」"], ["bounce", "「彈回／手元效果」"],
+    ["core_move", "「移除Core效果」"], ["life_damage", "「生命減少效果」"], ["any", "這個效果（全部）"]
+  ];
+  const TAG_MAP = Object.fromEntries(EFFECT_TAGS);
+  const DEF_SOURCES = [
+    ["spirit", "Spirit"], ["ultimate", "Ultimate"], ["nexus", "Nexus"], ["god", "創界神"],
+    ["magic", "Magic"], ["brave", "Brave"], ["red", "紅色"], ["purple", "紫色"],
+    ["green", "綠色"], ["white", "白色"], ["yellow", "黃色"], ["blue", "藍色"]
+  ];
+  const DEST_ACTIONS = [
+    ["exclude", "🚫 除外（移至除外區）", null],
+    ["trash_destroy", "💥 破壞（移至廢棄區）", "destroy"],
+    ["openhand", "🖐️ 放置至手元區", null],
+    ["hand", "↩️ 返回／加入手牌", null],
+    ["deck_bottom", "⬇️ 返回卡組底", null],
+    ["deck_top", "⬆️ 返回卡組頂", null],
+    ["trash", "🗑️ 送至廢棄區（非破壞）", null],
+    ["field_free", "✨ 免費召喚／配置上場", "freePlay"]
+  ];
+
+  // State
+  let curCardNumber = null;
+  let draftEffects = [];
+  let beforeSnapshot = [];
+  let deckMap = new Map();
+  let selectedDeckId = "";
+  let showJson = false;
+  let selection = { mode: "welcome" };
+  // selection modes:
+  //   { mode: "welcome" }
+  //   { mode: "add_effect" }
+  //   { mode: "edit_header", efIdx }
+  //   { mode: "add_clause", efIdx, containerPath } // containerPath = [] for root script, or e.g. [1, "cost"] / [1, "then"] / [0, "options", 0]
+  //   { mode: "edit_node", efIdx, path }          // path = array of keys/indices into script list
+
+  function getScriptList(ef) {
+    if (!ef || !ef.script) return [];
+    if (ef.script.type === "SEQ") return Array.isArray(ef.script.nodes) ? ef.script.nodes : [];
+    return [ef.script];
+  }
+  function setScriptList(ef, list) {
+    const clean = (list || []).filter(Boolean);
+    if (!clean.length) ef.script = null;
+    else if (clean.length === 1) ef.script = clean[0];
+    else ef.script = { type: "SEQ", nodes: clean };
+  }
+  function getSubList(parentNode, slotKey, optIdx = null) {
+    const raw = slotKey === "options" ? parentNode.options?.[optIdx] : parentNode[slotKey];
+    if (!raw) return [];
+    if (raw.type === "SEQ") return Array.isArray(raw.nodes) ? raw.nodes : [];
+    return [raw];
+  }
+  function setSubList(parentNode, slotKey, list, optIdx = null) {
+    const clean = (list || []).filter(Boolean);
+    const val = !clean.length ? { type: "SEQ", nodes: [] } : (clean.length === 1 ? clean[0] : { type: "SEQ", nodes: clean });
+    if (slotKey === "options") {
+      parentNode.options = Array.isArray(parentNode.options) ? parentNode.options : [{ type: "SEQ", nodes: [] }, { type: "SEQ", nodes: [] }];
+      parentNode.options[optIdx] = val;
+    } else {
+      parentNode[slotKey] = val;
+    }
+  }
+
+  function resolveContainer(efIdx, containerPath) {
+    const ef = draftEffects[efIdx];
+    if (!ef) return null;
+    const p = Array.isArray(containerPath) ? containerPath : [];
+    if (!p.length) {
+      return {
+        get: () => getScriptList(ef),
+        set: (arr) => setScriptList(ef, arr)
+      };
+    }
+    const parentNode = getNodeByPath(efIdx, p.slice(0, p[p.length - 2] === "options" ? -2 : -1));
+    if (!parentNode) return null;
+    if (p[p.length - 2] === "options") {
+      const oi = p[p.length - 1];
+      return {
+        get: () => getSubList(parentNode, "options", oi),
+        set: (arr) => setSubList(parentNode, "options", arr, oi)
+      };
+    }
+    const slotKey = p[p.length - 1];
+    return {
+      get: () => getSubList(parentNode, slotKey),
+      set: (arr) => setSubList(parentNode, slotKey, arr)
+    };
+  }
+
+  function getNodeByPath(efIdx, path) {
+    const ef = draftEffects[efIdx];
+    if (!ef || !Array.isArray(path) || !path.length) return null;
+    let list = getScriptList(ef);
+    let node = null;
+    let i = 0;
+    while (i < path.length) {
+      const seg = path[i];
+      if (typeof seg === "number") {
+        node = list[seg] || null;
+        if (!node) return null;
+        i++;
+      } else if (seg === "options") {
+        const oi = path[i + 1];
+        list = getSubList(node, "options", oi);
+        i += 2;
+      } else {
+        list = getSubList(node, seg);
+        i++;
+      }
+    }
+    return node;
+  }
+
+  function updateNodeByPath(efIdx, path, updater) {
+    const containerPath = path.slice(0, -1);
+    const idx = path[path.length - 1];
+    const box = resolveContainer(efIdx, containerPath);
+    if (!box) return;
+    const arr = [...box.get()];
+    if (idx < 0 || idx >= arr.length) return;
+    const next = typeof updater === "function" ? updater(deepClone(arr[idx])) : updater;
+    if (next === null) arr.splice(idx, 1);
+    else arr[idx] = next;
+    box.set(arr);
+  }
+
+  function summarizeCond(c) {
+    if (!c || typeof c !== "object" || !Object.keys(c).length) return "";
+    const parts = [];
+    if (c.minCount != null) parts.push(`計數 ≥ ${c.minCount}`);
+    if (c.maxCount != null) parts.push(`計數 ≤ ${c.maxCount}`);
+    if (c.hasAllyName) parts.push(`有「${c.hasAllyName}」在場`);
+    if (c.hasAllyFamily) parts.push(`有系統「${c.hasAllyFamily}」在場`);
+    if (c.minSelfCores != null) parts.push(`自身 Core ≥ ${c.minSelfCores}`);
+    if (c.maxLife != null) parts.push(`自己生命 ≤ ${c.maxLife}`);
+    if (c.minOppLife != null) parts.push(`對手生命 ≥ ${c.minOppLife}`);
+    if (c.summonedByEffect) parts.push("以效果召喚");
+    if (c.requireBrave) parts.push("合體中");
+    if (c.prevSucceeded) parts.push("上步成功");
+    if (c.soulCoreInTrash) parts.push("魂Core於廢棄區");
+    if (!parts.length) {
+      return Object.entries(c).slice(0, 2).map(([k, v]) => `${k}:${typeof v === "object" ? "…" : v}`).join("・");
+    }
+    return parts.join(" 且 ");
+  }
+
+  function summarizeQuery(q) {
+    if (!q || typeof q !== "object") return "任意卡牌";
+    if (q.card === "$self" || q.selfOnly) return "這張卡";
+    const ow = q.owner === "self" ? "自己" : (q.owner === "any" ? "雙方" : "對手");
+    const z = Array.isArray(q.zones) && q.zones.length ? q.zones.map(k => ZONE_MAP[k] || k).join("/") : "場上";
+    const cnt = q.all ? "全部" : (q.upTo ? `最多${q.count || 1}張` : `${q.count || 1}張`);
+    const cols = Array.isArray(q.colors) && q.colors.length ? q.colors.join("/") + "色" : "";
+    const tps = Array.isArray(q.types) && q.types.length ? q.types.map(k => TYPE_MAP[k] || k).join("/") : "卡牌";
+    const extra = [];
+    if (q.maxBP != null) extra.push(`BP≤${q.maxBP}`);
+    if (q.maxCost != null) extra.push(`Cost≤${q.maxCost}`);
+    if (Array.isArray(q.nameIncludes) && q.nameIncludes.length) extra.push(`卡名含「${q.nameIncludes.join("/")}」`);
+    if (Array.isArray(q.families) && q.families.length) extra.push(`系統「${q.families.join("/")}」`);
+    return `${ow}${z} ${cnt}${cols}${tps}${extra.length ? `（${extra.join("・")}）` : ""}`;
+  }
+
+  function summarizeNode(node) {
+    if (!node || typeof node !== "object") return "（空白）";
+    if (node.type === "DERIVED_BARRIER") return "『這個效果發揮後』";
+    if (node.type === "TRAILING_MOD") {
+      const cp = summarizeCond(node.cond);
+      const tag = TAG_MAP[node.effectTag || "any"] || "這個效果";
+      const act = node.modKind === "colorless"
+        ? "視為無色（穿透各色裝甲）"
+        : (node.mode === "except"
+          ? `不受「${(node.exceptSources || []).map(k => DEF_SOURCES.find(x => x[0] === k)?.[1] || k).join("／") || "指定"}」以外效果防止`
+          : "不能被對手的效果防止");
+      return `${cp ? cp + "時，" : ""}這個${tag}${act}`;
+    }
+    if (node.type === "PAY_THEN") return "藉由以下代價，使以下結果發生";
+    if (node.type === "CHOOSE") return `或者（多選一：${(node.options || []).length} 項）`;
+    if (node.type === "IF") return `如果「${summarizeCond(node.cond || node.condition) || "點此設定條件"}」`;
+    if (node.type === "REPEAT") return `重複執行 ${node.timesExpr || node.times || 2} 次`;
+    if (node.type === "PARAM_OVERRIDE") return `付費改寫數值 #${node.paramKey || "A"}（${node.defaultVal ?? 1} ➔ ${node.overrideVal ?? 10}）`;
+    if (node.op === "GRAN_RELEASE") return `【界放：${node.amount || 1}】創界神移 ${node.amount || 1} 個 Core ➔ 追加效果`;
+    if (node.op === "MOVE_CARDS") {
+      if (node.mode === "reveal_deck") {
+        const rest = node.restTo === "bottom" ? "卡組底" : (node.restTo === "top" ? "卡組頂" : "廢棄區");
+        return `公開卡組上方 ${node.revealCount || 3} 張檢索（餘下放${rest}）`;
+      }
+      const q = node.query || {};
+      const to = node.to || {};
+      const isDraw = q.zones?.length === 1 && q.zones[0] === "deck" && to.zone === "hand";
+      if (isDraw) return `${q.owner === "opponent" ? "對手" : "自己"}抽 ${q.count || 1} 張卡`;
+      const act = to.zone === "exclude" ? "除外"
+        : (to.zone === "trash" && to.reason === "destroy" ? "破壞"
+        : (to.zone === "openhand" ? "放置至手元區"
+        : (to.zone === "hand" ? "返回／加入手牌"
+        : (to.zone === "deck_bottom" ? "返回卡組底"
+        : (to.zone === "deck_top" ? "返回卡組頂"
+        : (to.zone === "field" ? (to.freePlay ? "免費召喚／配置上場" : "移至場上")
+        : `移至${ZONE_MAP[to.zone] || to.zone || "廢棄區"}`))))));
+      return `將 ${summarizeQuery(q)} ${act}`;
+    }
+    if (node.op === "MOVE_CORES") {
+      const ep = (x, dst) => {
+        if (!x) return dst ? "這張卡" : "空間";
+        if (x.card === "$self") return "這張卡";
+        if (x.query) return summarizeQuery(x.query);
+        const zm = { space: "空間", reserve: "預備區", trash_core: "廢棄區", life: "生命值", pay_cost: "支付 Cost" };
+        const ow = x.zone && x.zone !== "space" ? (x.owner === "opponent" ? "對手" : "自己") : "";
+        return `${ow}${zm[x.zone] || x.zone || ""}`;
+      };
+      if (node.from?.zone === "pay_cost") return `支付 ${node.amount || 1} Cost（不可減輕）`;
+      return `從 ${ep(node.from, false)} 將 ${node.amount || 1} 個 Core 移至 ${ep(node.to, true)}`;
+    }
+    if (node.op === "MODIFY_COUNTER") {
+      const ow = node.owner === "opponent" ? "對手" : "自己";
+      const st = node.stat === "life" ? "生命值" : "計數值";
+      const d = Number(node.delta ?? 1);
+      return `使${ow}的${st} ${d >= 0 ? "+" + d : d}`;
+    }
+    if (node.op === "SET_CARD_STATE") {
+      const sm = { refresh: "回復", exhaust: "疲勞", heavy_exhaust: "重疲勞", flip_turn: "轉醒翻面" };
+      return `${sm[node.state || "refresh"] || "變更狀態"} ${summarizeQuery(node.query || { card: "$self" })}`;
+    }
+    if (node.op === "ADD_MODIFIER") {
+      const sc = { battle: "這次戰鬥期間", turn: "這個回合期間", until_next_own_end: "直到下個自己結束階段", permanent: "常駐", event: "此次事件" }[node.scope || "turn"] || "期間";
+      const m = node.modifier || {};
+      const desc = m.lockCardUseByZoneProp ? "封鎖對手使用與手元/區域同屬性卡牌"
+        : (m.bpDelta ? `BP ${m.bpDelta > 0 ? "+" : ""}${m.bpDelta}`
+        : (m.unblockable ? "不可被防禦"
+        : (m.noBurst ? "不可發動爆裂"
+        : (m.noHandUse ? "不可使用手牌" : (node.text || "持續效果")))));
+      return `${sc}：${desc}`;
+    }
+    if (node.op === "MOVE_SOUL_CORE") return "移動魂 Core（計數區 ⇄ 預備／廢棄區）";
+    if (node.op === "ACTIVATE_BURST") return "立即發動蓋覆中的爆裂";
+    if (node.op === "REORDER_CARDS") return `查看卡組${node.position === "bottom" ? "底" : "頂"} ${node.count || 3} 張並重排`;
+    if (node.op === "INVOKE_CARD_EFFECT") return `借用並發揮目標卡牌的『${EVENT_MAP[node.trigger] || "召喚時"}』效果`;
+    if (node.op === "MANUAL_REMIND") return `💬 ${node.message || node.text || "自定義中文效果"}`;
+    return node.text || node.op || node.type || "效果步驟";
+  }
+
+  function updateValidationBadge() {
+    const badge = document.getElementById("bss2-valid-badge");
+    const saveBtn = document.getElementById("bss2-btn-save");
+    if (!badge) return;
+    const chk = window.BSRuleCompiler?.validate ? window.BSRuleCompiler.validate(draftEffects) : { ok: true, errors: [] };
+    if (chk.ok) {
+      badge.className = "bss2-valid-pill";
+      badge.textContent = `✅ 驗證通過 (${draftEffects.length} 條)`;
+      badge.title = "所有效果結構皆完全符合 BS 規則引擎規格";
+      if (saveBtn) saveBtn.disabled = !curCardNumber;
+    } else {
+      badge.className = "bss2-valid-pill is-err";
+      badge.textContent = `❌ 驗證錯誤 (${chk.errors.length})`;
+      badge.title = chk.errors.join("\n");
+      if (saveBtn) saveBtn.disabled = true;
+    }
+  }
+
+  function isSamePath(a, b) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => v === b[i]);
+  }
+
+  function renderAll() {
+    updateValidationBadge();
+    renderCanvas();
+    renderInspector();
+  }
+
+  function renderClauseItem(efIdx, node, path, numLabel, box) {
+    const isSel = selection.mode === "edit_node" && selection.efIdx === efIdx && isSamePath(selection.path, path);
+    const cls = node.type === "PAY_THEN" ? "is-pay"
+      : (node.type === "TRAILING_MOD" ? "is-trailing"
+      : (node.type === "DERIVED_BARRIER" ? "is-barrier"
+      : (node.type === "IF" || node.type === "CHOOSE" || node.type === "REPEAT" || node.type === "PARAM_OVERRIDE" ? "is-ctrl" : "")));
+
+    const card = h("div", {
+      className: `bss2-clause ${cls}${isSel ? " is-selected" : ""}`,
+      "data-bss2-path": `${efIdx}:${path.join(".")}`,
+      onclick: (ev) => {
+        ev.stopPropagation();
+        selection = { mode: "edit_node", efIdx, path };
+        if (window.innerWidth <= 1080) studio.setMobileTab("right");
+        renderAll();
+      }
+    });
+
+    const arr = box.get();
+    const idx = path[path.length - 1];
+    const acts = h("div", { className: "bss2-clause-acts" }, [
+      idx > 0 ? h("button", { type: "button", className: "bss2-btn is-sm", text: "▲", title: "上移", onclick: (ev) => {
+        ev.stopPropagation();
+        const nxt = [...arr]; [nxt[idx - 1], nxt[idx]] = [nxt[idx], nxt[idx - 1]]; box.set(nxt);
+        selection = { mode: "edit_node", efIdx, path: [...path.slice(0, -1), idx - 1] };
+        renderAll();
+      } }) : null,
+      idx < arr.length - 1 ? h("button", { type: "button", className: "bss2-btn is-sm", text: "▼", title: "下移", onclick: (ev) => {
+        ev.stopPropagation();
+        const nxt = [...arr]; [nxt[idx], nxt[idx + 1]] = [nxt[idx + 1], nxt[idx]]; box.set(nxt);
+        selection = { mode: "edit_node", efIdx, path: [...path.slice(0, -1), idx + 1] };
+        renderAll();
+      } }) : null,
+      h("button", { type: "button", className: "bss2-btn is-danger is-sm", text: "✕", title: "刪除此句", onclick: (ev) => {
+        ev.stopPropagation();
+        const nxt = arr.filter((_, k) => k !== idx);
+        box.set(nxt);
+        selection = { mode: "edit_header", efIdx };
+        renderAll();
+      } })
+    ]);
+
+    const whenStr = summarizeCond(node.whenCond);
+    const hasUnprev = Boolean(node.unpreventable || node.unpreventableRule || node.cannotBePrevented || node.cannotPreventCond);
+    const unprevStr = node.unpreventableRule
+      ? (summarizeCond(node.unpreventableRule.cond) ? `🛡️ ${summarizeCond(node.unpreventableRule.cond)}時不可防止` : "🛡️ 不可被對手效果防止")
+      : (node.cannotPreventCond ? `🛡️ ${summarizeCond(node.cannotPreventCond)}時不可防止` : (hasUnprev ? "🛡️ 不可被對手效果防止" : ""));
+
+    const textRow = h("div", { className: "bss2-clause-text" }, [
+      numLabel ? h("span", { className: "bss2-num-tag", text: numLabel }) : null,
+      whenStr ? h("span", { className: "bss2-pill is-cond", text: `${whenStr}時，` }) : null,
+      node.op && node.optional ? h("span", { className: "bss2-pill is-opt", text: "可以" }) : null,
+      h("span", { text: summarizeNode(node) }),
+      unprevStr ? h("span", { className: "bss2-pill is-unprev", text: unprevStr }) : null
+    ]);
+
+    card.appendChild(h("div", { className: "bss2-clause-top" }, [textRow, acts]));
+
+    const renderSubContainer = (label, containerPath, emptyHint) => {
+      const subBox = resolveContainer(efIdx, containerPath);
+      const subItems = subBox ? subBox.get() : [];
+      const grp = h("div", { className: "bss2-sub-group" }, [
+        h("div", { className: "bss2-sub-head" }, [
+          h("span", { text: label }),
+          h("button", {
+            type: "button", className: "bss2-btn is-emerald is-sm", text: "＋ 加步驟",
+            "data-bss2-add-sub": `${efIdx}:${containerPath.join(".")}`,
+            onclick: (ev) => {
+              ev.stopPropagation();
+              selection = { mode: "add_clause", efIdx, containerPath };
+              if (window.innerWidth <= 1080) studio.setMobileTab("right");
+              renderAll();
+            }
+          })
+        ])
+      ]);
+      if (!subItems.length) {
+        grp.appendChild(h("button", {
+          type: "button", className: "bss2-add-line-btn", text: emptyHint || `＋ 點此在右側面板揀選「${label}」`,
+          onclick: (ev) => {
+            ev.stopPropagation();
+            selection = { mode: "add_clause", efIdx, containerPath };
+            if (window.innerWidth <= 1080) studio.setMobileTab("right");
+            renderAll();
+          }
+        }));
+      } else {
+        subItems.forEach((sn, si) => {
+          grp.appendChild(renderClauseItem(efIdx, sn, [...containerPath, si], null, subBox));
+        });
+      }
+      return grp;
+    };
+
+    if (node.type === "PAY_THEN") {
+      card.append(
+        renderSubContainer("💰 藉由（代價）", [...path, "cost"], "＋ 點此設定代價動作（例如：除外對手廢棄區 1 張卡）"),
+        renderSubContainer("✨ 使（結果）", [...path, "then"], "＋ 點此設定結果動作（例如：自己計數值 +1）")
+      );
+    } else if (node.type === "IF") {
+      card.append(renderSubContainer("✓ 條件達成時執行", [...path, "then"]));
+      if (node.else) card.append(renderSubContainer("✕ 否則（未達成時）", [...path, "else"]));
+    } else if (node.type === "CHOOSE") {
+      const opts = Array.isArray(node.options) && node.options.length ? node.options : [{ type: "SEQ", nodes: [] }, { type: "SEQ", nodes: [] }];
+      opts.forEach((_, oi) => {
+        card.append(renderSubContainer(`⚖️ 選項 ${oi + 1}`, [...path, "options", oi]));
+      });
+    } else if (node.type === "REPEAT" || node.type === "PARAM_OVERRIDE") {
+      card.append(renderSubContainer("▶ 執行內容", [...path, "body"]));
+    } else if (node.op === "GRAN_RELEASE") {
+      card.append(renderSubContainer("✨ 界放達成時發揮", [...path, "then"]));
+    }
+
+    return card;
+  }
+
+  function renderCanvas() {
+    const host = document.getElementById("bss2-canvas");
+    if (!host) return;
+    host.replaceChildren();
+
+    if (!curCardNumber) {
+      host.appendChild(h("div", { style: { padding: "40px 20px", textAlign: "center", color: "#a89e8e", fontSize: "14px" }, text: "請先從左側選擇一張卡牌，即可開始以 BS 直寫方式編輯效果。" }));
+      return;
+    }
+
+    if (showJson) {
+      const ta = h("textarea", { className: "bss2-textarea", style: { minHeight: "520px", fontFamily: "ui-monospace,Consolas,monospace", fontSize: "12.5px" } });
+      ta.value = JSON.stringify(draftEffects, null, 2);
+      const errEl = h("div", { style: { fontSize: "12.5px", color: "#fca5a5", fontWeight: "800" } });
+      ta.oninput = () => {
+        try {
+          const parsed = JSON.parse(ta.value);
+          if (!Array.isArray(parsed)) throw Error("根節點必須是陣列 [...]");
+          draftEffects = parsed;
+          errEl.textContent = "✅ JSON 語法正確（已即時同步）";
+          errEl.style.color = "#86efac";
+          updateValidationBadge();
+        } catch (e) {
+          errEl.textContent = "❌ JSON 錯誤：" + e.message;
+          errEl.style.color = "#fca5a5";
+        }
+      };
+      host.append(errEl, ta);
+      return;
+    }
+
+    if (!draftEffects.length) {
+      host.appendChild(h("div", { className: "bss2-sec", style: { alignItems: "center", padding: "32px 20px", gap: "12px", textAlign: "center" } }, [
+        h("div", { style: { fontSize: "15px", fontWeight: "900", color: "#fde68a" }, text: "這張卡目前未有設定任何效果" }),
+        h("div", { style: { fontSize: "13px", color: "#b8ad99" }, text: "你可以按下方按鈕新增一條效果，或者按頂部「✨ 依原文預填」自動拆解卡面文字。" }),
+        h("button", { type: "button", className: "bss2-btn is-primary", text: "＋ 新增第一條效果", onclick: () => studio.selectAddEffect() })
+      ]));
+      return;
+    }
+
+    draftEffects.forEach((ef, efIdx) => {
+      const isHeadSel = selection.mode === "edit_header" && selection.efIdx === efIdx;
+      const kindCls = ef.kind === "CONTINUOUS" ? "is-cont" : ((ef.kind === "ADVENT_RULE" || ef.kind === "MIRAGE_RULE") ? "is-rule" : "");
+      const kindLbl = { TRIGGERED: "觸發", CONTINUOUS: "常時", REPLACEMENT: "替換", INTERRUPT: "攔截", ADVENT_RULE: "煌臨/顯現", MIRAGE_RULE: "幻境規則" }[ef.kind] || ef.kind;
+      const evLbl = Array.isArray(ef.events) && ef.events.length ? ef.events.map(e => EVENT_MAP[e] || e).join("／") : (ef.header || kindLbl);
+      const lvLbl = ef.minLv != null && Number(ef.minLv) > 0 ? `Lv${ef.minLv}+` : "";
+      const efCard = h("section", { className: "bss2-ef-card" + (selection.efIdx === efIdx ? " is-active-ef" : ""), "data-bss2-ef": String(efIdx) });
+
+      const head = h("div", {
+        className: "bss2-ef-head" + (isHeadSel ? " is-selected" : ""),
+        onclick: () => {
+          selection = { mode: "edit_header", efIdx };
+          if (window.innerWidth <= 1080) studio.setMobileTab("right");
+          renderAll();
+        }
+      }, [
+        h("div", { className: "bss2-ef-title" }, [
+          h("span", { className: `bss2-kind-badge ${kindCls}`, text: `#${efIdx + 1} ${kindLbl}` }),
+          lvLbl ? h("span", { className: "bss2-pill is-opt", text: lvLbl }) : null,
+          h("span", { text: ef.kind === "TRIGGERED" ? `『${evLbl}』` : (ef.header || kindLbl) }),
+          ef.oncePerTurn ? h("span", { className: "bss2-pill is-cond", text: ef.oncePerTurn === "name" ? "同名每回合1次" : "每回合1次" }) : null,
+          ef.condition && Object.keys(ef.condition).length ? h("span", { className: "bss2-pill is-cond", text: `條件：${summarizeCond(ef.condition)}` }) : null
+        ]),
+        h("div", { style: { display: "flex", gap: "4px" } }, [
+          efIdx > 0 ? h("button", { type: "button", className: "bss2-btn is-sm", text: "▲", onclick: (ev) => { ev.stopPropagation(); [draftEffects[efIdx - 1], draftEffects[efIdx]] = [draftEffects[efIdx], draftEffects[efIdx - 1]]; selection = { mode: "edit_header", efIdx: efIdx - 1 }; renderAll(); } }) : null,
+          h("button", { type: "button", className: "bss2-btn is-sm", text: "複製", onclick: (ev) => { ev.stopPropagation(); draftEffects.splice(efIdx + 1, 0, deepClone(ef)); selection = { mode: "edit_header", efIdx: efIdx + 1 }; renderAll(); } }),
+          h("button", { type: "button", className: "bss2-btn is-danger is-sm", text: "刪除", onclick: (ev) => { ev.stopPropagation(); draftEffects.splice(efIdx, 1); selection = draftEffects.length ? { mode: "edit_header", efIdx: Math.max(0, efIdx - 1) } : { mode: "welcome" }; renderAll(); } })
+        ])
+      ]);
+      efCard.appendChild(head);
+
+      const body = h("div", { className: "bss2-ef-body" });
+      if (ef.kind === "CONTINUOUS" || ef.kind === "ADVENT_RULE" || ef.kind === "MIRAGE_RULE") {
+        const desc = ef.kind === "CONTINUOUS"
+          ? `常時屬性：${Object.entries(ef.modifier || {}).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join("、") || "點擊上方標題於右側面板設定常時屬性"}`
+          : (ef.kind === "MIRAGE_RULE"
+            ? `幻境 Cost ${ef.mirageCost ?? 0}（減輕：${ef.mirageReduction || "無"}）`
+            : `煌臨／顯現規則（${ef.adventType || "contract_advent"}・最低計數 C${ef.minCount ?? 0}+）`);
+        body.appendChild(h("div", {
+          className: "bss2-clause is-ctrl" + (isHeadSel ? " is-selected" : ""),
+          text: desc,
+          onclick: () => { selection = { mode: "edit_header", efIdx }; if (window.innerWidth <= 1080) studio.setMobileTab("right"); renderAll(); }
+        }));
+      } else {
+        const rootBox = resolveContainer(efIdx, []);
+        const list = rootBox.get();
+        if (list.length && window.BSPhraseBridge?.summarizeNaturalZh) {
+          efCard.appendChild(h("div", { className: "bss2-ef-summary", text: "📝 預覽：" + window.BSPhraseBridge.summarizeNaturalZh(ef.script) }));
+        }
+        list.forEach((node, ni) => {
+          body.appendChild(renderClauseItem(efIdx, node, [ni], `${ni + 1}`, rootBox));
+        });
+        body.appendChild(h("button", {
+          type: "button", className: "bss2-add-line-btn",
+          "data-bss2-add-root": String(efIdx),
+          text: "＋ 在此效果新增一句（動作／藉由使／尾句不可防止／或者…）",
+          onclick: () => {
+            selection = { mode: "add_clause", efIdx, containerPath: [] };
+            if (window.innerWidth <= 1080) studio.setMobileTab("right");
+            renderAll();
+          }
+        }));
+      }
+
+      efCard.appendChild(body);
+      host.appendChild(efCard);
+    });
+  }
+
+  // Reusable Right Panel Builders (Zero Popovers!)
+  function renderConditionSection(title, condObj, onChange) {
+    const c = deepClone(condObj && typeof condObj === "object" ? condObj : {});
+    const commit = () => {
+      Object.keys(c).forEach(k => {
+        if (c[k] === undefined || c[k] === "" || c[k] === null || c[k] === false) delete c[k];
+      });
+      onChange(Object.keys(c).length ? c : undefined);
+    };
+    const sec = h("div", { className: "bss2-sec" }, [
+      h("div", { className: "bss2-sec-title" }, [
+        h("span", { text: title }),
+        Object.keys(c).length ? h("button", { type: "button", className: "bss2-btn is-danger is-sm", text: "清空條件", onclick: () => onChange(undefined) }) : null
+      ])
+    ]);
+
+    const presets = h("div", { className: "bss2-chip-grid" }, [
+      ["⚡ 計數值 ≥ 2", () => { c.minCount = 2; commit(); }, c.minCount === 2],
+      ["⚡ 計數值 ≥ 4", () => { c.minCount = 4; commit(); }, c.minCount === 4],
+      ["🔵 自身 Core ≥ 3", () => { c.minSelfCores = 3; commit(); }, c.minSelfCores === 3],
+      ["✨ 以效果召喚時", () => { c.summonedByEffect = !c.summonedByEffect; commit(); }, Boolean(c.summonedByEffect)],
+      ["🔗 合體中", () => { c.requireBrave = !c.requireBrave; commit(); }, Boolean(c.requireBrave)],
+      ["❤️ 自己生命 ≤ 3", () => { c.maxLife = c.maxLife === 3 ? undefined : 3; commit(); }, c.maxLife === 3]
+    ].map(([lbl, fn, active]) => h("button", { type: "button", className: "bss2-opt-btn" + (active ? " is-active" : ""), text: lbl, onclick: fn })));
+    sec.appendChild(presets);
+
+    const row1 = h("div", { className: "bss2-field-row" });
+    const cntInp = h("input", { className: "bss2-input", type: "number", min: "0", max: "99", value: c.minCount ?? "", placeholder: "例：2" });
+    cntInp.onchange = () => { c.minCount = cntInp.value === "" ? undefined : Number(cntInp.value); commit(); };
+    const coreInp = h("input", { className: "bss2-input", type: "number", min: "0", max: "99", value: c.minSelfCores ?? "", placeholder: "例：3" });
+    coreInp.onchange = () => { c.minSelfCores = coreInp.value === "" ? undefined : Number(coreInp.value); commit(); };
+    row1.append(h("label", { className: "bss2-field" }, [h("span", { text: "自己計數值 ≥ (minCount)" }), cntInp]), h("label", { className: "bss2-field" }, [h("span", { text: "自身 Core ≥ (minSelfCores)" }), coreInp]));
+    sec.appendChild(row1);
+
+    const nameInp = h("input", { className: "bss2-input", value: c.hasAllyName || "", placeholder: "例：イザナギ&イザナミ（多個可用逗號分隔）" });
+    nameInp.onchange = () => { c.hasAllyName = nameInp.value.trim() || undefined; commit(); };
+    const famInp = h("input", { className: "bss2-input", value: c.hasAllyFamily || "", placeholder: "例：冥主、眷屬、光導" });
+    famInp.onchange = () => { c.hasAllyFamily = famInp.value.trim() || undefined; commit(); };
+    sec.append(
+      h("label", { className: "bss2-field" }, [h("span", { text: "己方場上／創界神有指定卡名 (hasAllyName)" }), nameInp]),
+      h("label", { className: "bss2-field" }, [h("span", { text: "己方場上有指定系統 (hasAllyFamily)" }), famInp])
+    );
+    return sec;
+  }
+
+  function renderQuerySection(title, qObj, onChange, opts = {}) {
+    const q = deepClone(qObj && typeof qObj === "object" ? qObj : { owner: "opponent", zones: ["field"], count: 1 });
+    const commit = () => onChange(q);
+    const sec = h("div", { className: "bss2-sec" }, [h("div", { className: "bss2-sec-title", text: title })]);
+
+    if (!opts.hideOwner) {
+      sec.appendChild(h("div", { className: "bss2-chip-grid cols-3" }, [
+        ["opponent", "對手"], ["self", "自己"], ["any", "雙方"]
+      ].map(([v, l]) => h("button", {
+        type: "button", className: "bss2-opt-btn is-center" + ((q.owner || "opponent") === v ? " is-active" : ""),
+        text: l, onclick: () => { q.owner = v; commit(); }
+      }))));
+    }
+
+    // Zones
+    const curZ = new Set(Array.isArray(q.zones) ? q.zones : ["field"]);
+    sec.appendChild(h("div", { style: { fontSize: "12px", fontWeight: "800", color: "#c8bea8" }, text: "所在區域（可多選）" }));
+    sec.appendChild(h("div", { className: "bss2-chip-grid cols-4" }, ZONES.map(([v, l]) => h("button", {
+      type: "button", className: "bss2-opt-btn is-center" + (curZ.has(v) ? " is-active" : ""),
+      text: l, onclick: () => {
+        if (curZ.has(v) && curZ.size > 1) curZ.delete(v); else curZ.add(v);
+        q.zones = [...curZ]; commit();
+      }
+    }))));
+
+    // Count
+    if (!opts.hideCount) {
+      const cntRow = h("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" } });
+      cntRow.appendChild(h("div", { className: "bss2-stepper" }, [
+        h("button", { type: "button", text: "−", onclick: () => { q.all = false; q.count = Math.max(1, Number(q.count || 1) - 1); commit(); } }),
+        h("span", { className: "bss2-step-num", text: q.all ? "全部" : `${q.count || 1} 張` }),
+        h("button", { type: "button", text: "+", onclick: () => { q.all = false; q.count = Math.min(20, Number(q.count || 1) + 1); commit(); } })
+      ]));
+      cntRow.appendChild(h("div", { style: { display: "flex", gap: "6px" } }, [
+        h("button", { type: "button", className: "bss2-btn is-sm" + (q.upTo ? " is-active" : ""), text: "最多 (upTo)", onclick: () => { q.upTo = !q.upTo; if (q.upTo) q.all = false; commit(); } }),
+        h("button", { type: "button", className: "bss2-btn is-sm" + (q.all ? " is-active" : ""), text: "全部 (all)", onclick: () => { q.all = !q.all; if (q.all) q.upTo = false; commit(); } })
+      ]));
+      sec.appendChild(cntRow);
+    }
+
+    // Types
+    const curT = new Set(Array.isArray(q.types) ? q.types : []);
+    sec.appendChild(h("div", { style: { fontSize: "12px", fontWeight: "800", color: "#c8bea8" }, text: "卡牌種類（留空＝不限種類）" }));
+    sec.appendChild(h("div", { className: "bss2-chip-grid cols-3" }, TYPES.map(([v, l]) => h("button", {
+      type: "button", className: "bss2-opt-btn is-center" + (curT.has(v) ? " is-active" : ""),
+      text: l, onclick: () => {
+        if (curT.has(v)) curT.delete(v); else curT.add(v);
+        if (curT.size) q.types = [...curT]; else delete q.types;
+        commit();
+      }
+    }))));
+
+    // Colors
+    const curC = new Set(Array.isArray(q.colors) ? q.colors : []);
+    sec.appendChild(h("div", { style: { fontSize: "12px", fontWeight: "800", color: "#c8bea8" }, text: "限定顏色（留空＝不限）" }));
+    sec.appendChild(h("div", { className: "bss2-chip-grid cols-3" }, COLORS.map(col => h("button", {
+      type: "button", className: "bss2-opt-btn is-center" + (curC.has(col) ? " is-active" : ""),
+      text: `${col}色`, onclick: () => {
+        if (curC.has(col)) curC.delete(col); else curC.add(col);
+        if (curC.size) q.colors = [...curC]; else delete q.colors;
+        commit();
+      }
+    }))));
+
+    // BP / Cost / Name / Family
+    const rNum = h("div", { className: "bss2-field-row" });
+    const bpI = h("input", { className: "bss2-input", type: "number", value: q.maxBP ?? "", placeholder: "例：10000" });
+    bpI.onchange = () => { if (bpI.value === "") delete q.maxBP; else q.maxBP = Number(bpI.value); commit(); };
+    const costI = h("input", { className: "bss2-input", type: "number", value: q.maxCost ?? "", placeholder: "例：5" });
+    costI.onchange = () => { if (costI.value === "") delete q.maxCost; else q.maxCost = Number(costI.value); commit(); };
+    rNum.append(h("label", { className: "bss2-field" }, [h("span", { text: "BP 以下 (maxBP)" }), bpI]), h("label", { className: "bss2-field" }, [h("span", { text: "Cost 以下 (maxCost)" }), costI]));
+    sec.appendChild(rNum);
+
+    const nmI = h("input", { className: "bss2-input", value: (q.nameIncludes || []).join(", "), placeholder: "例：黃泉, 神產（逗號分隔）" });
+    nmI.onchange = () => { const a = nmI.value.split(/[,，、]+/).map(s => s.trim()).filter(Boolean); if (a.length) q.nameIncludes = a; else delete q.nameIncludes; commit(); };
+    const fmI = h("input", { className: "bss2-input", value: (q.families || []).join(", "), placeholder: "例：冥主, 眷屬（逗號分隔）" });
+    fmI.onchange = () => { const a = fmI.value.split(/[,，、]+/).map(s => s.trim()).filter(Boolean); if (a.length) q.families = a; else delete q.families; commit(); };
+    sec.append(
+      h("label", { className: "bss2-field" }, [h("span", { text: "卡名包含 (nameIncludes)" }), nmI]),
+      h("label", { className: "bss2-field" }, [h("span", { text: "系統包含 (families)" }), fmI])
+    );
+
+    return sec;
+  }
+
+  function renderUnprevSection(node, defaultTag, onPatch) {
+    const curUr = node.unpreventableRule || (node.unpreventable ? { effectTag: defaultTag, mode: "all", exceptSources: [], cond: null } : null);
+    const sec = h("div", { className: "bss2-sec" }, [
+      h("div", { className: "bss2-sec-title", text: "🛡️ 不可被對手效果防止（單句直接設定）" })
+    ]);
+    const setUr = (r) => onPatch({ unpreventable: undefined, unpreventableRule: r || undefined });
+    sec.appendChild(h("div", { className: "bss2-chip-grid" }, [
+      ["一般（可被防止）", !curUr, () => setUr(null)],
+      ["🛡️ 無條件不可防止", Boolean(curUr && !curUr.cond && curUr.mode !== "except"), () => setUr({ effectTag: defaultTag, mode: "all", exceptSources: [], cond: null })],
+      ["🛡️ 計數 ≥ 2 時不可防止", Boolean(curUr?.cond?.minCount === 2), () => setUr({ effectTag: defaultTag, mode: "all", exceptSources: [], cond: { minCount: 2 } })],
+      ["🛡️ 自身 Core ≥ 3 時不可防止", Boolean(curUr?.cond?.minSelfCores === 3), () => setUr({ effectTag: defaultTag, mode: "all", exceptSources: [], cond: { minSelfCores: 3 } })]
+    ].map(([lbl, act, fn]) => h("button", { type: "button", className: "bss2-opt-btn" + (act ? " is-active" : ""), text: lbl, onclick: fn }))));
+    if (curUr) {
+      sec.appendChild(renderConditionSection("⚙️ 進階：修改此動作不可防止的條件", curUr.cond || {}, (nc) => setUr({ ...curUr, cond: nc || null })));
+    }
+    return sec;
+  }
+
+  function renderInspector() {
+    const titleEl = document.getElementById("bss2-insp-title");
+    const body = document.getElementById("bss2-insp-body");
+    if (!titleEl || !body) return;
+    body.replaceChildren();
+
+    if (selection.mode === "welcome") {
+      titleEl.textContent = "🎛️ 使用說明";
+      body.appendChild(h("div", { className: "bss2-sec" }, [
+        h("div", { style: { fontSize: "14px", fontWeight: "900", color: "#fde68a" }, text: "零彈窗・BS 原生直寫流程" }),
+        h("div", { style: { fontSize: "13px", lineHeight: "1.7", color: "#d6cbb9" }, text: "1. 點中間「＋ 新增一條效果」揀選召喚時／攻擊時／常時等時機。\n2. 順住卡面由上到下逐句加動作（Core 移動、除外、藉由…使…、尾句不可防止）。\n3. 點任何一句，呢個固定大面板就會展開全部按鈕，永遠唔會彈出細窗或衝出螢幕底邊。" })
+      ]));
+      return;
+    }
+
+    if (selection.mode === "add_effect") {
+      titleEl.textContent = "＋ 新增一條 BS 效果";
+      const addEf = (efObj) => {
+        draftEffects.push(efObj);
+        const idx = draftEffects.length - 1;
+        selection = efObj.kind === "TRIGGERED"
+          ? { mode: "add_clause", efIdx: idx, containerPath: [] }
+          : { mode: "edit_header", efIdx: idx };
+        renderAll();
+      };
+      const trigSec = h("div", { className: "bss2-sec" }, [
+        h("div", { className: "bss2-sec-title", text: "選擇觸發時機（空白建立）" }),
+        h("div", { className: "bss2-chip-grid" }, EVENTS.slice(0, 12).map(([evKey, evZh]) => h("button", {
+          type: "button", className: "bss2-opt-btn", text: `✨『${evZh}』`,
+          "data-bss2-new-ef": evKey,
+          onclick: () => addEf({ schema: 28, customEdited: true, kind: "TRIGGERED", minLv: 1, events: [evKey], header: `『${evZh}』`, script: null })
+        })))
+      ]);
+      const otherSec = h("div", { className: "bss2-sec" }, [
+        h("div", { className: "bss2-sec-title", text: "常時・替換・專屬規則" }),
+        h("div", { className: "bss2-chip-grid" }, [
+          ["🛡️ 常時效果", () => addEf({ schema: 28, customEdited: true, kind: "CONTINUOUS", minLv: 1, header: "Lv1・Lv2", targetQuery: { selfOnly: true }, modifier: { bpDelta: 3000 } })],
+          ["🔄 離場／生命替換", () => addEf({ schema: 28, customEdited: true, kind: "REPLACEMENT", minLv: 1, event: "BEFORE_CARD_LEAVE_FIELD", header: "離場替換", script: null })],
+          ["🚫 攔截無效", () => addEf({ schema: 28, customEdited: true, kind: "INTERRUPT", minLv: 1, event: "BEFORE_OPPONENT_MAGIC", header: "攔截無效", script: null })],
+          ["✨ 煌臨／顯現規則", () => addEf({ schema: 28, customEdited: true, kind: "ADVENT_RULE", adventType: "contract_advent", timing: "either_flash", minCount: 0, header: "【契約煌臨】" })],
+          ["🌌 幻境設置規則", () => addEf({ schema: 28, customEdited: true, kind: "MIRAGE_RULE", mirageCost: 2, mirageReduction: "", header: "【幻境】" })]
+        ].map(([lbl, fn]) => h("button", { type: "button", className: "bss2-opt-btn", text: lbl, onclick: fn })))
+      ]);
+      body.append(trigSec, otherSec);
+      return;
+    }
+
+    if (selection.mode === "add_clause") {
+      const { efIdx, containerPath } = selection;
+      const box = resolveContainer(efIdx, containerPath);
+      if (!box) { selection = { mode: "welcome" }; renderInspector(); return; }
+      titleEl.textContent = "＋ 選擇要加入的 BS 句型";
+      const insert = (nodeObj) => {
+        const arr = [...box.get(), nodeObj];
+        box.set(arr);
+        selection = { mode: "edit_node", efIdx, path: [...containerPath, arr.length - 1] };
+        renderAll();
+      };
+      const emptySeq = () => ({ type: "SEQ", nodes: [] });
+
+      const actSec = h("div", { className: "bss2-sec" }, [
+        h("div", { className: "bss2-sec-title", text: "BS 常用動作" }),
+        h("div", { className: "bss2-chip-grid" }, [
+          ["🔵 移動／增加 Core", "MOVE_CORES", () => insert({ op: "MOVE_CORES", from: { zone: "space" }, to: { query: { owner: "self", zones: ["field"], types: ["spirit"], count: 1 } }, amount: 1, optional: true })],
+          ["🚫 除外卡牌", "EXCLUDE", () => insert({ op: "MOVE_CARDS", query: { owner: "opponent", zones: ["trash"], count: 1 }, to: { owner: "card_owner", zone: "exclude" }, optional: true })],
+          ["💥 破壞場上卡牌", "DESTROY", () => insert({ op: "MOVE_CARDS", query: { owner: "opponent", zones: ["field"], types: ["spirit"], count: 1 }, to: { owner: "card_owner", zone: "trash", reason: "destroy" }, optional: false })],
+          ["🖐️ 放置至手元區", "OPENHAND", () => insert({ op: "MOVE_CARDS", query: { owner: "opponent", zones: ["field"], types: ["spirit", "ultimate"], count: 1 }, to: { owner: "card_owner", zone: "openhand" }, optional: false })],
+          ["↩️ 返回手牌／卡組底", "BOUNCE", () => insert({ op: "MOVE_CARDS", query: { owner: "opponent", zones: ["field"], types: ["spirit"], count: 1 }, to: { owner: "card_owner", zone: "hand" }, optional: false })],
+          ["🃏 抽牌", "DRAW", () => insert({ op: "MOVE_CARDS", query: { owner: "self", zones: ["deck"], position: "top", count: 1 }, to: { owner: "self", zone: "hand" }, optional: false })],
+          ["💎 計數值／生命值 ±", "COUNTER", () => insert({ op: "MODIFY_COUNTER", owner: "self", stat: "count", delta: 1, optional: false })],
+          ["🔄 回復／疲勞／重疲勞", "STATE", () => insert({ op: "SET_CARD_STATE", state: "refresh", query: { card: "$self" }, optional: false })],
+          ["🔍 公開卡組檢索", "REVEAL", () => insert({ op: "MOVE_CARDS", mode: "reveal_deck", revealCount: 3, pickQuery: { owner: "self", zones: ["deck"], count: 1, upTo: true }, pickTo: { owner: "self", zone: "hand", freePlay: false }, restTo: "bottom", optional: true })],
+          ["🛡️ 期間效果 (BP+/不可防禦)", "MOD", () => insert({ op: "ADD_MODIFIER", scope: "turn", targetQuery: { card: "$self" }, modifier: { bpDelta: 5000 }, optional: false })],
+          ["✨ 【界放】創界神移Core", "GRAN", () => insert({ op: "GRAN_RELEASE", amount: 1, godQuery: { owner: "self", zones: ["god"], types: ["god", "nexus"], count: 1 }, then: emptySeq(), optional: true })],
+          ["💬 自定義中文效果", "MANUAL", () => insert({ op: "MANUAL_REMIND", message: "請輸入自定義中文效果", text: "請輸入自定義中文效果" })]
+        ].map(([lbl, key, fn]) => h("button", { type: "button", className: "bss2-opt-btn", "data-bss2-add-op": key, text: lbl, onclick: fn })))
+      ]);
+
+      const flowSec = h("div", { className: "bss2-sec" }, [
+        h("div", { className: "bss2-sec-title", text: "BS 句型・代價・尾句強化" }),
+        h("div", { className: "bss2-chip-grid" }, [
+          ["🔗 藉由…使…（代價➔結果）", "PAY_THEN", () => insert({ type: "PAY_THEN", cost: emptySeq(), then: emptySeq() })],
+          ["🛡️ 尾句強化（不可防止／無色）", "TRAILING_MOD", () => insert({ type: "TRAILING_MOD", cond: { minCount: 2 }, effectTag: "exclude", modKind: "unpreventable", mode: "all", exceptSources: [] })],
+          ["⚖️ 或者（多選一）", "CHOOSE", () => insert({ type: "CHOOSE", options: [emptySeq(), emptySeq()] })],
+          ["⚡『這個效果發揮後』", "BARRIER", () => insert({ type: "DERIVED_BARRIER", commitStandby: true, text: "這個效果發揮後" })],
+          ["❓ 如果…（條件分支）", "IF", () => insert({ type: "IF", cond: { minCount: 2 }, then: emptySeq() })],
+          ["🔁 重複執行 N 次", "REPEAT", () => insert({ type: "REPEAT", times: 2, body: emptySeq() })]
+        ].map(([lbl, key, fn]) => h("button", { type: "button", className: "bss2-opt-btn", "data-bss2-add-op": key, text: lbl, onclick: fn })))
+      ]);
+
+      body.append(actSec, flowSec);
+      return;
+    }
+
+    if (selection.mode === "edit_header") {
+      const ef = draftEffects[selection.efIdx];
+      if (!ef) { selection = { mode: "welcome" }; renderInspector(); return; }
+      titleEl.textContent = `⚙️ 編輯效果 #${selection.efIdx + 1} 時機與設定`;
+
+      // Lv selector
+      const lvSec = h("div", { className: "bss2-sec" }, [
+        h("div", { className: "bss2-sec-title", text: "發動等級 (Lv)" }),
+        h("div", { className: "bss2-chip-grid cols-4" }, [[0, "不限"], [1, "Lv1+"], [2, "Lv2+"], [3, "Lv3+"]].map(([v, l]) => h("button", {
+          type: "button", className: "bss2-opt-btn is-center" + (Number(ef.minLv ?? 1) === v ? " is-active" : ""),
+          text: l, onclick: () => { ef.minLv = v; renderAll(); }
+        })))
+      ]);
+      body.appendChild(lvSec);
+
+      if (ef.kind === "TRIGGERED") {
+        const curEvs = new Set(Array.isArray(ef.events) ? ef.events : ["AFTER_SUMMON"]);
+        body.appendChild(h("div", { className: "bss2-sec" }, [
+          h("div", { className: "bss2-sec-title", text: "觸發時機（可多選）" }),
+          h("div", { className: "bss2-chip-grid" }, EVENTS.map(([evKey, evZh]) => h("button", {
+            type: "button", className: "bss2-opt-btn" + (curEvs.has(evKey) ? " is-active" : ""),
+            text: `『${evZh}』`, onclick: () => {
+              if (curEvs.has(evKey) && curEvs.size > 1) curEvs.delete(evKey); else curEvs.add(evKey);
+              ef.events = [...curEvs];
+              ef.header = `『${ef.events.map(e => EVENT_MAP[e] || e).join("／")}』`;
+              renderAll();
+            }
+          })))
+        ]));
+
+        body.appendChild(h("div", { className: "bss2-sec" }, [
+          h("div", { className: "bss2-sec-title", text: "次數與回合限定" }),
+          h("div", { className: "bss2-chip-grid" }, [
+            ["不限次數", !ef.oncePerTurn && !ef.oncePerGame, () => { delete ef.oncePerTurn; delete ef.oncePerGame; renderAll(); }],
+            ["🔒 每回合 1 次", ef.oncePerTurn === "card", () => { ef.oncePerTurn = "card"; delete ef.oncePerGame; renderAll(); }],
+            ["🔒 同名每回合 1 次", ef.oncePerTurn === "name", () => { ef.oncePerTurn = "name"; delete ef.oncePerGame; renderAll(); }],
+            ["🌟 整場對戰 1 次", Boolean(ef.oncePerGame), () => { ef.oncePerGame = true; delete ef.oncePerTurn; renderAll(); }],
+            ["👤 自己回合限定", ef.phaseOwner === "self", () => { ef.phaseOwner = ef.phaseOwner === "self" ? undefined : "self"; renderAll(); }],
+            ["👤 對手回合限定", ef.phaseOwner === "opponent", () => { ef.phaseOwner = ef.phaseOwner === "opponent" ? undefined : "opponent"; renderAll(); }]
+          ].map(([l, a, fn]) => h("button", { type: "button", className: "bss2-opt-btn" + (a ? " is-active" : ""), text: l, onclick: fn })))
+        ]));
+      } else if (ef.kind === "CONTINUOUS") {
+        ef.modifier = ef.modifier || {};
+        const mod = ef.modifier;
+        const bpIn = h("input", { className: "bss2-input", type: "number", value: mod.bpDelta ?? "", placeholder: "例：3000" });
+        bpIn.onchange = () => { if (bpIn.value === "") delete mod.bpDelta; else mod.bpDelta = Number(bpIn.value); renderAll(); };
+        body.appendChild(h("div", { className: "bss2-sec" }, [
+          h("div", { className: "bss2-sec-title", text: "🛡️ 常用常時效果屬性" }),
+          h("label", { className: "bss2-field" }, [h("span", { text: "BP 加減 (bpDelta)" }), bpIn]),
+          h("div", { className: "bss2-chip-grid" }, [
+            ["不可被防禦", Boolean(mod.unblockable), () => { if (mod.unblockable) delete mod.unblockable; else mod.unblockable = true; renderAll(); }],
+            ["不受對手效果影響", Boolean(mod.immuneToOppEffects), () => { if (mod.immuneToOppEffects) delete mod.immuneToOppEffects; else mod.immuneToOppEffects = true; renderAll(); }],
+            ["不被對手效果破壞", Boolean(mod.immuneToOppDestroy), () => { if (mod.immuneToOppDestroy) delete mod.immuneToOppDestroy; else mod.immuneToOppDestroy = true; renderAll(); }],
+            ["不被對手效果彈回", Boolean(mod.immuneToOppBounce), () => { if (mod.immuneToOppBounce) delete mod.immuneToOppBounce; else mod.immuneToOppBounce = true; renderAll(); }],
+            ["視為無色", Boolean(mod.colorless), () => { if (mod.colorless) delete mod.colorless; else mod.colorless = true; renderAll(); }],
+            ["對手不可防止我方效果", Boolean(mod.unpreventable), () => { if (mod.unpreventable) delete mod.unpreventable; else mod.unpreventable = true; renderAll(); }]
+          ].map(([l, a, fn]) => h("button", { type: "button", className: "bss2-opt-btn" + (a ? " is-active" : ""), text: l, onclick: fn })))
+        ]));
+      } else if (ef.kind === "MIRAGE_RULE") {
+        const mcI = h("input", { className: "bss2-input", type: "number", min: "0", value: ef.mirageCost ?? 0 });
+        mcI.onchange = () => { ef.mirageCost = Number(mcI.value || 0); renderAll(); };
+        const mrI = h("input", { className: "bss2-input", value: ef.mirageReduction || "", placeholder: "例：紫紫" });
+        mrI.onchange = () => { ef.mirageReduction = mrI.value.trim(); renderAll(); };
+        body.appendChild(h("div", { className: "bss2-sec" }, [
+          h("div", { className: "bss2-sec-title", text: "🌌 幻境設置費用與輕減" }),
+          h("label", { className: "bss2-field" }, [h("span", { text: "幻境 Cost" }), mcI]),
+          h("label", { className: "bss2-field" }, [h("span", { text: "幻境輕減（例：紅紅、紫綠）" }), mrI])
+        ]));
+      }
+
+      body.appendChild(renderConditionSection("❓ 整條效果前提條件（選填）", ef.condition || {}, (nc) => {
+        if (nc) ef.condition = nc; else delete ef.condition;
+        renderAll();
+      }));
+      return;
+    }
+
+    if (selection.mode === "edit_node") {
+      const { efIdx, path } = selection;
+      const node = getNodeByPath(efIdx, path);
+      if (!node) { selection = { mode: "edit_header", efIdx }; renderInspector(); return; }
+      const patch = (obj) => {
+        updateNodeByPath(efIdx, path, (cur) => {
+          const nx = { ...cur, ...obj };
+          Object.keys(nx).forEach(k => { if (nx[k] === undefined) delete nx[k]; });
+          return nx;
+        });
+        renderAll();
+      };
+
+      titleEl.textContent = `✏️ 編輯句型：${summarizeNode(node).slice(0, 26)}`;
+
+      // TRAILING_MOD dedicated BS panel
+      if (node.type === "TRAILING_MOD") {
+        body.appendChild(renderConditionSection("1️⃣ 什麼條件時生效？（例如：計數 ≥ 2）", node.cond || {}, (nc) => patch({ cond: nc || null })));
+
+        body.appendChild(h("div", { className: "bss2-sec" }, [
+          h("div", { className: "bss2-sec-title", text: "2️⃣ 強化前面邊一種效果？" }),
+          h("div", { className: "bss2-chip-grid" }, EFFECT_TAGS.map(([k, l]) => h("button", {
+            type: "button", className: "bss2-opt-btn" + ((node.effectTag || "any") === k ? " is-active" : ""),
+            "data-bss2-tm-tag": k, text: l, onclick: () => patch({ effectTag: k })
+          })))
+        ]));
+
+        const curMode = node.modKind === "colorless" ? "colorless" : (node.mode === "except" ? "except" : "all");
+        body.appendChild(h("div", { className: "bss2-sec" }, [
+          h("div", { className: "bss2-sec-title", text: "3️⃣ 強化內容" }),
+          h("div", { style: { display: "flex", flexDirection: "column", gap: "7px" } }, [
+            ["all", "🛡️ 不能被對手的效果防止（無視一切抗性）", () => patch({ modKind: "unpreventable", mode: "all" })],
+            ["except", "🛡️ 不受［指定豁免］以外的所有效果防止", () => patch({ modKind: "unpreventable", mode: "except" })],
+            ["colorless", "🌈 視為無色（穿透所有顏色裝甲）", () => patch({ modKind: "colorless" })]
+          ].map(([k, l, fn]) => h("button", { type: "button", className: "bss2-opt-btn" + (curMode === k ? " is-active" : ""), text: l, onclick: fn })))
+        ]));
+
+        if (curMode === "except") {
+          const exSet = new Set(Array.isArray(node.exceptSources) ? node.exceptSources : []);
+          body.appendChild(h("div", { className: "bss2-sec" }, [
+            h("div", { className: "bss2-sec-title", text: "🎯 選擇豁免對象（仍可防止此效果的來源）" }),
+            h("div", { className: "bss2-chip-grid cols-3" }, DEF_SOURCES.map(([k, l]) => h("button", {
+              type: "button", className: "bss2-opt-btn is-center" + (exSet.has(k) ? " is-active" : ""),
+              text: l, onclick: () => { if (exSet.has(k)) exSet.delete(k); else exSet.add(k); patch({ exceptSources: [...exSet] }); }
+            })))
+          ]));
+        }
+      } else if (node.type === "PAY_THEN") {
+        body.appendChild(renderConditionSection("❓ 前置條件（例如：有「イザナギ&イザナミ」在場時）", node.whenCond || {}, (nc) => patch({ whenCond: nc })));
+        body.appendChild(h("div", { className: "bss2-sec" }, [
+          h("div", { className: "bss2-sec-title", text: "🔗 藉由 A，使 B（快速新增子步驟）" }),
+          h("div", { className: "bss2-chip-grid" }, [
+            h("button", { type: "button", className: "bss2-btn is-emerald", text: "＋ 加代價步驟 (A)", onclick: () => { selection = { mode: "add_clause", efIdx, containerPath: [...path, "cost"] }; renderAll(); } }),
+            h("button", { type: "button", className: "bss2-btn is-primary", text: "＋ 加結果步驟 (B)", onclick: () => { selection = { mode: "add_clause", efIdx, containerPath: [...path, "then"] }; renderAll(); } })
+          ])
+        ]));
+      } else if (node.type === "IF") {
+        body.appendChild(renderConditionSection("❓ 如果滿足以下條件", node.cond || node.condition || {}, (nc) => patch({ cond: nc || {}, condition: undefined })));
+        body.appendChild(h("div", { className: "bss2-sec" }, [
+          h("div", { className: "bss2-sec-title", text: "「否則（未達成時）」分支" }),
+          h("button", {
+            type: "button", className: "bss2-btn" + (node.else ? " is-danger" : " is-emerald"),
+            text: node.else ? "✕ 移除「否則」分支" : "＋ 開啟「否則」分支",
+            onclick: () => patch({ else: node.else ? undefined : { type: "SEQ", nodes: [] } })
+          })
+        ]));
+      } else if (node.type === "CHOOSE") {
+        const opts = Array.isArray(node.options) ? node.options : [];
+        body.appendChild(h("div", { className: "bss2-sec" }, [
+          h("div", { className: "bss2-sec-title", text: `⚖️ 多選一選項管理（目前 ${opts.length} 項）` }),
+          h("div", { className: "bss2-chip-grid" }, [
+            h("button", { type: "button", className: "bss2-btn is-emerald", text: "＋ 新增一個選項", onclick: () => patch({ options: [...opts, { type: "SEQ", nodes: [] }] }) }),
+            opts.length > 2 ? h("button", { type: "button", className: "bss2-btn is-danger", text: "− 移除最後選項", onclick: () => patch({ options: opts.slice(0, -1) }) }) : null
+          ])
+        ]));
+      } else if (node.op === "MOVE_CARDS" && node.mode !== "reveal_deck") {
+        const to = node.to || { owner: "card_owner", zone: "exclude" };
+        const curDestKey = to.zone === "trash" && to.reason === "destroy" ? "trash_destroy" : (to.zone === "field" && to.freePlay ? "field_free" : (to.zone || "exclude"));
+        body.appendChild(h("div", { className: "bss2-sec" }, [
+          h("div", { className: "bss2-sec-title", text: "1️⃣ 執行動作與去向" }),
+          h("div", { className: "bss2-chip-grid" }, DEST_ACTIONS.map(([k, l, reason]) => h("button", {
+            type: "button", className: "bss2-opt-btn" + (curDestKey === k ? " is-active" : ""),
+            text: l, onclick: () => {
+              const nextTo = { owner: "card_owner", zone: k === "trash_destroy" ? "trash" : (k === "field_free" ? "field" : k) };
+              if (reason === "destroy") nextTo.reason = "destroy";
+              if (reason === "freePlay") nextTo.freePlay = true;
+              patch({ to: nextTo });
+            }
+          }))),
+          h("div", { className: "bss2-chip-grid", style: { marginTop: "4px" } }, [
+            h("button", { type: "button", className: "bss2-opt-btn is-center" + (node.optional ? " is-active" : ""), text: "可以（可選發動）", onclick: () => patch({ optional: true }) }),
+            h("button", { type: "button", className: "bss2-opt-btn is-center" + (!node.optional ? " is-active" : ""), text: "須（強制執行）", onclick: () => patch({ optional: false }) })
+          ])
+        ]));
+        body.appendChild(renderQuerySection("2️⃣ 目標卡牌篩選", node.query, (nq) => patch({ query: nq })));
+        body.appendChild(renderConditionSection("3️⃣ 行內前提條件（選填，免包「如果」框）", node.whenCond || {}, (nc) => patch({ whenCond: nc })));
+        const defTag = to.zone === "exclude" ? "exclude" : (to.reason === "destroy" ? "destroy" : "bounce");
+        body.appendChild(renderUnprevSection(node, defTag, patch));
+      } else if (node.op === "MOVE_CORES") {
+        const makeEpSelector = (secTitle, curEp, isFrom, onSet) => {
+          const curTag = curEp?.card === "$self" ? "self_card"
+            : (curEp?.query ? (curEp.query.zones?.includes("god") ? "god_q" : (curEp.query.owner === "opponent" ? "opp_q" : "self_q"))
+            : `${curEp?.owner || "self"}:${curEp?.zone || "space"}`);
+          const s = h("div", { className: "bss2-sec" }, [
+            h("div", { className: "bss2-sec-title", text: secTitle }),
+            h("div", { className: "bss2-chip-grid" }, [
+              ["🌌 空間", curEp?.zone === "space", () => onSet({ zone: "space" })],
+              ["🃏 這張卡", curEp?.card === "$self", () => onSet({ card: "$self" })],
+              ["🎯 自己 Spirit（可篩卡名）", curTag === "self_q", () => onSet({ query: { owner: "self", zones: ["field"], types: ["spirit"], count: 1 } })],
+              ["✨ 自己創界神（可篩卡名）", curTag === "god_q", () => onSet({ query: { owner: "self", zones: ["god"], types: ["god", "nexus"], count: 1 } })],
+              ["💎 自己預備區", curEp?.zone === "reserve" && curEp?.owner !== "opponent", () => onSet({ owner: "self", zone: "reserve" })],
+              ["🗑️ 自己廢棄區", curEp?.zone === "trash_core" && curEp?.owner !== "opponent", () => onSet({ owner: "self", zone: "trash_core" })],
+              ["🎯 對手場上卡牌", curTag === "opp_q", () => onSet({ query: { owner: "opponent", zones: ["field"], types: ["spirit"], count: 1 } })],
+              ["❤️ 對手生命值", curEp?.zone === "life" && curEp?.owner === "opponent", () => onSet({ owner: "opponent", zone: "life" })]
+            ].map(([l, a, fn]) => h("button", { type: "button", className: "bss2-opt-btn" + (a ? " is-active" : ""), text: l, onclick: fn })))
+          ]);
+          if (curEp?.query) {
+            s.appendChild(renderQuerySection("細部篩選指定卡牌（卡名如「黃泉/神產」・系統・顏色）", curEp.query, (nq) => onSet({ query: nq }), { hideCount: false }));
+          }
+          return s;
+        };
+
+        body.appendChild(h("div", { className: "bss2-sec" }, [
+          h("div", { className: "bss2-sec-title", text: "1️⃣ Core 數量與強制／可選" }),
+          h("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" } }, [
+            h("div", { className: "bss2-stepper" }, [
+              h("button", { type: "button", text: "−", onclick: () => patch({ amount: Math.max(1, Number(node.amount || 1) - 1) }) }),
+              h("span", { className: "bss2-step-num", text: `${node.amount || 1} 個` }),
+              h("button", { type: "button", text: "+", onclick: () => patch({ amount: Math.min(20, Number(node.amount || 1) + 1) }) })
+            ]),
+            h("div", { style: { display: "flex", gap: "6px" } }, [
+              h("button", { type: "button", className: "bss2-btn is-sm" + (node.optional ? " is-active" : ""), text: "可以", onclick: () => patch({ optional: true }) }),
+              h("button", { type: "button", className: "bss2-btn is-sm" + (!node.optional ? " is-active" : ""), text: "須", onclick: () => patch({ optional: false }) })
+            ])
+          ])
+        ]));
+        body.appendChild(makeEpSelector("2️⃣ Core 來源位置", node.from, true, (nf) => patch({ from: nf })));
+        body.appendChild(makeEpSelector("3️⃣ Core 放置目標", node.to, false, (nt) => patch({ to: nt })));
+        body.appendChild(renderConditionSection("4️⃣ 行內前提條件（選填）", node.whenCond || {}, (nc) => patch({ whenCond: nc })));
+      } else if (node.op === "MODIFY_COUNTER") {
+        body.appendChild(h("div", { className: "bss2-sec" }, [
+          h("div", { className: "bss2-sec-title", text: "💎 計數值／生命值設定" }),
+          h("div", { className: "bss2-chip-grid" }, [
+            h("button", { type: "button", className: "bss2-opt-btn is-center" + ((node.owner || "self") === "self" ? " is-active" : ""), text: "自己", onclick: () => patch({ owner: "self" }) }),
+            h("button", { type: "button", className: "bss2-opt-btn is-center" + (node.owner === "opponent" ? " is-active" : ""), text: "對手", onclick: () => patch({ owner: "opponent" }) }),
+            h("button", { type: "button", className: "bss2-opt-btn is-center" + ((node.stat || "count") === "count" ? " is-active" : ""), text: "計數值 (Count)", onclick: () => patch({ stat: "count" }) }),
+            h("button", { type: "button", className: "bss2-opt-btn is-center" + (node.stat === "life" ? " is-active" : ""), text: "生命值 (Life)", onclick: () => patch({ stat: "life" }) })
+          ]),
+          h("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "6px" } }, [
+            h("span", { style: { fontSize: "13px", fontWeight: "800" }, text: "增減數值：" }),
+            h("div", { className: "bss2-stepper" }, [
+              h("button", { type: "button", text: "−", onclick: () => patch({ delta: (Number(node.delta ?? 1) - 1) || -1 }) }),
+              h("span", { className: "bss2-step-num", text: `${Number(node.delta ?? 1) >= 0 ? "+" : ""}${node.delta ?? 1}` }),
+              h("button", { type: "button", text: "+", onclick: () => patch({ delta: (Number(node.delta ?? 1) + 1) || 1 }) })
+            ])
+          ])
+        ]));
+        body.appendChild(renderConditionSection("❓ 行內前提條件（選填）", node.whenCond || {}, (nc) => patch({ whenCond: nc })));
+      } else if (node.op === "SET_CARD_STATE") {
+        body.appendChild(h("div", { className: "bss2-sec" }, [
+          h("div", { className: "bss2-sec-title", text: "🔄 狀態變更動作" }),
+          h("div", { className: "bss2-chip-grid" }, [["refresh", "回復"], ["exhaust", "疲勞"], ["heavy_exhaust", "重疲勞"], ["flip_turn", "轉醒翻面"]].map(([v, l]) => h("button", {
+            type: "button", className: "bss2-opt-btn is-center" + ((node.state || "refresh") === v ? " is-active" : ""),
+            text: l, onclick: () => patch({ state: v })
+          }))),
+          h("div", { className: "bss2-chip-grid", style: { marginTop: "6px" } }, [
+            h("button", { type: "button", className: "bss2-opt-btn is-center" + (node.query?.card === "$self" ? " is-active" : ""), text: "🃏 這張卡", onclick: () => patch({ query: { card: "$self" } }) }),
+            h("button", { type: "button", className: "bss2-opt-btn is-center" + (node.query?.card !== "$self" ? " is-active" : ""), text: "🎯 指定場上／創界神卡牌", onclick: () => patch({ query: { owner: "opponent", zones: ["field", "god"], types: ["spirit", "ultimate", "god"], count: 1 } }) })
+          ])
+        ]));
+        if (node.query?.card !== "$self") body.appendChild(renderQuerySection("🎯 狀態變更對象篩選", node.query, (nq) => patch({ query: nq })));
+        body.appendChild(renderUnprevSection(node, node.state === "heavy_exhaust" ? "heavy_exhaust" : "exhaust", patch));
+      } else if (node.op === "ADD_MODIFIER") {
+        const mod = deepClone(node.modifier || {});
+        body.appendChild(h("div", { className: "bss2-sec" }, [
+          h("div", { className: "bss2-sec-title", text: "🛡️ 有效期間" }),
+          h("div", { className: "bss2-chip-grid" }, [
+            ["battle", "這次戰鬥期間"], ["turn", "這個回合期間"], ["until_next_own_end", "直到下個自己結束階段"], ["permanent", "常駐"]
+          ].map(([v, l]) => h("button", { type: "button", className: "bss2-opt-btn" + ((node.scope || "turn") === v ? " is-active" : ""), text: l, onclick: () => patch({ scope: v }) }))),
+          h("div", { className: "bss2-sec-title", style: { marginTop: "6px" }, text: "期間效果內容" }),
+          h("div", { className: "bss2-chip-grid" }, [
+            ["BP +5000", mod.bpDelta === 5000, () => patch({ modifier: { ...mod, bpDelta: mod.bpDelta === 5000 ? undefined : 5000 } })],
+            ["不可被防禦", Boolean(mod.unblockable), () => patch({ modifier: { ...mod, unblockable: !mod.unblockable || undefined } })],
+            ["對手不可發動爆裂", Boolean(mod.noBurst), () => patch({ modifier: { ...mod, noBurst: !mod.noBurst || undefined } })],
+            ["對手不可使用手牌", Boolean(mod.noHandUse), () => patch({ modifier: { ...mod, noHandUse: !mod.noHandUse || undefined } })]
+          ].map(([l, a, fn]) => h("button", { type: "button", className: "bss2-opt-btn" + (a ? " is-active" : ""), text: l, onclick: fn })))
+        ]));
+      } else if (node.op === "MANUAL_REMIND") {
+        const ta = h("textarea", { className: "bss2-textarea", rows: "4", placeholder: "輸入任意中文效果提示…" });
+        ta.value = node.message || node.text || "";
+        ta.onchange = () => patch({ message: ta.value.trim() || "自定義效果", text: ta.value.trim() || "自定義效果" });
+        body.appendChild(h("div", { className: "bss2-sec" }, [
+          h("div", { className: "bss2-sec-title", text: "💬 自定義中文效果文字" }), ta
+        ]));
+      } else {
+        const txtI = h("input", { className: "bss2-input", value: node.text || "", placeholder: "中文備註說明" });
+        txtI.onchange = () => patch({ text: txtI.value.trim() || undefined });
+        body.appendChild(h("div", { className: "bss2-sec" }, [
+          h("div", { className: "bss2-sec-title", text: `⚙️ 進階句型（${node.op || node.type}）` }),
+          h("label", { className: "bss2-field" }, [h("span", { text: "步驟中文說明" }), txtI]),
+          h("div", { style: { fontSize: "12px", color: "#b8ad99" }, text: "如需微調特別參數，可按頂部「{} JSON」直接檢視或「切換舊版」使用進階欄位。" })
+        ]));
+      }
+
+      // Bottom Delete bar
+      body.appendChild(h("div", { style: { display: "flex", gap: "8px", paddingTop: "6px" } }, [
+        h("button", { type: "button", className: "bss2-btn is-danger", style: { flex: "1" }, text: "🗑️ 刪除此句", onclick: () => {
+          updateNodeByPath(efIdx, path, null);
+          selection = { mode: "edit_header", efIdx };
+          renderAll();
+        } })
+      ]));
+    }
+  }
+
+  async function populateDecks() {
+    const sel = document.getElementById("bss2-deck-select");
+    if (!sel) return;
+    deckMap.clear();
+    sel.replaceChildren(h("option", { value: "", text: `📂 全部卡池 (${(window.catalogEntries || []).length} 張)` }));
+    if (typeof getAllDecksFromVaultDB !== "function") return;
+    try {
+      const decks = await getAllDecksFromVaultDB(true);
+      decks.forEach(d => {
+        const nums = new Set((d.cardNumbers || []).map(x => String(x || "").trim().toUpperCase()).filter(Boolean));
+        deckMap.set(d.id, nums);
+        sel.appendChild(h("option", { value: d.id, text: `🗂️ ${d.name} (${d.uniqueCount || nums.size || 0} 種)` }));
+      });
+      if (selectedDeckId && deckMap.has(selectedDeckId)) sel.value = selectedDeckId;
+    } catch (e) {}
+  }
+
+  function renderCardList() {
+    const listEl = document.getElementById("bss2-card-list");
+    if (!listEl) return;
+    const q = (document.getElementById("bss2-search")?.value || "").trim().toLowerCase();
+    const deckNums = selectedDeckId ? deckMap.get(selectedDeckId) : null;
+    const all = (window.catalogEntries || []).filter(c => {
+      if (deckNums && deckNums.size && !deckNums.has(String(c.number || "").toUpperCase())) return false;
+      if (!q) return true;
+      return `${c.number} ${c.name || ""} ${c.family || ""} ${c.effect || ""}`.toLowerCase().includes(q);
+    }).slice(0, 120);
+    listEl.replaceChildren();
+    all.forEach(c => {
+      const isRef = window.BSRefinedTracker?.isRefined?.(c);
+      listEl.appendChild(h("button", {
+        type: "button",
+        className: "bss2-card-row" + (c.number === curCardNumber ? " is-selected" : ""),
+        onclick: () => studio.selectCard(c.number)
+      }, [
+        h("span", { style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, text: `${c.number} ${c.name || ""}` }),
+        h("span", { style: { fontSize: "11px", color: isRef ? "#86efac" : "#a89e8e", flexShrink: "0" }, text: isRef ? "✅" : "○" })
+      ]));
+    });
+  }
+
+  const studio = {
+    async open(cardNumber = null) {
+      const modal = document.getElementById("bs-studio-v2-modal");
+      if (!modal) return;
+      modal.classList.remove("hidden");
+      showJson = false;
+      document.getElementById("bss2-btn-json-toggle")?.classList.remove("is-active");
+      await Promise.all([
+        typeof ensureCatalogData === "function" ? ensureCatalogData(false) : Promise.resolve(),
+        window.refreshGlobalDecksFromCloud ? window.refreshGlobalDecksFromCloud(false) : Promise.resolve()
+      ]);
+      await populateDecks();
+      renderCardList();
+      const target = cardNumber || curCardNumber || (window.catalogEntries?.[0]?.number || null);
+      if (target) this.selectCard(target);
+      else renderAll();
+    },
+    close() {
+      document.getElementById("bs-studio-v2-modal")?.classList.add("hidden");
+    },
+    selectCard(cardNumber) {
+      const num = String(cardNumber || "").trim().toUpperCase();
+      const cat = window.catalogByNumber?.get(num) || (window.catalogEntries || []).find(c => c.number === num);
+      if (!cat) return;
+      curCardNumber = cat.number;
+      const effs = Array.isArray(cat.structuredEffects) && cat.structuredEffects.length
+        ? deepClone(cat.structuredEffects)
+        : (window.BSRuleCompiler?.compileCard ? deepClone(window.BSRuleCompiler.compileCard(cat)) : []);
+      draftEffects = effs;
+      beforeSnapshot = deepClone(effs);
+      selection = draftEffects.length ? { mode: "edit_header", efIdx: 0 } : { mode: "add_effect" };
+
+      const badge = document.getElementById("bss2-card-badge");
+      if (badge) badge.textContent = `${cat.number} ${cat.name || ""}`;
+      const img = document.getElementById("bss2-ref-img");
+      if (img) {
+        if (cat.image) { img.src = cat.image; img.classList.remove("hidden"); }
+        else img.classList.add("hidden");
+      }
+      const rt = document.getElementById("bss2-ref-title");
+      if (rt) rt.textContent = `${cat.number} ${cat.name || ""}`;
+      const rm = document.getElementById("bss2-ref-meta");
+      if (rm) rm.textContent = [cat.type, cat.cost != null ? `Cost ${cat.cost}` : "", cat.attribute, cat.family].filter(Boolean).join(" · ");
+      const re = document.getElementById("bss2-ref-effect");
+      if (re) re.textContent = cat.effect || "（此卡尚未填寫原文效果文字）";
+
+      renderCardList();
+      renderAll();
+    },
+    selectAddEffect() {
+      selection = { mode: "add_effect" };
+      if (window.innerWidth <= 1080) this.setMobileTab("right");
+      renderAll();
+    },
+    onDeckChange() {
+      selectedDeckId = document.getElementById("bss2-deck-select")?.value || "";
+      renderCardList();
+    },
+    renderCardList,
+    toggleLeftSidebar() {
+      const b = document.getElementById("bss2-body");
+      const btn = document.getElementById("bss2-btn-toggle-left");
+      if (!b) return;
+      const hidden = b.classList.toggle("is-left-hidden");
+      if (btn) btn.textContent = hidden ? "◨ 展開卡表" : "◧ 收合卡表";
+    },
+    setMobileTab(tab) {
+      const b = document.getElementById("bss2-body");
+      if (b) b.setAttribute("data-mob-tab", tab);
+      document.querySelectorAll(".bss2-mob-tab").forEach(el => {
+        el.classList.toggle("is-active", el.dataset.bss2Mtab === tab);
+      });
+    },
+    toggleJsonView() {
+      showJson = !showJson;
+      document.getElementById("bss2-btn-json-toggle")?.classList.toggle("is-active", showJson);
+      renderCanvas();
+    },
+    autoParseFromCardText() {
+      const cat = curCardNumber ? window.catalogByNumber?.get(curCardNumber) : null;
+      if (!cat?.effect) return showNotice("目前卡牌沒有原文效果文字可供拆解。");
+      if (window.BSPhraseMatcher?.parseTextToDraft && window.BSPhraseMatcher?.compileDraftToScript) {
+        const d = window.BSPhraseMatcher.parseTextToDraft(cat.effect);
+        const s = window.BSPhraseMatcher.compileDraftToScript(d);
+        if (s) {
+          const ev = d.meta?.events?.length ? d.meta.events : ["AFTER_SUMMON"];
+          draftEffects = [{ schema: 28, customEdited: true, kind: "TRIGGERED", minLv: d.meta?.minLv ?? 1, events: ev, header: d.meta?.header || `『${EVENT_MAP[ev[0]] || "召喚時"}』`, script: s }];
+          selection = { mode: "edit_header", efIdx: 0 };
+          renderAll();
+          const st = document.getElementById("bss2-status");
+          if (st) st.textContent = "✨ 已依原文拆解並預填為 BS 句型，可直接點擊每一句微調！";
+          return;
+        }
+      }
+      if (window.BSRuleCompiler?.compileCard) {
+        draftEffects = deepClone(window.BSRuleCompiler.compileCard(cat));
+        selection = draftEffects.length ? { mode: "edit_header", efIdx: 0 } : { mode: "add_effect" };
+        renderAll();
+      }
+    },
+    revertCard() {
+      draftEffects = deepClone(beforeSnapshot);
+      selection = draftEffects.length ? { mode: "edit_header", efIdx: 0 } : { mode: "welcome" };
+      renderAll();
+      const st = document.getElementById("bss2-status");
+      if (st) st.textContent = "♻️ 已還原至上次儲存狀態。";
+    },
+    openAudit() {
+      this.close();
+      if (typeof window.openEffectAuditModal === "function") window.openEffectAuditModal("all");
+    },
+    switchToLegacy() {
+      const num = curCardNumber;
+      this.close();
+      if (typeof window.openLegacyEffectEditor === "function") window.openLegacyEffectEditor(num);
+    },
+    async saveChanges() {
+      if (!curCardNumber) return showNotice("尚未選擇卡牌。");
+      const cleanAfter = deepClone(draftEffects).map(e => ({ ...e, schema: 28, customEdited: true }));
+      const chk = window.BSRuleCompiler?.validate ? window.BSRuleCompiler.validate(cleanAfter) : { ok: true, errors: [] };
+      if (!chk.ok) return showNotice("AST 驗證失敗：\n" + chk.errors.join("\n"));
+
+      const saveBtn = document.getElementById("bss2-btn-save");
+      const st = document.getElementById("bss2-status");
+      if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "⏳ 儲存中…"; }
+      if (st) st.textContent = "正在寫入雲端卡池並即時生效…";
+      try {
+        const cloud = await catalogCloud();
+        const res = await cloud.batchPatchStructuredEffects([{ number: curCardNumber, structuredEffects: cleanAfter }]);
+        const patchedRev = res?.updatedMap?.get(curCardNumber)?.revision;
+        const mir = cleanAfter.find(e => e && e.kind === "MIRAGE_RULE");
+        const patchMem = (c) => {
+          if (!c) return;
+          c.structuredEffects = deepClone(cleanAfter);
+          if (mir && mir.mirageCost != null) { c.mirageCost = Number(mir.mirageCost); c.mirageReduction = String(mir.mirageReduction || ""); }
+          if (patchedRev) c.revision = patchedRev;
+          delete c.__bs5CompiledCache;
+          delete c.__bs5SuppAtkStart;
+        };
+        patchMem(window.catalogByNumber?.get(curCardNumber));
+        patchMem((window.catalogEntries || []).find(c => c.number === curCardNumber));
+        if (window.BSRefinedTracker?.markMany) window.BSRefinedTracker.markMany([curCardNumber], "工作室2.0");
+
+        if (window.effectDiffCloud?.save) {
+          const cat = window.catalogByNumber?.get(curCardNumber) || { number: curCardNumber };
+          await window.effectDiffCloud.save({
+            id: `diff_${curCardNumber}_${Date.now()}`,
+            savedAt: new Date().toISOString(),
+            editorName: typeof getLocalPlayerName === "function" ? getLocalPlayerName() : "玩家",
+            card: { number: cat.number, name: cat.name || "", type: cat.type || "", effect: cat.effect || "" },
+            before: beforeSnapshot,
+            after: cleanAfter,
+            diffSummary: window.computeEffectAstDiff ? window.computeEffectAstDiff(beforeSnapshot, cleanAfter) : []
+          }).catch(() => {});
+        }
+        beforeSnapshot = deepClone(cleanAfter);
+        draftEffects = deepClone(cleanAfter);
+        if (typeof updateAllUI === "function") updateAllUI();
+        renderCardList();
+        renderAll();
+        if (st) st.textContent = `✅ 已成功儲存「${curCardNumber}」並同步至雲端卡池！`;
+      } catch (err) {
+        console.error("BSStudioV2 save failed:", err);
+        showNotice("儲存失敗：" + (err.message || err));
+        if (st) st.textContent = "❌ 儲存失敗：" + (err.message || err);
+      } finally {
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "💾 儲存並套用"; }
+        updateValidationBadge();
+      }
+    },
+    __testMountCard(mockCat) {
+      window.catalogByNumber.set(mockCat.number, mockCat);
+      const modal = document.getElementById("bs-studio-v2-modal");
+      modal.classList.remove("hidden");
+      this.selectCard(mockCat.number);
+      return {
+        getDraft: () => deepClone(draftEffects),
+        cleanup: () => {
+          modal.classList.add("hidden");
+          window.catalogByNumber.delete(mockCat.number);
+        }
+      };
+    }
+  };
+
+  // Stop background event bleed on modal
+  const mEl = document.getElementById("bs-studio-v2-modal");
+  if (mEl) {
+    ["pointerdown", "mousedown", "touchstart", "touchend", "keydown"].forEach(ev => {
+      mEl.addEventListener(ev, e => {
+        if (ev === "keydown" && e.key === "Escape") { studio.close(); return; }
+        e.stopPropagation();
+      });
+    });
+  }
+
+  // Wire Studio 2.0 as the primary Effect Editor while keeping Legacy accessible
+  if (typeof window.openEffectEditor === "function" && !window.openLegacyEffectEditor) {
+    window.openLegacyEffectEditor = window.openEffectEditor;
+  }
+  window.BSStudioV2 = studio;
+  window.openEffectEditor = async function (cardNumber = null) {
+    return studio.open(cardNumber);
+  };
+  window.closeEffectEditor = function () {
+    studio.close();
+    document.getElementById("bs-effect-editor-modal")?.classList.add("hidden");
+  };
+})();
+</script>
+<!-- #endregion -->
+
 </body></html>
