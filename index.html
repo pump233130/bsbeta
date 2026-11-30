@@ -17,7 +17,7 @@
  10. 創界神 (Grandwalker) 技與域   -> 搜尋: function useGrandwalkerSkill
  11. 顕現 (Manifest) 系統與特效    -> 搜尋: function triggerManifestFromHand
 ========================================================================= -->
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>BS v7.4.3.40</title><script src="https://cdn.tailwindcss.com"></script><style>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>BS v7.4.3.41</title><script src="https://cdn.tailwindcss.com"></script><style>
 /* #region 1. 基礎排版、卡背 SVG 與戰場區域樣式 */
 body,html{touch-action:manipulation;overflow-x:hidden!important;overscroll-behavior-x:none}.action-btn,.counter-box,.counter-title,.counter-value,.small-action-btn,body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}body{background-color:#0d0c0b;background-image:radial-gradient(ellipse at 50% 50%,rgba(46,40,34,.45) 0,rgba(10,9,8,.95) 100%),repeating-linear-gradient(135deg,rgba(255,255,255,.012) 0,rgba(255,255,255,.012) 2px,transparent 2px,transparent 8px);color:#dcd6cc;font-family:Cinzel,"Noto Serif TC",PMingLiU,Georgia,serif}.custom-scrollbar::-webkit-scrollbar{display:none}.custom-scrollbar{-ms-overflow-style:none;scrollbar-width:none}:root{--bs-cardback-svg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 280'%3E%3Crect width='200' height='280' rx='13' fill='%23040404'/%3E%3Cg fill='none' stroke='%23dcdcdc' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.5' y='4.5' width='191' height='271' rx='10' stroke-width='2.6'/%3E%3Crect x='11' y='11' width='178' height='258' rx='7' stroke-width='1.1' stroke-opacity='0.6'/%3E%3Cpath d='M5 42 C18 16,48 6,86 14 C122 22,152 6,195 26' stroke-width='3'/%3E%3Cpath d='M10 26 C32 6,76 22,118 10 C152 2,178 14,190 38' stroke-width='1.8'/%3E%3Cpath d='M5 238 C18 264,48 274,86 266 C122 258,152 274,195 254' stroke-width='3'/%3E%3Cpath d='M10 254 C32 274,76 258,118 270 C152 278,178 266,190 242' stroke-width='1.8'/%3E%3Cpath d='M14 5 C4 36,20 82,8 138 C-2 184,18 232,10 275' stroke-width='2.8'/%3E%3Cpath d='M6 28 C22 68,4 114,16 156 C24 192,6 226,18 262' stroke-width='1.5'/%3E%3Cpath d='M186 5 C196 36,180 82,192 138 C202 184,182 232,190 275' stroke-width='2.8'/%3E%3Cpath d='M194 28 C178 68,196 114,184 156 C176 192,194 226,182 262' stroke-width='1.5'/%3E%3Cpath d='M8 46 C26 42,34 24,22 14 C14 8,6 18,16 28' stroke-width='2.2'/%3E%3Cpath d='M192 46 C174 42,166 24,178 14 C186 8,194 18,184 28' stroke-width='2.2'/%3E%3Cpath d='M8 234 C26 238,34 256,22 266 C14 272,6 262,16 252' stroke-width='2.2'/%3E%3Cpath d='M192 234 C174 238,166 256,178 266 C186 272,194 262,184 252' stroke-width='2.2'/%3E%3C/g%3E%3Cg transform='translate(100,128)'%3E%3Cg stroke='%23d4d4d4' stroke-width='1.35' opacity='0.88'%3E%3Cline x1='0' y1='-96' x2='0' y2='96'/%3E%3Cline x1='-74' y1='-74' x2='74' y2='74'/%3E%3Cline x1='74' y1='-74' x2='-74' y2='74'/%3E%3Cline x1='-38' y1='-90' x2='38' y2='90'/%3E%3Cline x1='38' y1='-90' x2='-38' y2='90'/%3E%3Cline x1='-86' y1='-36' x2='86' y2='36'/%3E%3Cline x1='86' y1='-36' x2='-86' y2='36'/%3E%3Cline x1='-20' y1='-93' x2='20' y2='93' stroke-width='0.8'/%3E%3Cline x1='20' y1='-93' x2='-20' y2='93' stroke-width='0.8'/%3E%3Cline x1='-58' y1='-82' x2='58' y2='82' stroke-width='0.8'/%3E%3Cline x1='58' y1='-82' x2='-58' y2='82' stroke-width='0.8'/%3E%3C/g%3E%3Cpolygon points='0,-84 4,-26 0,-18 -4,-26' fill='%23dcdcdc'/%3E%3Cpolygon points='0,84 4,26 0,18 -4,26' fill='%23dcdcdc'/%3E%3Cpolygon points='-64,-64 -18,-22 -14,-14 -22,-18' fill='%23dcdcdc'/%3E%3Cpolygon points='64,-64 18,-22 14,-14 22,-18' fill='%23dcdcdc'/%3E%3Cpolygon points='-64,64 -18,22 -14,14 -22,18' fill='%23dcdcdc'/%3E%3Cpolygon points='64,64 18,22 14,14 22,18' fill='%23dcdcdc'/%3E%3Cpolygon points='-32,-78 -10,-26 -6,-20 -14,-24' fill='%23dcdcdc'/%3E%3Cpolygon points='32,-78 10,-26 6,-20 14,-24' fill='%23dcdcdc'/%3E%3Cpolygon points='-32,78 -10,26 -6,20 -14,24' fill='%23dcdcdc'/%3E%3Cpolygon points='32,78 10,26 6,20 14,24' fill='%23dcdcdc'/%3E%3Ccircle r='50' fill='none' stroke='%23dcdcdc' stroke-width='1.8' stroke-dasharray='7 4'/%3E%3Ccircle r='40' fill='%23050505' stroke='%23e5e5e5' stroke-width='2.2'/%3E%3Cpath d='M-46,-18 C-62,-32 -32,-58 -12,-42 C2,-58 36,-54 26,-32 C52,-38 62,-8 40,8 C58,26 32,52 12,38 C-4,56 -38,50 -28,28 C-54,32 -60,4 -46,-18 Z' fill='none' stroke='%23dcdcdc' stroke-width='2'/%3E%3Cellipse cx='-4' cy='0' rx='46' ry='33' fill='%23050505' stroke='%23ececec' stroke-width='3.8'/%3E%3Cellipse cx='-4' cy='0' rx='41' ry='28' fill='%23050505' stroke='%23888888' stroke-width='1.1'/%3E%3Ctext x='-7' y='17' text-anchor='middle' font-family='Georgia,Times New Roman,serif' font-size='50' font-weight='900' font-style='italic' fill='%23e8e8e8' stroke='%23050505' stroke-width='1.5' letter-spacing='-3'%3EBS%3C/text%3E%3C/g%3E%3Ctext x='100' y='244' text-anchor='middle' font-family='Georgia,Times New Roman,serif' font-size='23' font-weight='900' font-style='italic' fill='%23e2e2e2' letter-spacing='0.6'%3EBattle Spirits%3C/text%3E%3C/svg%3E")}.zone{min-height:100px;background-color:rgba(10,9,8,.18);border:1px solid rgba(186,158,108,.34);border-radius:3px;position:relative;transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease}.field-zone{background:0 0!important;border:none!important;border-radius:0!important;box-shadow:none!important}.card{width:100px;height:140px;background-color:#0e0e0e;border:1px solid rgba(196,168,118,.55);border-radius:3.5px;display:flex;justify-content:center;align-items:center;cursor:grab;position:absolute;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,opacity .15s;box-shadow:0 6px 16px rgba(0,0,0,.85),0 1px 3px rgba(0,0,0,.7);background-size:cover;background-position:center;background-repeat:no-repeat;image-rendering:-webkit-optimize-contrast;transform-origin:center center;color:#a89f91;font-size:10px;font-weight:700;overflow:visible}body.mobile-mode .card{touch-action:none}.card:active{cursor:grabbing;box-shadow:0 14px 30px rgba(0,0,0,.95);z-index:1000!important}.card.has-soul-core{border:2px solid #f87171!important;box-shadow:0 0 12px 3px rgba(239,68,68,.95),0 0 24px 6px rgba(185,28,28,.65),inset 0 0 10px rgba(252,165,165,.55)!important}.card.face-down{background-image:var(--bs-cardback-svg)!important;background-size:100% 100%!important;background-position:center!important;background-color:#050505!important;border:1px solid rgba(220,220,220,.65)!important;box-shadow:0 6px 14px rgba(0,0,0,.85)}.card.face-down::after{content:none!important}.card-controls{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) translateY(90px);display:none;align-items:center;gap:5px;background:rgba(10,9,8,.76);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:3px 7px;border-radius:4px;border:1px solid rgba(186,158,108,.55);box-shadow:0 4px 12px rgba(0,0,0,.8);z-index:60;white-space:nowrap;pointer-events:auto}.field-zone .card .card-controls{display:flex!important;opacity:1!important;visibility:visible!important}.field-bottom-left-dock{position:absolute;left:10px;bottom:10px;top:auto;display:flex;flex-direction:row;align-items:flex-end;gap:10px;max-width:calc(100% - 20px);z-index:25;pointer-events:none}.opponent-field-top .field-bottom-left-dock{bottom:auto;top:10px;left:auto;right:10px;flex-direction:row-reverse;align-items:flex-start}.opponent-main-area>.side-col-left{grid-column:3;grid-row:1;flex-direction:column-reverse}.opponent-main-area>.field-zone{grid-column:2;grid-row:1}.opponent-main-area>.side-col-right{grid-column:1;grid-row:1;flex-direction:column-reverse}.god-zone-wrapper,.openhand-zone-wrapper{pointer-events:auto;width:max-content;max-width:100%;flex-shrink:0;background:rgba(12,11,10,.28);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);border:1px solid rgba(186,158,108,.42);border-radius:3px;padding:5px 8px;display:inline-flex;flex-direction:column;box-shadow:0 4px 14px rgba(0,0,0,.45);transition:border-color .2s,background-color .2s,box-shadow .2s;box-sizing:border-box}.god-zone-wrapper.drag-over,.openhand-zone-wrapper.drag-over{background-color:rgba(176,148,102,.18)!important;border-color:rgba(235,205,145,.85)!important}.god-zone,.openhand-zone{display:inline-flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;width:max-content;min-width:112px;min-height:152px;padding:6px 8px;overflow:visible;background:rgba(10,9,8,.18);border:1px solid rgba(186,158,108,.25);border-radius:3px;position:relative;box-sizing:border-box}.openhand-zone{gap:0!important;padding:6px 10px!important}.openhand-zone .card+.card{margin-left:-52px!important}.god-zone.has-cards{padding-bottom:36px}.openhand-zone.has-cards{padding-bottom:6px}.god-zone .card,.openhand-zone .card{position:relative!important;left:auto!important;top:auto!important;flex-shrink:0;margin:0}.field-zone .god-zone .card .card-controls,.god-zone .card .card-controls{display:flex!important;opacity:1!important;visibility:visible!important;border-color:rgba(255,255,255,.18)}.field-zone .card .card-core-pill,.god-zone .card .card-core-pill{cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;border-radius:2px;transition:background-color .15s,transform .15s}.field-zone .card .card-core-pill:hover,.god-zone .card .card-core-pill:hover{background-color:rgba(56,189,248,.25);transform:scale(1.08)}.field-zone .card .card-core-pill:active,.god-zone .card .card-core-pill:active{cursor:grabbing}.god-zone .card .card-soul-btn{display:none!important}.field-zone .openhand-zone .card .card-controls,.openhand-zone .card .card-controls{display:none!important}.card-btn{background:rgba(24,22,19,.95);color:#e2dacd;border:1px solid rgba(176,148,102,.5);border-radius:2px;width:19px;height:19px;font-size:12px;font-weight:700;display:flex;justify-content:center;align-items:center;cursor:pointer;padding:0;line-height:1;flex-shrink:0;transition:background .15s,color .15s,border-color .15s}.card-btn:hover{background:#d4b886;color:#000;border-color:#fff}.card-btn.soul-active{width:20px;height:20px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);background:linear-gradient(135deg,#fff 0,#cbd5e1 45%,#64748b 100%)!important;border:none!important;border-radius:0!important;color:transparent!important;font-size:0!important;position:relative;filter:drop-shadow(0 0 6px rgba(239,68,68,.95));box-shadow:none!important}.card-btn.soul-active::after{content:"";position:absolute;inset:3.5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fecaca 0,#ef4444 45%,#7f1d1d 100%);box-shadow:inset 0 0 3px #fff;pointer-events:none}.card-core-pill{display:flex;align-items:center;gap:4px;padding:1px 5px;background:rgba(255,255,255,.03);border:1px solid rgba(56,189,248,.25)}.card-core-dot,.physical-core-gem{width:17px;height:17px;display:inline-block;position:relative;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);background:radial-gradient(circle at 35% 30%,#fff 0,#bae6fd 22%,#38bdf8 52%,#0284c7 82%,#0c4a6e 100%);box-shadow:inset 0 0 4px rgba(255,255,255,.9);filter:drop-shadow(0 0 4px rgba(56,189,248,.75));flex-shrink:0;transition:transform .12s ease,filter .12s ease}.card-core-dot::after,.physical-core-gem::after{content:"";position:absolute;inset:3px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);background:linear-gradient(135deg,rgba(255,255,255,.85) 0,rgba(125,211,252,.25) 55%,rgba(2,132,199,.6) 100%);pointer-events:none}.card-core-dot{width:14px;height:14px}.physical-core-gem.interactive-core{cursor:pointer}.physical-core-gem.interactive-core:hover{transform:scale(1.22);filter:drop-shadow(0 0 8px rgba(125,211,252,1))}.core-gem-tray{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;min-height:24px;padding:3px 4px;margin-top:2px}.card-cores{color:#f8fafc;font-size:13px;font-weight:900;min-width:14px;text-align:center;text-shadow:1px 1px 2px #000}.soul-core-token{width:19px;height:19px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);font-size:0px;display:inline-flex;align-items:center;justify-content:center;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;position:relative;transition:transform .15s,filter .15s;z-index:40;background:linear-gradient(135deg,#fff 0,#cbd5e1 45%,#64748b 100%);filter:drop-shadow(0 0 6px rgba(239,68,68,.9))}.soul-core-token::after{content:"";position:absolute;inset:3.5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fecaca 0,#ef4444 45%,#7f1d1d 100%);box-shadow:inset 0 0 3px #fff}.soul-core-token:hover{transform:scale(1.22);filter:drop-shadow(0 0 10px rgba(248,113,113,1))}.soul-core-token:active{cursor:grabbing}.soul-core-slot-empty{width:17px;height:17px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);background:rgba(255,255,255,.08);color:rgba(255,255,255,.35);font-size:8px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s}.soul-core-slot-empty:hover{background:rgba(239,68,68,.45);color:#fff;transform:scale(1.15)}.counter-box{border:1px solid rgba(186,158,108,.42);border-radius:3px;padding:5px 7px;text-align:center;background:rgba(12,11,10,.24);box-shadow:inset 0 0 10px rgba(0,0,0,.28);transition:border-color .2s,box-shadow .2s,background-color .2s;transform:translateZ(0);backface-visibility:hidden}.counter-title{font-size:11px;color:#d8ccb8;font-weight:700;letter-spacing:.1em;margin-bottom:2px;text-transform:uppercase;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.9);transform:translateZ(0)}.counter-value{font-size:15px;font-weight:900;color:#f5efe6;display:flex;align-items:center;justify-content:center;gap:8px;transform:translateZ(0)}.counter-btn{background:rgba(255,255,255,.05);color:#d6cbb9;border:1px solid rgba(176,148,102,.45);border-radius:1px;width:16px;height:16px;display:flex;justify-content:center;align-items:center;cursor:pointer;font-size:11px;line-height:1;transition:all .15s ease}.counter-btn:hover{background:#c8aa76;color:#090a0f;border-color:#fff}.action-btn{font-size:8.5px;border:1px solid rgba(176,148,102,.38);border-radius:1px;padding:3px 5px;background:rgba(16,15,14,.85);color:#d6cbb9;cursor:pointer;text-transform:uppercase;font-weight:700;letter-spacing:.06em;width:100%;margin-top:2px;transition:all .15s ease}.action-btn:hover{background:rgba(196,164,108,.9);color:#090a0f;border-color:#fff}.small-action-btn{font-size:7.5px;font-weight:700;border:1px solid rgba(176,148,102,.38);border-radius:1px;padding:1px 4px;background:rgba(12,12,12,.85);color:#bfb39e;cursor:pointer;position:absolute;top:3px;right:4px;transition:all .15s ease}.small-action-btn:hover{background:rgba(196,164,108,.85);border-color:#fff;color:#000}.highlight-action-btn{font-size:8px;font-weight:900;padding:1.5px 5px;border-radius:1px;cursor:pointer;position:absolute;top:3px;right:4px;letter-spacing:.5px;transition:all .18s ease;text-transform:uppercase}.btn-take-life{background:rgba(127,29,29,.65);border:1px solid rgba(248,113,113,.55);color:#fecaca}.btn-take-life:hover{background:#dc2626;color:#fff;border-color:#fff}.btn-pay-cost{background:rgba(12,74,110,.65);border:1px solid rgba(56,189,248,.55);color:#bae6fd}.btn-pay-cost:hover{background:#0284c7;color:#fff;border-color:#fff}.btn-refresh-state{background:rgba(6,78,59,.7);border:1px solid rgba(52,211,153,.55);color:#a7f3d0;border-radius:1px;transition:all .18s ease}.btn-refresh-state:hover{background:#10b981;color:#050608;border-color:#fff}
 /* #endregion */
@@ -366,7 +366,7 @@ body:not(.mobile-mode) #life-box-p1 .counter-value,body:not(.mobile-mode) #life-
 <header id="main-top-header" class="flex flex-wrap justify-between items-center bg-[#0a0a0a]/90 border border-[#b09466]/40 rounded-sm py-1.5 px-3 flex-none gap-x-2 gap-y-1.5 shadow-lg transition-all duration-200">
 <div class="header-brand-row flex items-center gap-2 flex-shrink-0">
 <div class="relative text-sm sm:text-base font-black tracking-wider text-[#e5dccb] flex items-center gap-1.5 whitespace-nowrap">
-<span id="bs-brand-title-text" class="cursor-pointer hover:text-[#e0b25b] transition-colors" onclick="openChangelogModal()" title="點擊查看更新日誌">BS v7.4.3.40</span>
+<span id="bs-brand-title-text" class="cursor-pointer hover:text-[#e0b25b] transition-colors" onclick="openChangelogModal()" title="點擊查看更新日誌">BS v7.4.3.41</span>
 <button id="btn-changelog" type="button" class="text-[10px] sm:text-xs bg-black/70 border border-[#b09466]/50 hover:bg-[#c8aa76] hover:text-black text-[#e0b25b] px-1.5 py-0.5 rounded-sm cursor-pointer transition-colors leading-none font-bold" onclick="openChangelogModal()" title="查看版本更新日誌">📜 日誌</button>
 <button id="btn-version-gear" type="button" class="text-xs bg-black/70 border border-[#b09466]/50 hover:bg-[#c8aa76] hover:text-black text-[#e0b25b] px-1.5 py-0.5 rounded-sm cursor-pointer transition-colors leading-none" onclick="toggleVersionGearMenu(event)" title="點擊調整版本號數字">⚙️</button>
 <div id="bs-version-gear-menu" class="hidden absolute left-0 top-full mt-1.5 z-[12500] bg-[#0d0c0b]/95 border border-[#c8aa76] rounded-sm shadow-2xl p-2 flex items-center gap-1.5">
@@ -2583,6 +2583,7 @@ URL.revokeObjectURL(s),r(new Error("圖片無法解碼，請使用 JPG、PNG 或
 })
 }
 let catalogEntries=[],catalogRevision=null,catalogImage="",catalogImageFile=null,catalogBusy=!1,catalogImageVersion=0;
+try{Object.defineProperty(window,"catalogEntries",{get:()=>catalogEntries,set:v=>{catalogEntries=v},configurable:!0});}catch(e){}
 const catalogStatus=e=> {
 document.getElementById("card-db-status").textContent=e
 };
@@ -12362,7 +12363,7 @@ ensureMirageFormUI();
 /* =========================================================================
 PART 1: 左上角 BS 版本號齒輪控制（語意化 major.minor：支援 3.7 -> 3.8 -> 3.9 -> 3.10 -> 3.11）
 ========================================================================= */
-const BS_DEFAULT_VERSION = "7.4.3.40";
+const BS_DEFAULT_VERSION = "7.4.3.41";
 const VER_KEY = "bs_app_version_str";
 const VER_BASE_KEY = "bs_app_version_base";
 window.BS_APP_VERSION = BS_DEFAULT_VERSION;
@@ -12676,7 +12677,7 @@ godDeployBtn.classList.add("hidden");
     <div class="changelog-header">
       <div class="flex items-center gap-2.5 flex-wrap">
         <h2 id="changelog-modal-title" class="text-base sm:text-lg font-black tracking-widest text-[#e0b25b]">📜 更新日誌 (CHANGELOG)</h2>
-        <span id="changelog-current-ver" class="text-xs font-black bg-emerald-950/80 border border-emerald-500/60 text-emerald-300 px-2 py-0.5 rounded-sm">v7.4.3.40</span>
+        <span id="changelog-current-ver" class="text-xs font-black bg-emerald-950/80 border border-emerald-500/60 text-emerald-300 px-2 py-0.5 rounded-sm">v7.4.3.41</span>
       </div>
       <button type="button" class="border border-[#b09466]/55 bg-black/70 text-[#dcd6cc] hover:bg-[#c8aa76] hover:text-black px-3 py-1 rounded-sm text-xs font-bold cursor-pointer transition-colors" onclick="closeChangelogModal()">關閉 (✕)</button>
     </div>
@@ -12690,6 +12691,17 @@ godDeployBtn.classList.add("hidden");
 版本更新日誌資料（往後每次更新 3.8、3.9、3.10、3.11… 請於陣列最上方新增物件）
 ========================================================================= */
 window.BS_CHANGELOG = [
+{
+  version: "7.4.3.41",
+  date: "2026-12-01",
+  title: "v7.4.3.41 根治「BS 效果工作室 2.0」左側卡表空白唔顯示卡片 Bug（let 作用域掛載 ＋ 雲端卡組完整 Hydration）",
+  highlights: [
+    "【根治主因：window.catalogEntries 永遠為 undefined】原卡池變數以頂層 let catalogEntries 宣告（不會自動掛上 window），導致工作室 2.0 與精修追蹤器讀取 window.catalogEntries 時永遠拿到空陣列。現已於源頭建立 window.catalogEntries 即時存取器並同步所有讀取點。",
+    "【補齊雲端／本機卡組篩選 Hydration（解決揀 gcline 等卡組空白）】切換卡組時自動呼叫 getDeckFromVaultDB ＋ fetchGlobalDeckEntriesFromCloud 還原該卡組完整卡表順序，即時顯示該卡組全部卡片並自動選中第一張卡。",
+    "【強化左側卡表顯示與回饋】新增卡數統計列（顯示目前篩選張數）、載入中與無匹配明確提示、每張卡右側顯示「自訂／N條／未設」徽章，並放寬上限至完整顯示全部卡池。",
+    "【新增 T161 端對端自檢（累計 T01–T161）】驗證 window.catalogEntries 即時同步、開啟工作室 2.0 自動列出並選中卡片，以及切換無 cardNumbers 快取的雲端卡組時正確還原並顯示全部卡片。"
+  ]
+},
 {
   version: "7.4.3.40",
   date: "2026-11-30",
@@ -34320,6 +34332,67 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
             window.catalogByNumber.delete(mockGod.number);
             window.catalogByNumber.delete(mockOpp.number);
           }
+        }      },
+      {
+        id: "T161", group: "碎片積木與引擎新原語", name: "v7.4.3.41：根治工作室 2.0 左側空白（window.catalogEntries 即時掛載 ＋ 雲端卡組無 cardNumbers 快取自動 Hydration 顯示並選中首卡）",
+        run: async () => {
+          assertCond(Array.isArray(window.catalogEntries), "window.catalogEntries 必須掛載為即時陣列（不再是 undefined）");
+          assertCond(window.catalogEntries === catalogEntries, "window.catalogEntries 必須與頂層 catalogEntries 完全同步");
+
+          const c1 = { number: "__T161_GC1", name: "哥斯拉測試卡1", type: "Spirit", cost: 4, attribute: "紅", family: "怪獸", effect: "Lv1『召喚時』抽1張卡。", structuredEffects: [] };
+          const c2 = { number: "__T161_GC2", name: "哥斯拉測試卡2", type: "Spirit", cost: 6, attribute: "紅", family: "怪獸", effect: "Lv1『攻擊時』自己計數值+1。", structuredEffects: [] };
+          const prevLen = catalogEntries.length;
+          catalogEntries.push(c1, c2);
+          window.catalogByNumber.set(c1.number, c1);
+          window.catalogByNumber.set(c2.number, c2);
+
+          const origGetAll = window.getAllDecksFromVaultDB;
+          const origGetOne = window.getDeckFromVaultDB;
+          const origFetchCloud = window.fetchGlobalDeckEntriesFromCloud;
+          const origRefreshCloud = window.refreshGlobalDecksFromCloud;
+          const fakeDeckId = "__t161_gcline";
+          window.globalCloudDecksCache = window.globalCloudDecksCache || {};
+          window.globalCloudDecksCache[fakeDeckId] = { id: fakeDeckId, name: "gcline", uniqueCount: 2 };
+
+          // Simulate real cloud metadata where cardNumbers is MISSING/EMPTY until hydrated!
+          window.getAllDecksFromVaultDB = async () => [{ id: fakeDeckId, name: "gcline", uniqueCount: 2, cardCount: 6, cardNumbers: [] }];
+          window.getDeckFromVaultDB = async (id) => id === fakeDeckId ? { id: fakeDeckId, name: "gcline", entries: [] } : null;
+          window.fetchGlobalDeckEntriesFromCloud = async (id) => id === fakeDeckId
+            ? { id: fakeDeckId, name: "gcline", entries: [{ catalogNumber: c1.number, count: 3, name: c1.name, imgBase64: "data:image/png;base64,iVBOR" }, { catalogNumber: c2.number, count: 3, name: c2.name, imgBase64: "data:image/png;base64,iVBOR" }] }
+            : null;
+          window.refreshGlobalDecksFromCloud = async () => {};
+
+          try {
+            await window.BSStudioV2.open();
+            const allRows = document.querySelectorAll("#bss2-card-list .bss2-card-row");
+            assertCond(allRows.length >= 2, `開啟工作室 2.0 後左側卡表必須立即顯示卡牌，實得 ${allRows.length} 張`);
+            const badgeAll = document.getElementById("bss2-card-badge")?.textContent || "";
+            assertCond(!badgeAll.includes("尚未選擇"), `開啟工作室 2.0 應自動選中卡牌，實得 badge=${badgeAll}`);
+
+            // Switch deck dropdown to gcline (metadata has NO cardNumbers -> must hydrate!)
+            const sel = document.getElementById("bss2-deck-select");
+            assertCond(Boolean(sel && [...sel.options].some(o => o.value === fakeDeckId)), "卡組下拉選單應列出 gcline");
+            sel.value = fakeDeckId;
+            await window.BSStudioV2.onDeckChange();
+
+            const deckRows = [...document.querySelectorAll("#bss2-card-list .bss2-card-row")];
+            assertCond(deckRows.length === 2, `切換至 gcline 後應透過 Hydration 顯示全部 2 張卡，實得 ${deckRows.length} 張`);
+            assertCond(deckRows[0].textContent.includes(c1.number) && deckRows[1].textContent.includes(c2.number), "卡組清單應按卡組順序正確列出兩張卡");
+            assertCond((document.getElementById("bss2-card-badge")?.textContent || "").includes(c1.number), "切換卡組後應自動選中該卡組第一張卡");
+            return "window.catalogEntries即時掛載＋工作室2.0開窗自動列卡＋gcline雲端卡組Hydration完整顯示 PASS";
+          } finally {
+            window.BSStudioV2.close();
+            const sel = document.getElementById("bss2-deck-select");
+            if (sel) { sel.value = ""; await window.BSStudioV2.onDeckChange(); }
+            catalogEntries.splice(prevLen);
+            window.catalogByNumber.delete(c1.number);
+            window.catalogByNumber.delete(c2.number);
+            delete window.globalCloudDecksCache[fakeDeckId];
+            window.getAllDecksFromVaultDB = origGetAll;
+            window.getDeckFromVaultDB = origGetOne;
+            window.fetchGlobalDeckEntriesFromCloud = origFetchCloud;
+            window.refreshGlobalDecksFromCloud = origRefreshCloud;
+          }
         }
       }
     ];
@@ -47077,9 +47150,17 @@ body.bs-full-manual-mode .god-domain-inline{display:none!important}
 }
 
 /* Left Card List & Reference */
+.bss2-list-meta{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  font-size:12px;font-weight:800;color:#c8bea8;padding:0 2px;
+}
 .bss2-card-list{
-  flex:0 0 auto;max-height:190px;overflow-y:auto;
-  display:flex;flex-direction:column;gap:4px;padding-right:2px;
+  flex:0 0 auto;min-height:140px;max-height:230px;overflow-y:auto;
+  display:flex;flex-direction:column;gap:4px;padding:4px;
+  border:1px solid rgba(229,193,120,0.2);border-radius:4px;background:#080706;
+}
+.bss2-card-empty{
+  padding:22px 10px;text-align:center;font-size:12.5px;font-weight:700;color:#9b907f;line-height:1.5;
 }
 .bss2-card-row{
   display:flex;align-items:center;justify-content:space-between;gap:6px;
@@ -47307,6 +47388,7 @@ body.bs-full-manual-mode .god-domain-inline{display:none!important}
         <div style="display:flex;gap:6px">
           <input id="bss2-search" class="bss2-input" type="search" placeholder="搜尋卡號／卡名／效果…" oninput="BSStudioV2.renderCardList()">
         </div>
+        <div class="bss2-list-meta"><span id="bss2-list-meta-label">📂 全部卡池</span><span id="bss2-list-meta-count" style="color:#fde68a">0 張</span></div>
         <div id="bss2-card-list" class="bss2-card-list bss2-scroll"></div>
         <div class="bss2-ref-box">
           <div class="bss2-ref-head">
@@ -48422,45 +48504,132 @@ body.bs-full-manual-mode .god-domain-inline{display:none!important}
     }
   }
 
+  function getCatalogList() {
+    if (typeof catalogEntries !== "undefined" && Array.isArray(catalogEntries) && catalogEntries.length) return catalogEntries;
+    if (Array.isArray(window.catalogEntries) && window.catalogEntries.length) return window.catalogEntries;
+    if (window.catalogByNumber && window.catalogByNumber.size) return [...window.catalogByNumber.values()];
+    return [];
+  }
+
+  async function hydrateDeckFilter(deckId) {
+    if (!deckId) return null;
+    const prev = deckMap.get(deckId);
+    if (prev && prev.hydrated && prev.order.length > 0) return prev;
+    let deckObj = null;
+    try {
+      if (typeof getDeckFromVaultDB === "function") deckObj = await getDeckFromVaultDB(deckId);
+      if (window.globalCloudDecksCache?.[deckId] && typeof window.fetchGlobalDeckEntriesFromCloud === "function") {
+        deckObj = await window.fetchGlobalDeckEntriesFromCloud(deckId) || deckObj;
+      }
+      const entries = typeof getDeckEntriesFromRecord === "function" ? getDeckEntriesFromRecord(deckObj) : [];
+      const order = [];
+      const numSet = new Set();
+      entries.forEach(en => {
+        const cat = typeof lookupCatalog === "function" ? lookupCatalog(en) : null;
+        const fromName = typeof extractCardNumberFromFilename === "function" ? extractCardNumberFromFilename(en?.name) : "";
+        const num = String(cat?.number || en?.catalogNumber || fromName || "").trim().toUpperCase();
+        if (num && !numSet.has(num)) {
+          numSet.add(num);
+          order.push(num);
+        }
+      });
+      if (!order.length && prev?.order?.length) {
+        prev.order.forEach(n => { if (!numSet.has(n)) { numSet.add(n); order.push(n); } });
+      }
+      const info = { name: deckObj?.name || prev?.name || "卡組", set: numSet, order, hydrated: true };
+      deckMap.set(deckId, info);
+      return info;
+    } catch (err) {
+      console.warn("BSStudioV2 deck hydrate warning:", err);
+      const fallback = prev || { name: "卡組", set: new Set(), order: [], hydrated: true };
+      fallback.hydrated = true;
+      deckMap.set(deckId, fallback);
+      return fallback;
+    }
+  }
+
   async function populateDecks() {
     const sel = document.getElementById("bss2-deck-select");
     if (!sel) return;
+    const allCards = getCatalogList();
+    const prevCache = new Map(deckMap);
     deckMap.clear();
-    sel.replaceChildren(h("option", { value: "", text: `📂 全部卡池 (${(window.catalogEntries || []).length} 張)` }));
+    sel.replaceChildren(h("option", { value: "", text: `📂 全部卡池 (${allCards.length} 張)` }));
     if (typeof getAllDecksFromVaultDB !== "function") return;
     try {
       const decks = await getAllDecksFromVaultDB(true);
-      decks.forEach(d => {
-        const nums = new Set((d.cardNumbers || []).map(x => String(x || "").trim().toUpperCase()).filter(Boolean));
-        deckMap.set(d.id, nums);
-        sel.appendChild(h("option", { value: d.id, text: `🗂️ ${d.name} (${d.uniqueCount || nums.size || 0} 種)` }));
+      (decks || []).forEach(d => {
+        const old = prevCache.get(d.id);
+        const metaNums = (d.cardNumbers || []).map(x => String(x || "").trim().toUpperCase()).filter(Boolean);
+        const order = old?.hydrated && old.order.length ? old.order : [...new Set(metaNums)];
+        const numSet = new Set(order);
+        deckMap.set(d.id, { name: d.name || "未命名卡組", set: numSet, order, hydrated: Boolean(old?.hydrated && old.order.length) });
+        sel.appendChild(h("option", { value: d.id, text: `🗂️ ${d.name || "未命名卡組"} (${d.uniqueCount || order.length || 0} 種)` }));
       });
       if (selectedDeckId && deckMap.has(selectedDeckId)) sel.value = selectedDeckId;
+      else selectedDeckId = "";
     } catch (e) {}
   }
 
-  function renderCardList() {
+  function getFilteredCatalogCards() {
+    const allCards = getCatalogList();
+    const q = (document.getElementById("bss2-search")?.value || "").trim().toLowerCase();
+    const deckInfo = selectedDeckId ? deckMap.get(selectedDeckId) : null;
+    let pool = allCards;
+    if (deckInfo) {
+      const byNum = window.catalogByNumber || new Map(allCards.map(c => [String(c.number || "").toUpperCase(), c]));
+      if (deckInfo.order.length) {
+        pool = deckInfo.order.map(num => byNum.get(num)).filter(Boolean);
+      } else if (deckInfo.hydrated) {
+        pool = [];
+      }
+    }
+    if (!q) return pool;
+    return pool.filter(c => `${c.number} ${c.name || ""} ${c.family || ""} ${c.effect || ""}`.toLowerCase().includes(q));
+  }
+
+  function renderCardList(loadingText = "") {
     const listEl = document.getElementById("bss2-card-list");
     if (!listEl) return;
-    const q = (document.getElementById("bss2-search")?.value || "").trim().toLowerCase();
-    const deckNums = selectedDeckId ? deckMap.get(selectedDeckId) : null;
-    const all = (window.catalogEntries || []).filter(c => {
-      if (deckNums && deckNums.size && !deckNums.has(String(c.number || "").toUpperCase())) return false;
-      if (!q) return true;
-      return `${c.number} ${c.name || ""} ${c.family || ""} ${c.effect || ""}`.toLowerCase().includes(q);
-    }).slice(0, 120);
+    const metaLbl = document.getElementById("bss2-list-meta-label");
+    const metaCnt = document.getElementById("bss2-list-meta-count");
+    const deckInfo = selectedDeckId ? deckMap.get(selectedDeckId) : null;
+    if (metaLbl) metaLbl.textContent = deckInfo ? `🗂️ ${deckInfo.name}` : "📂 全部卡池";
+
+    if (loadingText) {
+      if (metaCnt) metaCnt.textContent = "載入中…";
+      listEl.replaceChildren(h("div", { className: "bss2-card-empty", text: loadingText }));
+      return;
+    }
+
+    const filtered = getFilteredCatalogCards();
+    if (metaCnt) metaCnt.textContent = `${filtered.length} 張`;
     listEl.replaceChildren();
-    all.forEach(c => {
+    if (!filtered.length) {
+      const msg = getCatalogList().length === 0
+        ? "⏳ 卡池資料尚未載入完成，請稍候或按卡池重新整理。"
+        : (deckInfo ? `此卡組「${deckInfo.name}」內暫未對應到卡池卡片（請確認已於卡組庫連結卡號）。` : "找不到符合搜尋條件的卡牌。");
+      listEl.appendChild(h("div", { className: "bss2-card-empty", text: msg }));
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    filtered.slice(0, 600).forEach(c => {
+      const astLen = Array.isArray(c.structuredEffects) ? c.structuredEffects.length : 0;
+      const isCust = astLen > 0 && c.structuredEffects.some(e => e?.customEdited);
       const isRef = window.BSRefinedTracker?.isRefined?.(c);
-      listEl.appendChild(h("button", {
+      const tagTxt = isCust ? "自訂" : (isRef ? "✅" : (astLen ? `${astLen}條` : "未設"));
+      const tagCol = isCust ? "#e9d5ff" : (isRef ? "#86efac" : (astLen ? "#bae6fd" : "#9b907f"));
+      frag.appendChild(h("button", {
         type: "button",
+        "data-bss2-card": c.number,
         className: "bss2-card-row" + (c.number === curCardNumber ? " is-selected" : ""),
         onclick: () => studio.selectCard(c.number)
       }, [
         h("span", { style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, text: `${c.number} ${c.name || ""}` }),
-        h("span", { style: { fontSize: "11px", color: isRef ? "#86efac" : "#a89e8e", flexShrink: "0" }, text: isRef ? "✅" : "○" })
+        h("span", { style: { fontSize: "11px", fontWeight: "900", color: tagCol, flexShrink: "0" }, text: tagTxt })
       ]));
     });
+    listEl.appendChild(frag);
   }
 
   const studio = {
@@ -48470,13 +48639,16 @@ body.bs-full-manual-mode .god-domain-inline{display:none!important}
       modal.classList.remove("hidden");
       showJson = false;
       document.getElementById("bss2-btn-json-toggle")?.classList.remove("is-active");
+      renderCardList("⏳ 正在讀取卡池與卡組清單…");
       await Promise.all([
         typeof ensureCatalogData === "function" ? ensureCatalogData(false) : Promise.resolve(),
         window.refreshGlobalDecksFromCloud ? window.refreshGlobalDecksFromCloud(false) : Promise.resolve()
       ]);
       await populateDecks();
+      if (selectedDeckId) await hydrateDeckFilter(selectedDeckId);
       renderCardList();
-      const target = cardNumber || curCardNumber || (window.catalogEntries?.[0]?.number || null);
+      const visible = getFilteredCatalogCards();
+      const target = cardNumber || (curCardNumber && getCatalogList().some(c => c.number === curCardNumber) ? curCardNumber : null) || (visible[0]?.number || getCatalogList()[0]?.number || null);
       if (target) this.selectCard(target);
       else renderAll();
     },
@@ -48485,7 +48657,7 @@ body.bs-full-manual-mode .god-domain-inline{display:none!important}
     },
     selectCard(cardNumber) {
       const num = String(cardNumber || "").trim().toUpperCase();
-      const cat = window.catalogByNumber?.get(num) || (window.catalogEntries || []).find(c => c.number === num);
+      const cat = window.catalogByNumber?.get(num) || getCatalogList().find(c => c.number === num);
       if (!cat) return;
       curCardNumber = cat.number;
       const effs = Array.isArray(cat.structuredEffects) && cat.structuredEffects.length
@@ -48517,9 +48689,17 @@ body.bs-full-manual-mode .god-domain-inline{display:none!important}
       if (window.innerWidth <= 1080) this.setMobileTab("right");
       renderAll();
     },
-    onDeckChange() {
+    async onDeckChange() {
       selectedDeckId = document.getElementById("bss2-deck-select")?.value || "";
+      if (selectedDeckId) {
+        renderCardList("⏳ 正在讀取卡組卡片清單…");
+        await hydrateDeckFilter(selectedDeckId);
+      }
       renderCardList();
+      const visible = getFilteredCatalogCards();
+      if (visible.length && (!curCardNumber || !visible.some(c => c.number === curCardNumber))) {
+        this.selectCard(visible[0].number);
+      }
     },
     renderCardList,
     toggleLeftSidebar() {
@@ -48603,7 +48783,7 @@ body.bs-full-manual-mode .god-domain-inline{display:none!important}
           delete c.__bs5SuppAtkStart;
         };
         patchMem(window.catalogByNumber?.get(curCardNumber));
-        patchMem((window.catalogEntries || []).find(c => c.number === curCardNumber));
+        patchMem(getCatalogList().find(c => c.number === curCardNumber));
         if (window.BSRefinedTracker?.markMany) window.BSRefinedTracker.markMany([curCardNumber], "工作室2.0");
 
         if (window.effectDiffCloud?.save) {
