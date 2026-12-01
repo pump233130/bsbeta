@@ -17,7 +17,7 @@
  10. 創界神 (Grandwalker) 技與域   -> 搜尋: function useGrandwalkerSkill
  11. 顕現 (Manifest) 系統與特效    -> 搜尋: function triggerManifestFromHand
 ========================================================================= -->
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>BS v7.6.4</title><script src="https://cdn.tailwindcss.com"></script><style>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>BS v7.6.5</title><script src="https://cdn.tailwindcss.com"></script><style>
 /* #region 1. 基礎排版、卡背 SVG 與戰場區域樣式 */
 body,html{touch-action:manipulation;overflow-x:hidden!important;overscroll-behavior-x:none}.action-btn,.counter-box,.counter-title,.counter-value,.small-action-btn,body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}body{background-color:#0d0c0b;background-image:radial-gradient(ellipse at 50% 50%,rgba(46,40,34,.45) 0,rgba(10,9,8,.95) 100%),repeating-linear-gradient(135deg,rgba(255,255,255,.012) 0,rgba(255,255,255,.012) 2px,transparent 2px,transparent 8px);color:#dcd6cc;font-family:Cinzel,"Noto Serif TC",PMingLiU,Georgia,serif}.custom-scrollbar::-webkit-scrollbar{display:none}.custom-scrollbar{-ms-overflow-style:none;scrollbar-width:none}:root{--bs-cardback-svg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 280'%3E%3Crect width='200' height='280' rx='13' fill='%23040404'/%3E%3Cg fill='none' stroke='%23dcdcdc' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.5' y='4.5' width='191' height='271' rx='10' stroke-width='2.6'/%3E%3Crect x='11' y='11' width='178' height='258' rx='7' stroke-width='1.1' stroke-opacity='0.6'/%3E%3Cpath d='M5 42 C18 16,48 6,86 14 C122 22,152 6,195 26' stroke-width='3'/%3E%3Cpath d='M10 26 C32 6,76 22,118 10 C152 2,178 14,190 38' stroke-width='1.8'/%3E%3Cpath d='M5 238 C18 264,48 274,86 266 C122 258,152 274,195 254' stroke-width='3'/%3E%3Cpath d='M10 254 C32 274,76 258,118 270 C152 278,178 266,190 242' stroke-width='1.8'/%3E%3Cpath d='M14 5 C4 36,20 82,8 138 C-2 184,18 232,10 275' stroke-width='2.8'/%3E%3Cpath d='M6 28 C22 68,4 114,16 156 C24 192,6 226,18 262' stroke-width='1.5'/%3E%3Cpath d='M186 5 C196 36,180 82,192 138 C202 184,182 232,190 275' stroke-width='2.8'/%3E%3Cpath d='M194 28 C178 68,196 114,184 156 C176 192,194 226,182 262' stroke-width='1.5'/%3E%3Cpath d='M8 46 C26 42,34 24,22 14 C14 8,6 18,16 28' stroke-width='2.2'/%3E%3Cpath d='M192 46 C174 42,166 24,178 14 C186 8,194 18,184 28' stroke-width='2.2'/%3E%3Cpath d='M8 234 C26 238,34 256,22 266 C14 272,6 262,16 252' stroke-width='2.2'/%3E%3Cpath d='M192 234 C174 238,166 256,178 266 C186 272,194 262,184 252' stroke-width='2.2'/%3E%3C/g%3E%3Cg transform='translate(100,128)'%3E%3Cg stroke='%23d4d4d4' stroke-width='1.35' opacity='0.88'%3E%3Cline x1='0' y1='-96' x2='0' y2='96'/%3E%3Cline x1='-74' y1='-74' x2='74' y2='74'/%3E%3Cline x1='74' y1='-74' x2='-74' y2='74'/%3E%3Cline x1='-38' y1='-90' x2='38' y2='90'/%3E%3Cline x1='38' y1='-90' x2='-38' y2='90'/%3E%3Cline x1='-86' y1='-36' x2='86' y2='36'/%3E%3Cline x1='86' y1='-36' x2='-86' y2='36'/%3E%3Cline x1='-20' y1='-93' x2='20' y2='93' stroke-width='0.8'/%3E%3Cline x1='20' y1='-93' x2='-20' y2='93' stroke-width='0.8'/%3E%3Cline x1='-58' y1='-82' x2='58' y2='82' stroke-width='0.8'/%3E%3Cline x1='58' y1='-82' x2='-58' y2='82' stroke-width='0.8'/%3E%3C/g%3E%3Cpolygon points='0,-84 4,-26 0,-18 -4,-26' fill='%23dcdcdc'/%3E%3Cpolygon points='0,84 4,26 0,18 -4,26' fill='%23dcdcdc'/%3E%3Cpolygon points='-64,-64 -18,-22 -14,-14 -22,-18' fill='%23dcdcdc'/%3E%3Cpolygon points='64,-64 18,-22 14,-14 22,-18' fill='%23dcdcdc'/%3E%3Cpolygon points='-64,64 -18,22 -14,14 -22,18' fill='%23dcdcdc'/%3E%3Cpolygon points='64,64 18,22 14,14 22,18' fill='%23dcdcdc'/%3E%3Cpolygon points='-32,-78 -10,-26 -6,-20 -14,-24' fill='%23dcdcdc'/%3E%3Cpolygon points='32,-78 10,-26 6,-20 14,-24' fill='%23dcdcdc'/%3E%3Cpolygon points='-32,78 -10,26 -6,20 -14,24' fill='%23dcdcdc'/%3E%3Cpolygon points='32,78 10,26 6,20 14,24' fill='%23dcdcdc'/%3E%3Ccircle r='50' fill='none' stroke='%23dcdcdc' stroke-width='1.8' stroke-dasharray='7 4'/%3E%3Ccircle r='40' fill='%23050505' stroke='%23e5e5e5' stroke-width='2.2'/%3E%3Cpath d='M-46,-18 C-62,-32 -32,-58 -12,-42 C2,-58 36,-54 26,-32 C52,-38 62,-8 40,8 C58,26 32,52 12,38 C-4,56 -38,50 -28,28 C-54,32 -60,4 -46,-18 Z' fill='none' stroke='%23dcdcdc' stroke-width='2'/%3E%3Cellipse cx='-4' cy='0' rx='46' ry='33' fill='%23050505' stroke='%23ececec' stroke-width='3.8'/%3E%3Cellipse cx='-4' cy='0' rx='41' ry='28' fill='%23050505' stroke='%23888888' stroke-width='1.1'/%3E%3Ctext x='-7' y='17' text-anchor='middle' font-family='Georgia,Times New Roman,serif' font-size='50' font-weight='900' font-style='italic' fill='%23e8e8e8' stroke='%23050505' stroke-width='1.5' letter-spacing='-3'%3EBS%3C/text%3E%3C/g%3E%3Ctext x='100' y='244' text-anchor='middle' font-family='Georgia,Times New Roman,serif' font-size='23' font-weight='900' font-style='italic' fill='%23e2e2e2' letter-spacing='0.6'%3EBattle Spirits%3C/text%3E%3C/svg%3E")}.zone{min-height:100px;background-color:rgba(10,9,8,.18);border:1px solid rgba(186,158,108,.34);border-radius:3px;position:relative;transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease}.field-zone{background:0 0!important;border:none!important;border-radius:0!important;box-shadow:none!important}.card{width:100px;height:140px;background-color:#0e0e0e;border:1px solid rgba(196,168,118,.55);border-radius:3.5px;display:flex;justify-content:center;align-items:center;cursor:grab;position:absolute;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,opacity .15s;box-shadow:0 6px 16px rgba(0,0,0,.85),0 1px 3px rgba(0,0,0,.7);background-size:cover;background-position:center;background-repeat:no-repeat;image-rendering:-webkit-optimize-contrast;transform-origin:center center;color:#a89f91;font-size:10px;font-weight:700;overflow:visible}body.mobile-mode .card{touch-action:none}.card:active{cursor:grabbing;box-shadow:0 14px 30px rgba(0,0,0,.95);z-index:1000!important}.card.has-soul-core{border:2px solid #f87171!important;box-shadow:0 0 12px 3px rgba(239,68,68,.95),0 0 24px 6px rgba(185,28,28,.65),inset 0 0 10px rgba(252,165,165,.55)!important}.card.face-down{background-image:var(--bs-cardback-svg)!important;background-size:100% 100%!important;background-position:center!important;background-color:#050505!important;border:1px solid rgba(220,220,220,.65)!important;box-shadow:0 6px 14px rgba(0,0,0,.85)}.card.face-down::after{content:none!important}.card-controls{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) translateY(90px);display:none;align-items:center;gap:5px;background:rgba(10,9,8,.76);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:3px 7px;border-radius:4px;border:1px solid rgba(186,158,108,.55);box-shadow:0 4px 12px rgba(0,0,0,.8);z-index:60;white-space:nowrap;pointer-events:auto}.field-zone .card .card-controls{display:flex!important;opacity:1!important;visibility:visible!important}.field-bottom-left-dock{position:absolute;left:10px;bottom:10px;top:auto;display:flex;flex-direction:row;align-items:flex-end;gap:10px;max-width:calc(100% - 20px);z-index:25;pointer-events:none}.opponent-field-top .field-bottom-left-dock{bottom:auto;top:10px;left:auto;right:10px;flex-direction:row-reverse;align-items:flex-start}.opponent-main-area>.side-col-left{grid-column:3;grid-row:1;flex-direction:column-reverse}.opponent-main-area>.field-zone{grid-column:2;grid-row:1}.opponent-main-area>.side-col-right{grid-column:1;grid-row:1;flex-direction:column-reverse}.god-zone-wrapper,.openhand-zone-wrapper{pointer-events:auto;width:max-content;max-width:100%;flex-shrink:0;background:rgba(12,11,10,.28);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);border:1px solid rgba(186,158,108,.42);border-radius:3px;padding:5px 8px;display:inline-flex;flex-direction:column;box-shadow:0 4px 14px rgba(0,0,0,.45);transition:border-color .2s,background-color .2s,box-shadow .2s;box-sizing:border-box}.god-zone-wrapper.drag-over,.openhand-zone-wrapper.drag-over{background-color:rgba(176,148,102,.18)!important;border-color:rgba(235,205,145,.85)!important}.god-zone,.openhand-zone{display:inline-flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;width:max-content;min-width:112px;min-height:152px;padding:6px 8px;overflow:visible;background:rgba(10,9,8,.18);border:1px solid rgba(186,158,108,.25);border-radius:3px;position:relative;box-sizing:border-box}.openhand-zone{gap:0!important;padding:6px 10px!important}.openhand-zone .card+.card{margin-left:-52px!important}.god-zone.has-cards{padding-bottom:36px}.openhand-zone.has-cards{padding-bottom:6px}.god-zone .card,.openhand-zone .card{position:relative!important;left:auto!important;top:auto!important;flex-shrink:0;margin:0}.field-zone .god-zone .card .card-controls,.god-zone .card .card-controls{display:flex!important;opacity:1!important;visibility:visible!important;border-color:rgba(255,255,255,.18)}.field-zone .card .card-core-pill,.god-zone .card .card-core-pill{cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;border-radius:2px;transition:background-color .15s,transform .15s}.field-zone .card .card-core-pill:hover,.god-zone .card .card-core-pill:hover{background-color:rgba(56,189,248,.25);transform:scale(1.08)}.field-zone .card .card-core-pill:active,.god-zone .card .card-core-pill:active{cursor:grabbing}.god-zone .card .card-soul-btn{display:none!important}.field-zone .openhand-zone .card .card-controls,.openhand-zone .card .card-controls{display:none!important}.card-btn{background:rgba(24,22,19,.95);color:#e2dacd;border:1px solid rgba(176,148,102,.5);border-radius:2px;width:19px;height:19px;font-size:12px;font-weight:700;display:flex;justify-content:center;align-items:center;cursor:pointer;padding:0;line-height:1;flex-shrink:0;transition:background .15s,color .15s,border-color .15s}.card-btn:hover{background:#d4b886;color:#000;border-color:#fff}.card-btn.soul-active{width:20px;height:20px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);background:linear-gradient(135deg,#fff 0,#cbd5e1 45%,#64748b 100%)!important;border:none!important;border-radius:0!important;color:transparent!important;font-size:0!important;position:relative;filter:drop-shadow(0 0 6px rgba(239,68,68,.95));box-shadow:none!important}.card-btn.soul-active::after{content:"";position:absolute;inset:3.5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fecaca 0,#ef4444 45%,#7f1d1d 100%);box-shadow:inset 0 0 3px #fff;pointer-events:none}.card-core-pill{display:flex;align-items:center;gap:4px;padding:1px 5px;background:rgba(255,255,255,.03);border:1px solid rgba(56,189,248,.25)}.card-core-dot,.physical-core-gem{width:17px;height:17px;display:inline-block;position:relative;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);background:radial-gradient(circle at 35% 30%,#fff 0,#bae6fd 22%,#38bdf8 52%,#0284c7 82%,#0c4a6e 100%);box-shadow:inset 0 0 4px rgba(255,255,255,.9);filter:drop-shadow(0 0 4px rgba(56,189,248,.75));flex-shrink:0;transition:transform .12s ease,filter .12s ease}.card-core-dot::after,.physical-core-gem::after{content:"";position:absolute;inset:3px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);background:linear-gradient(135deg,rgba(255,255,255,.85) 0,rgba(125,211,252,.25) 55%,rgba(2,132,199,.6) 100%);pointer-events:none}.card-core-dot{width:14px;height:14px}.physical-core-gem.interactive-core{cursor:pointer}.physical-core-gem.interactive-core:hover{transform:scale(1.22);filter:drop-shadow(0 0 8px rgba(125,211,252,1))}.core-gem-tray{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;min-height:24px;padding:3px 4px;margin-top:2px}.card-cores{color:#f8fafc;font-size:13px;font-weight:900;min-width:14px;text-align:center;text-shadow:1px 1px 2px #000}.soul-core-token{width:19px;height:19px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);font-size:0px;display:inline-flex;align-items:center;justify-content:center;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;position:relative;transition:transform .15s,filter .15s;z-index:40;background:linear-gradient(135deg,#fff 0,#cbd5e1 45%,#64748b 100%);filter:drop-shadow(0 0 6px rgba(239,68,68,.9))}.soul-core-token::after{content:"";position:absolute;inset:3.5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fecaca 0,#ef4444 45%,#7f1d1d 100%);box-shadow:inset 0 0 3px #fff}.soul-core-token:hover{transform:scale(1.22);filter:drop-shadow(0 0 10px rgba(248,113,113,1))}.soul-core-token:active{cursor:grabbing}.soul-core-slot-empty{width:17px;height:17px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);background:rgba(255,255,255,.08);color:rgba(255,255,255,.35);font-size:8px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s}.soul-core-slot-empty:hover{background:rgba(239,68,68,.45);color:#fff;transform:scale(1.15)}.counter-box{border:1px solid rgba(186,158,108,.42);border-radius:3px;padding:5px 7px;text-align:center;background:rgba(12,11,10,.24);box-shadow:inset 0 0 10px rgba(0,0,0,.28);transition:border-color .2s,box-shadow .2s,background-color .2s;transform:translateZ(0);backface-visibility:hidden}.counter-title{font-size:11px;color:#d8ccb8;font-weight:700;letter-spacing:.1em;margin-bottom:2px;text-transform:uppercase;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.9);transform:translateZ(0)}.counter-value{font-size:15px;font-weight:900;color:#f5efe6;display:flex;align-items:center;justify-content:center;gap:8px;transform:translateZ(0)}.counter-btn{background:rgba(255,255,255,.05);color:#d6cbb9;border:1px solid rgba(176,148,102,.45);border-radius:1px;width:16px;height:16px;display:flex;justify-content:center;align-items:center;cursor:pointer;font-size:11px;line-height:1;transition:all .15s ease}.counter-btn:hover{background:#c8aa76;color:#090a0f;border-color:#fff}.action-btn{font-size:8.5px;border:1px solid rgba(176,148,102,.38);border-radius:1px;padding:3px 5px;background:rgba(16,15,14,.85);color:#d6cbb9;cursor:pointer;text-transform:uppercase;font-weight:700;letter-spacing:.06em;width:100%;margin-top:2px;transition:all .15s ease}.action-btn:hover{background:rgba(196,164,108,.9);color:#090a0f;border-color:#fff}.small-action-btn{font-size:7.5px;font-weight:700;border:1px solid rgba(176,148,102,.38);border-radius:1px;padding:1px 4px;background:rgba(12,12,12,.85);color:#bfb39e;cursor:pointer;position:absolute;top:3px;right:4px;transition:all .15s ease}.small-action-btn:hover{background:rgba(196,164,108,.85);border-color:#fff;color:#000}.highlight-action-btn{font-size:8px;font-weight:900;padding:1.5px 5px;border-radius:1px;cursor:pointer;position:absolute;top:3px;right:4px;letter-spacing:.5px;transition:all .18s ease;text-transform:uppercase}.btn-take-life{background:rgba(127,29,29,.65);border:1px solid rgba(248,113,113,.55);color:#fecaca}.btn-take-life:hover{background:#dc2626;color:#fff;border-color:#fff}.btn-pay-cost{background:rgba(12,74,110,.65);border:1px solid rgba(56,189,248,.55);color:#bae6fd}.btn-pay-cost:hover{background:#0284c7;color:#fff;border-color:#fff}.btn-refresh-state{background:rgba(6,78,59,.7);border:1px solid rgba(52,211,153,.55);color:#a7f3d0;border-radius:1px;transition:all .18s ease}.btn-refresh-state:hover{background:#10b981;color:#050608;border-color:#fff}
 /* #endregion */
@@ -366,7 +366,7 @@ body:not(.mobile-mode) #life-box-p1 .counter-value,body:not(.mobile-mode) #life-
 <header id="main-top-header" class="flex flex-wrap justify-between items-center bg-[#0a0a0a]/90 border border-[#b09466]/40 rounded-sm py-1.5 px-3 flex-none gap-x-2 gap-y-1.5 shadow-lg transition-all duration-200">
 <div class="header-brand-row flex items-center gap-2 flex-shrink-0">
 <div class="relative text-sm sm:text-base font-black tracking-wider text-[#e5dccb] flex items-center gap-1.5 whitespace-nowrap">
-<span id="bs-brand-title-text" class="cursor-pointer hover:text-[#e0b25b] transition-colors" onclick="openChangelogModal()" title="點擊查看更新日誌">BS v7.6.4</span>
+<span id="bs-brand-title-text" class="cursor-pointer hover:text-[#e0b25b] transition-colors" onclick="openChangelogModal()" title="點擊查看更新日誌">BS v7.6.5</span>
 <button id="btn-changelog" type="button" class="text-[10px] sm:text-xs bg-black/70 border border-[#b09466]/50 hover:bg-[#c8aa76] hover:text-black text-[#e0b25b] px-1.5 py-0.5 rounded-sm cursor-pointer transition-colors leading-none font-bold" onclick="openChangelogModal()" title="查看版本更新日誌">📜 日誌</button>
 <button id="btn-version-gear" type="button" class="text-xs bg-black/70 border border-[#b09466]/50 hover:bg-[#c8aa76] hover:text-black text-[#e0b25b] px-1.5 py-0.5 rounded-sm cursor-pointer transition-colors leading-none" onclick="toggleVersionGearMenu(event)" title="點擊調整版本號數字">⚙️</button>
 <div id="bs-version-gear-menu" class="hidden absolute left-0 top-full mt-1.5 z-[12500] bg-[#0d0c0b]/95 border border-[#c8aa76] rounded-sm shadow-2xl p-2 flex items-center gap-1.5">
@@ -2799,14 +2799,14 @@ catalogImage?(e.src=catalogImage,e.classList.remove("hidden")):(e.removeAttribut
 function extractCardNumberFromFilename(e) {
 const t=String(e||"").replace(/^.*[\\/]/,"").replace(/\.[^.]+$/,"").normalize("NFKC").trim().toUpperCase();
 if(!t||/^(?:FB_IMG|IMG|IMAGE|SCREENSHOT|PHOTO|PXL|DSC|WA)/i.test(t))return "";
-const o=t.match(/\b([A-Z]{1,4}\d{1,3}-(?:10TH|RV|TX|CX|NX|XV|XX|CP|SP|LT|X|D|M|R|C)?[A-Z]{0,2}\d{1,4}(?:\([AB]\))?)(?=[-_\s]|$)/);
+const o=t.match(/\b([A-Z]{1,4}\d{1,3}-(?:10TH|TCP|TRV|RV|TX|CX|NX|XV|XX|CP|SP|LT|X|D|M|R|C|T)?[A-Z]{0,2}\d{1,4})(?:\s*\(([AB])\))?(?=[-_\s]|$)/);
 if(!o)return "";
-let a=o[1];
-if(!/\([AB]\)$/.test(a)) {
-const n=t.slice((o.index||0)+a.length).match(/^[-_\s]?([AB])(?=[-_\s]|$)/);
-n&&/(?:TX|RV)/.test(a)&&(a+=`(${n[1]})`)
+let a=o[1],face=o[2]||"";
+if(!face) {
+const n=t.slice((o.index||0)+o[0].length).match(/^[-_\s]+([AB])(?=[-_\s]|$)/);
+if(n)face=n[1];
 }
-return a
+return face?`${a}(${face})`:a
 }
 async function selectCatalogImage(e) {
 const t=e.target.files?.[0];
@@ -3040,36 +3040,53 @@ function closeDeckEditorModal() {
 closePoolDeckBuilder(),currentEditingDeckId=null,currentEditingEntries=[],document.getElementById("deck-editor-modal")?.classList.add("hidden"),hideCardPreview()
 }
 function updateDeckEditorTotalBadge() {
-const e=currentEditingEntries.reduce((e,t)=>e+deckEntryCount(t),0),t=currentEditingEntries.filter(e=>(parseInt(e.count,10)||0)>0).length,o=document.getElementById("deck-editor-total-badge");
-o&&(o.innerText=`總張數：${e} 張 (${t} 種卡)`)
+const e=currentEditingEntries.reduce((e,t)=>e+deckEntryCount(t),0),bCnt=currentEditingEntries.filter(x=>(parseInt(x.count,10)||0)>0&&isTurnBack(x)).length,t=currentEditingEntries.filter(e=>(parseInt(e.count,10)||0)>0&&!isTurnBack(e)).length,o=document.getElementById("deck-editor-total-badge");
+o&&(o.innerText=bCnt>0?`總張數：${e} 張 (${t} 種卡｜含 ${bCnt} 張 B 面配對)`:`總張數：${e} 張 (${t} 種卡)`)
 }
 function changeEditorCardQuantity(e,t) {
 if(!currentEditingEntries[e])return;
-const o=Math.max(0,Math.min(40,(parseInt(currentEditingEntries[e].count,10)||0)+t));
-currentEditingEntries[e].count=o;
+const entry=currentEditingEntries[e],isB=isTurnBack(entry);
+const o=isB?(t>0?1:0):Math.max(0,Math.min(40,(parseInt(entry.count,10)||0)+t));
+entry.count=o;
 const a=document.getElementById(`editor-card-qty-${e}`),n=document.getElementById(`editor-card-wrap-${e}`);
-a&&(a.innerText=`${o} 張`),n&&(n.style.opacity=0===o?"0.42":"1"),updateDeckEditorTotalBadge()
+a&&(a.innerText=isB?(o>0?"B 面資料":"已停用"):`${o} 張`),n&&(n.style.opacity=0===o?"0.42":"1"),updateDeckEditorTotalBadge()
 }
 function setEditorCardQuantityDirect(e,t) {
 if(!currentEditingEntries[e])return;
-const o=Math.max(0,Math.min(40,parseInt(t,10)||0));
-currentEditingEntries[e].count=o;
+const entry=currentEditingEntries[e],isB=isTurnBack(entry);
+const o=isB?(parseInt(t,10)>0?1:0):Math.max(0,Math.min(40,parseInt(t,10)||0));
+entry.count=o;
 const a=document.getElementById(`editor-card-qty-${e}`),n=document.getElementById(`editor-card-wrap-${e}`);
-a&&(a.innerText=`${o} 張`),n&&(n.style.opacity=0===o?"0.42":"1"),updateDeckEditorTotalBadge()
+a&&(a.innerText=isB?(o>0?"B 面資料":"已停用"):`${o} 張`),n&&(n.style.opacity=0===o?"0.42":"1"),updateDeckEditorTotalBadge()
 }
 function renderDeckEditorGrid() {
 const e=document.getElementById("deck-editor-grid");
-e&&(e.innerHTML="",updateDeckEditorTotalBadge(),0!==currentEditingEntries.length?currentEditingEntries.forEach((t,o)=> {
-const a=document.createElement("div");a.id=`editor-card-wrap-${o}`,a.className="flex flex-col items-center border border-[#b09466]/45 bg-[#141210] p-2.5 rounded-sm gap-2 shadow-md transition-opacity",0===(t.count||0)&&(a.style.opacity="0.42");const n=document.createElement("div");n.className="w-[106px] h-[148px] bg-black border border-[#b09466]/60 rounded-sm bg-cover bg-center cursor-pointer shadow-lg",t.imgBase64&&(n.style.backgroundImage=`url(${t.imgBase64})`),n.addEventListener("mouseenter",()=> {
+if(!e)return;
+e.innerHTML="",updateDeckEditorTotalBadge();
+if(0===currentEditingEntries.length)return void(e.innerHTML='<div class="col-span-full text-center text-stone-400 py-12 font-bold">目前此卡組沒有卡片，請點擊上方「＋ 追加新卡圖」新增卡片。</div>');
+const presentFaces=new Set(currentEditingEntries.filter(x=>(parseInt(x.count,10)||0)>0).map(x=>turnInfo(x)?.number).filter(Boolean));
+currentEditingEntries.forEach((t,o)=> {
+const ti=turnInfo(t),isB="B"===ti?.face,isA="A"===ti?.face;
+const partnerNum=ti?`${ti.base}(${isA?"B":"A"})`:"";
+const hasPartner=Boolean(partnerNum&&(presentFaces.has(partnerNum)||window.catalogByNumber?.get(partnerNum)?.image));
+const a=document.createElement("div");a.id=`editor-card-wrap-${o}`,a.className="flex flex-col items-center border bg-[#141210] p-2.5 rounded-sm gap-2 shadow-md transition-opacity "+(isB?"border-sky-400/55":(isA?"border-amber-400/55":"border-[#b09466]/45")),0===(t.count||0)&&(a.style.opacity="0.42");
+if(ti){
+const abTag=document.createElement("div");
+abTag.className="w-full text-center text-[10px] font-black py-0.5 px-1 rounded-sm border "+(isB?"bg-sky-950/75 text-sky-200 border-sky-400/50":(hasPartner?"bg-emerald-950/75 text-emerald-200 border-emerald-400/50":"bg-amber-950/75 text-amber-200 border-amber-400/50"));
+abTag.textContent=isB?"🔄 B 面（不計入張數）":(hasPartner?"🔄 A 面（已配對 B 面）":"🔄 A 面（未見 B 面圖）");
+abTag.title=`雙面卡號：${ti.number}`;
+a.appendChild(abTag);
+}
+const n=document.createElement("div");n.className="w-[106px] h-[148px] bg-black border border-[#b09466]/60 rounded-sm bg-cover bg-center cursor-pointer shadow-lg",t.imgBase64&&(n.style.backgroundImage=`url(${t.imgBase64})`),n.addEventListener("mouseenter",()=> {
 "PC"===controlMode&&t.imgBase64&&showCardPreviewNextToElement(n,t.imgBase64,null,!1)
 }),n.addEventListener("mouseleave",()=> {
 "PC"===controlMode&&hideCardPreview()
 }),n.addEventListener("click",e=> {
 e.stopPropagation(),showCardPreviewNextToElement(n,t.imgBase64,null,!1)
-});const r=document.createElement("div");r.className="flex items-center justify-between w-full bg-black/80 border border-[#b09466]/40 px-2 py-1 rounded-sm";const s=document.createElement("button");s.className="w-6 h-6 bg-rose-950/70 hover:bg-rose-600 text-rose-200 hover:text-white border border-rose-500/40 rounded-sm font-black text-sm flex items-center justify-center cursor-pointer transition-colors",s.innerText="-",s.onclick=()=>changeEditorCardQuantity(o,-1);const l=document.createElement("span");l.id=`editor-card-qty-${o}`,l.className="text-xs font-black text-[#f5efe6]",l.innerText=isTurnBack(t)?"B 面資料":`${t.count||0} 張`;const d=document.createElement("button");d.className="w-6 h-6 bg-emerald-950/70 hover:bg-emerald-500 text-emerald-200 hover:text-black border border-emerald-500/40 rounded-sm font-black text-sm flex items-center justify-center cursor-pointer transition-colors",d.innerText="+",d.onclick=()=>changeEditorCardQuantity(o,1),r.append(s,l,d);const c=document.createElement("div");c.className="grid grid-cols-4 gap-1 w-full",[0,1,2,3].forEach(e=> {
-const t=document.createElement("button");t.className="text-[10px] border border-[#b09466]/35 bg-black/60 hover:bg-[#c8aa76] hover:text-black text-[#c8bea8] py-0.5 rounded-sm font-bold cursor-pointer transition-colors",t.innerText=`${e}張`,t.onclick=()=>setEditorCardQuantityDirect(o,e),c.appendChild(t)
+});const r=document.createElement("div");r.className="flex items-center justify-between w-full bg-black/80 border border-[#b09466]/40 px-2 py-1 rounded-sm";const s=document.createElement("button");s.className="w-6 h-6 bg-rose-950/70 hover:bg-rose-600 text-rose-200 hover:text-white border border-rose-500/40 rounded-sm font-black text-sm flex items-center justify-center cursor-pointer transition-colors",s.innerText="-",s.onclick=()=>changeEditorCardQuantity(o,-1);const l=document.createElement("span");l.id=`editor-card-qty-${o}`,l.className="text-xs font-black "+(isB?"text-sky-300":"text-[#f5efe6]"),l.innerText=isB?((t.count||0)>0?"B 面資料":"已停用"):`${t.count||0} 張`;const d=document.createElement("button");d.className="w-6 h-6 bg-emerald-950/70 hover:bg-emerald-500 text-emerald-200 hover:text-black border border-emerald-500/40 rounded-sm font-black text-sm flex items-center justify-center cursor-pointer transition-colors",d.innerText="+",d.onclick=()=>changeEditorCardQuantity(o,1),r.append(s,l,d);const c=document.createElement("div");c.className=(isB?"grid grid-cols-2":"grid grid-cols-4")+" gap-1 w-full";(isB?[[0,"停用"],[1,"啟用B面"]]:[[0,"0張"],[1,"1張"],[2,"2張"],[3,"3張"]]).forEach(([qVal,qLbl])=> {
+const btn=document.createElement("button");btn.className="text-[10px] border border-[#b09466]/35 bg-black/60 hover:bg-[#c8aa76] hover:text-black text-[#c8bea8] py-0.5 rounded-sm font-bold cursor-pointer transition-colors",btn.innerText=qLbl,btn.onclick=()=>setEditorCardQuantityDirect(o,qVal),c.appendChild(btn)
 });const cvBtn=document.createElement("button");cvBtn.type="button";const isCov=currentEditingCoverImage&&t.imgBase64===currentEditingCoverImage;cvBtn.className=isCov?"w-full text-[10px] py-0.5 rounded-sm font-black bg-[#c8aa76] text-black border border-[#fef08a] cursor-pointer":"w-full text-[10px] py-0.5 rounded-sm font-bold bg-black/70 text-[#e0b25b] hover:bg-[#c8aa76] hover:text-black border border-[#b09466]/45 cursor-pointer transition-colors";cvBtn.innerText=isCov?"★ 目前封面":"🖼️ 設為封面";cvBtn.onclick=()=> {currentEditingCoverImage=t.imgBase64;renderDeckEditorGrid()};a.append(n,r,c,cvBtn),e.appendChild(a)
-}):e.innerHTML='<div class="col-span-full text-center text-stone-400 py-12 font-bold">目前此卡組沒有卡片，請點擊上方「＋ 追加新卡圖」新增卡片。</div>')
+})
 }
 async function addExtraCardImagesToEditor(e) {
 const t=Array.from(e.target.files||[]);
@@ -4174,14 +4191,17 @@ function refreshTurnCounts() {
 deckVaultLocalMeta=null,document.getElementById("deck-editor-modal").classList.contains("hidden")||updateDeckEditorTotalBadge(),document.getElementById("pool-deck-builder").classList.contains("hidden")||renderPoolBuilderDeck()
 }
 function turnNumber(e) {
-return String(e||"").normalize("NFKC").trim().toUpperCase().match(/^([A-Z0-9][A-Z0-9-]*)\(([AB])\)$/)
+const m=String(e||"").normalize("NFKC").trim().toUpperCase().match(/^([A-Z0-9][A-Z0-9-]*)(?:\s*\(([AB])\)|_([AB]))$/);
+return m?[m[0],m[1],m[2]||m[3]]:null
 }
 function turnInfo(e) {
-const t=lookupCatalog(e),o=turnNumber(t?.number||e.catalogNumber||e.name);
-return t?.rarity?.includes("転醒")&&o? {
-data:t,base:o[1],face:o[2]
+if(!e)return null;
+const t=lookupCatalog(e),rawNum=t?.number||e.catalogNumber||extractCardNumberFromFilename(e.name)||e.name,o=turnNumber(rawNum);
+if(!o)return null;
+const canon=`${o[1]}(${o[2]})`;
+return {
+data:t||{ number:canon },number:canon,base:o[1],face:o[2]
 }
-:null
 }
 function isTurnBack(e) {
 return"B"===turnInfo(e)?.face
@@ -4193,26 +4213,32 @@ function turnImageKey(e,t) {
 return"turn_"+e+"_"+t.replace(/[^A-Z0-9-]/g,"_")
 }
 function registerTurnFaces(e,t,o) {
-gameState.turnFaces??= {
-},gameState.turnFaces[e]=[];
+gameState.turnFaces??= {},gameState.turnFaces[e]=[];
 for(const a of t) {
-const t=turnInfo(a);
-if(!(t&&a.imgBase64&&a.count>0))continue;
-const n=t.data.number;
+const ti=turnInfo(a);
+if(!(ti&&a.imgBase64&&a.count>0))continue;
+const n=ti.number;
 gameState.turnFaces[e].includes(n)||gameState.turnFaces[e].push(n);
 const r=turnImageKey(e,n);
-cardImageCache[r]=a.imgBase64,o[r]=a.imgBase64
+cardImageCache[r]=a.imgBase64,o[r]=a.imgBase64;
+const partner=`${ti.base}(${"A"===ti.face?"B":"A"})`;
+if(!gameState.turnFaces[e].includes(partner)) {
+const pCat=window.catalogByNumber?.get(partner);
+if(pCat?.image) {
+gameState.turnFaces[e].push(partner);
+const pr=turnImageKey(e,partner);
+cardImageCache[pr]=pCat.image,o[pr]=pCat.image;
+}
+}
 }
 }
 function turnTarget(e) {
 if(!e||e.isFaceDown)return null;
 const t=turnInfo(e);
 if(!t)return null;
-const o=t.base+"("+("A"===t.face?"B":"A")+")";
-if(!(gameState.turnFaces?.[e.owner]||[]).includes(o))return null;
-const a=window.catalogByNumber?.get(o);
-if(!a?.rarity?.includes("転醒"))return null;
-const n=cardImageCache[turnImageKey(e.owner,o)];
+const o=`${t.base}(${"A"===t.face?"B":"A"})`;
+const inFaces=(gameState.turnFaces?.[e.owner]||[]).includes(o);
+const n=(inFaces?cardImageCache[turnImageKey(e.owner,o)]:null)||window.catalogByNumber?.get(o)?.image||null;
 return n? {
 number:o,image:n
 }
@@ -4220,12 +4246,12 @@ number:o,image:n
 }
 function resolveTurnImage(e) {
 const t=turnInfo(e);
-return t&&gameState.turnFaces?.[e.owner]?.includes(t.data.number)?cardImageCache[turnImageKey(e.owner,t.data.number)]:null
+return t&&gameState.turnFaces?.[e.owner]?.includes(t.number)?cardImageCache[turnImageKey(e.owner,t.number)]:null
 }
 function restoreTurnFront(e) {
 const t=turnInfo(e);
 if("B"!==t?.face)return;
-const o=t.base+"(A)",a=cardImageCache[turnImageKey(e.owner,o)];
+const o=`${t.base}(A)`,a=cardImageCache[turnImageKey(e.owner,o)]||window.catalogByNumber?.get(o)?.image||null;
 a&&(e.catalogNumber=o,e.imgBase64=a,cardImageCache[e.id]=a,delete cardHighResCache[e.id])
 }
 function updateMiniTurn(e,t) {
@@ -6057,9 +6083,19 @@ l.replaceChildren(n)
 function addPoolBuilderCard(e) {
 if(poolBuilderSaving)return;
 let t=poolBuilderDraft.find(t=>t.catalogNumber===e.number||t.imgBase64===e.image||lookupCatalog(t)?.number===e.number);
-t?(t.count=Math.min(40,(Number(t.count)||0)+1),t.catalogNumber=e.number):poolBuilderDraft.push( {
-imgBase64:e.image,catalogNumber:e.number,name:e.name,count:1
-}),renderPoolBuilderDeck()
+if(t) {
+t.count=isTurnBack(t)?1:Math.min(40,(Number(t.count)||0)+1),t.catalogNumber=e.number;
+} else {
+poolBuilderDraft.push( { imgBase64:e.image,catalogNumber:e.number,name:e.name,count:1 });
+const ti=turnNumber(e.number);
+if(ti&&"A"===ti[2]) {
+const bNum=`${ti[1]}(B)`,bCat=window.catalogByNumber?.get(bNum);
+if(bCat?.image&&!poolBuilderDraft.some(x=>x.catalogNumber===bNum||lookupCatalog(x)?.number===bNum)) {
+poolBuilderDraft.push({ imgBase64:bCat.image,catalogNumber:bNum,name:bCat.name,count:1 });
+}
+}
+}
+renderPoolBuilderDeck()
 }
 function changePoolBuilderQuantity(e,t) {
 if(poolBuilderSaving)return;
@@ -12635,7 +12671,7 @@ ensureMirageFormUI();
 /* =========================================================================
 PART 1: 左上角 BS 版本號齒輪控制（語意化 major.minor：支援 3.7 -> 3.8 -> 3.9 -> 3.10 -> 3.11）
 ========================================================================= */
-const BS_DEFAULT_VERSION = "7.6.4";
+const BS_DEFAULT_VERSION = "7.6.5";
 const VER_KEY = "bs_app_version_str";
 const VER_BASE_KEY = "bs_app_version_base";
 window.BS_APP_VERSION = BS_DEFAULT_VERSION;
@@ -12963,6 +12999,16 @@ godDeployBtn.classList.add("hidden");
 版本更新日誌資料（往後每次更新 3.8、3.9、3.10、3.11… 請於陣列最上方新增物件）
 ========================================================================= */
 window.BS_CHANGELOG = [
+{
+  version: "7.6.5",
+  date: "2026-12-02",
+  title: "v7.6.5 根治雙面卡 (A)/(B) 無法偵測（BS73-TCP01 / BS73-061 / BS73-063 / BS73-TX01 等全卡池 A/B 全面免稀有度限制）",
+  highlights: [
+    "【移除 turnInfo / turnTarget 硬編碼日文「転醒」稀有度門檻】修正舊版強制要求 rarity 必須含日文「転醒」導致 CP／轉醒CP／轉醒X／M／R／空白稀有度（如 BS73-TCP01(A)/(B) 赤の世界・赤き神龍皇）完全無法辨識 A/B 面的根因；凡卡號含 (A)/(B) 或 _A/_B 一律自動識別雙面配對，B 面不計入牌組張數、不混入牌庫抽牌，場上自動啟用翻面轉醒並支援卡池 B 面圖自動補全。",
+    "【修復檔名卡號擷取漏判 TCP 與通用 _A/_B】extractCardNumberFromFilename 補齊 TCP／TRV／T 等新系列字首與空格/底線 A/B 後綴（BS73-TCP01(A).jpg、BS73-TCP01_B.png、BS73-061_B.jpg 全部精準辨識）。",
+    "【卡組編輯器與卡池組牌雙面視覺化＋防覆寫】編輯器卡片直接顯示「🔄 A 面（已配對 B 面）」與「🔄 B 面資料（不計張數）」徽章，調整張數不再把 B 面覆寫成「1 張」；從卡池加入 (A) 卡時自動同步附帶對應 (B) 面；同步修復 cardMatchesFilter(requireTurn) 支援繁體「轉醒」與 (A)/(B) 卡號並新增 T188 自檢。"
+  ]
+},
 {
   version: "7.6.4",
   date: "2026-12-02",
@@ -21720,7 +21766,7 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
       if (!bpIds.includes(c.id)) return false;
     }
     if (q.turnableOnly && !(typeof turnTarget === "function" && turnTarget(c))) return false;
-    if (q.requireTurn && !/転醒/.test(norm(eff.cat?.rarity))) return false;
+    if (q.requireTurn && !/転醒|轉醒/.test(norm(eff.cat?.rarity)) && !(typeof turnNumber === "function" && turnNumber(eff.cat?.number || c.catalogNumber)) && !/《(?:転醒|轉醒)[：:]|轉醒不可同時|転醒.*同時/.test(norm(eff.cat?.effect))) return false;
     if (q.hasBurst && !/【(?:爆裂|バースト)[：:]/.test(norm(eff.cat?.effect))) return false;
     if (q.sameFamilyAs) {
       const refCard = ctx.vars.milled?.[0];
@@ -36312,6 +36358,44 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
             sess.cleanup();
             window.catalogByNumber.delete(mockP17.number);
             window.catalogByNumber.delete(mockHero.number);
+          }
+        }
+      },
+      {
+        id: "T188", group: "資料與 AST", name: "v7.6.5：雙面卡 (A)/(B) 通用偵測（含 BS73-TCP01 CP/繁體轉醒/空白稀有度、檔名擷取 TCP01/_B、B 面不計張數、翻面配對與 requireTurn）",
+        run: async () => {
+          // 1) Filename extraction for TCP / _A / _B / space before (B)
+          assertCond(extractCardNumberFromFilename("BS73-TCP01(A).jpg") === "BS73-TCP01(A)", `應解析 BS73-TCP01(A).jpg，實得 ${extractCardNumberFromFilename("BS73-TCP01(A).jpg")}`);
+          assertCond(extractCardNumberFromFilename("BS73-TCP01(B).png") === "BS73-TCP01(B)", `應解析 BS73-TCP01(B).png，實得 ${extractCardNumberFromFilename("BS73-TCP01(B).png")}`);
+          assertCond(extractCardNumberFromFilename("BS73-TCP01_B.jpg") === "BS73-TCP01(B)", `應解析 BS73-TCP01_B.jpg，實得 ${extractCardNumberFromFilename("BS73-TCP01_B.jpg")}`);
+          assertCond(extractCardNumberFromFilename("BS73-061_B.png") === "BS73-061(B)", `應解析 BS73-061_B.png，實得 ${extractCardNumberFromFilename("BS73-061_B.png")}`);
+
+          // 2) turnInfo / isTurnBack / deckEntryCount with non-Japanese rarities ("CP", "轉醒CP", "")
+          const mockA = { number: "__T188-TCP01(A)", name: "赤の世界測試", type: "Nexus", cost: 3, attribute: "赤", rarity: "CP", image: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", levels: [{ level: 1, core: 0, bp: 0 }], structuredEffects: [] };
+          const mockB = { number: "__T188-TCP01(B)", name: "赤き神龍皇測試", type: "Spirit", cost: 6, attribute: "赤", rarity: "", image: "data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs=", levels: [{ level: 1, core: 1, bp: 7000 }], structuredEffects: [] };
+          window.catalogByNumber.set(mockA.number, mockA);
+          window.catalogByNumber.set(mockB.number, mockB);
+          try {
+            const entA = { catalogNumber: mockA.number, imgBase64: mockA.image, count: 3, name: mockA.name };
+            const entB = { catalogNumber: mockB.number, imgBase64: mockB.image, count: 1, name: mockB.name };
+            assertCond(turnInfo(entA)?.face === "A" && turnInfo(entB)?.face === "B", "無日文「転醒」稀有度之 (A)/(B) 卡亦須正確識別雙面");
+            assertCond(!isTurnBack(entA) && isTurnBack(entB), "isTurnBack 應精準判定 A=false / B=true");
+            assertCond(deckEntryCount(entA) === 3 && deckEntryCount(entB) === 0, `deckEntryCount 應只計 A 面(3)而排除 B 面(0)，實得 A=${deckEntryCount(entA)}, B=${deckEntryCount(entB)}`);
+
+            // 3) registerTurnFaces & turnTarget works for CP/blank rarity
+            resetSandboxBoard();
+            const imgBag = {};
+            registerTurnFaces("p1", [entA, entB], imgBag);
+            const cA = makeTestCard("__st_t188_a", "p1", mockA.number, "field-p1", { cores: 1 });
+            const tgt = turnTarget(cA);
+            assertCond(tgt && tgt.number === mockB.number, `turnTarget 應配對至 ${mockB.number}，實得 ${tgt?.number}`);
+
+            // 4) q.requireTurn matches CP (A) card without Japanese 転醒 rarity
+            assertCond(evalQuery({ owner: "self", zones: ["field"], requireTurn: true }, { owner: "p1", sourceCard: cA }).some(x => x.id === cA.id), "requireTurn 應辨識 CP / (A) 轉醒卡");
+            return "TCP/通用檔名擷取＋免日文稀有度A/B雙面配對＋B面不計張數＋turnTarget翻面＋requireTurn PASS";
+          } finally {
+            window.catalogByNumber.delete(mockA.number);
+            window.catalogByNumber.delete(mockB.number);
           }
         }
       }
