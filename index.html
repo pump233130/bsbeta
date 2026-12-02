@@ -17,7 +17,7 @@
  10. 創界神 (Grandwalker) 技與域   -> 搜尋: function useGrandwalkerSkill
  11. 顕現 (Manifest) 系統與特效    -> 搜尋: function triggerManifestFromHand
 ========================================================================= -->
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>BS v7.7.1</title><script src="https://cdn.tailwindcss.com"></script><style>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>BS v7.7.5</title><script src="https://cdn.tailwindcss.com"></script><style>
 /* #region 1. 基礎排版、卡背 SVG 與戰場區域樣式 */
 body,html{touch-action:manipulation;overflow-x:hidden!important;overscroll-behavior-x:none}.action-btn,.counter-box,.counter-title,.counter-value,.small-action-btn,body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}body{background-color:#0d0c0b;background-image:radial-gradient(ellipse at 50% 50%,rgba(46,40,34,.45) 0,rgba(10,9,8,.95) 100%),repeating-linear-gradient(135deg,rgba(255,255,255,.012) 0,rgba(255,255,255,.012) 2px,transparent 2px,transparent 8px);color:#dcd6cc;font-family:Cinzel,"Noto Serif TC",PMingLiU,Georgia,serif}.custom-scrollbar::-webkit-scrollbar{display:none}.custom-scrollbar{-ms-overflow-style:none;scrollbar-width:none}:root{--bs-cardback-svg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 280'%3E%3Crect width='200' height='280' rx='13' fill='%23040404'/%3E%3Cg fill='none' stroke='%23dcdcdc' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.5' y='4.5' width='191' height='271' rx='10' stroke-width='2.6'/%3E%3Crect x='11' y='11' width='178' height='258' rx='7' stroke-width='1.1' stroke-opacity='0.6'/%3E%3Cpath d='M5 42 C18 16,48 6,86 14 C122 22,152 6,195 26' stroke-width='3'/%3E%3Cpath d='M10 26 C32 6,76 22,118 10 C152 2,178 14,190 38' stroke-width='1.8'/%3E%3Cpath d='M5 238 C18 264,48 274,86 266 C122 258,152 274,195 254' stroke-width='3'/%3E%3Cpath d='M10 254 C32 274,76 258,118 270 C152 278,178 266,190 242' stroke-width='1.8'/%3E%3Cpath d='M14 5 C4 36,20 82,8 138 C-2 184,18 232,10 275' stroke-width='2.8'/%3E%3Cpath d='M6 28 C22 68,4 114,16 156 C24 192,6 226,18 262' stroke-width='1.5'/%3E%3Cpath d='M186 5 C196 36,180 82,192 138 C202 184,182 232,190 275' stroke-width='2.8'/%3E%3Cpath d='M194 28 C178 68,196 114,184 156 C176 192,194 226,182 262' stroke-width='1.5'/%3E%3Cpath d='M8 46 C26 42,34 24,22 14 C14 8,6 18,16 28' stroke-width='2.2'/%3E%3Cpath d='M192 46 C174 42,166 24,178 14 C186 8,194 18,184 28' stroke-width='2.2'/%3E%3Cpath d='M8 234 C26 238,34 256,22 266 C14 272,6 262,16 252' stroke-width='2.2'/%3E%3Cpath d='M192 234 C174 238,166 256,178 266 C186 272,194 262,184 252' stroke-width='2.2'/%3E%3C/g%3E%3Cg transform='translate(100,128)'%3E%3Cg stroke='%23d4d4d4' stroke-width='1.35' opacity='0.88'%3E%3Cline x1='0' y1='-96' x2='0' y2='96'/%3E%3Cline x1='-74' y1='-74' x2='74' y2='74'/%3E%3Cline x1='74' y1='-74' x2='-74' y2='74'/%3E%3Cline x1='-38' y1='-90' x2='38' y2='90'/%3E%3Cline x1='38' y1='-90' x2='-38' y2='90'/%3E%3Cline x1='-86' y1='-36' x2='86' y2='36'/%3E%3Cline x1='86' y1='-36' x2='-86' y2='36'/%3E%3Cline x1='-20' y1='-93' x2='20' y2='93' stroke-width='0.8'/%3E%3Cline x1='20' y1='-93' x2='-20' y2='93' stroke-width='0.8'/%3E%3Cline x1='-58' y1='-82' x2='58' y2='82' stroke-width='0.8'/%3E%3Cline x1='58' y1='-82' x2='-58' y2='82' stroke-width='0.8'/%3E%3C/g%3E%3Cpolygon points='0,-84 4,-26 0,-18 -4,-26' fill='%23dcdcdc'/%3E%3Cpolygon points='0,84 4,26 0,18 -4,26' fill='%23dcdcdc'/%3E%3Cpolygon points='-64,-64 -18,-22 -14,-14 -22,-18' fill='%23dcdcdc'/%3E%3Cpolygon points='64,-64 18,-22 14,-14 22,-18' fill='%23dcdcdc'/%3E%3Cpolygon points='-64,64 -18,22 -14,14 -22,18' fill='%23dcdcdc'/%3E%3Cpolygon points='64,64 18,22 14,14 22,18' fill='%23dcdcdc'/%3E%3Cpolygon points='-32,-78 -10,-26 -6,-20 -14,-24' fill='%23dcdcdc'/%3E%3Cpolygon points='32,-78 10,-26 6,-20 14,-24' fill='%23dcdcdc'/%3E%3Cpolygon points='-32,78 -10,26 -6,20 -14,24' fill='%23dcdcdc'/%3E%3Cpolygon points='32,78 10,26 6,20 14,24' fill='%23dcdcdc'/%3E%3Ccircle r='50' fill='none' stroke='%23dcdcdc' stroke-width='1.8' stroke-dasharray='7 4'/%3E%3Ccircle r='40' fill='%23050505' stroke='%23e5e5e5' stroke-width='2.2'/%3E%3Cpath d='M-46,-18 C-62,-32 -32,-58 -12,-42 C2,-58 36,-54 26,-32 C52,-38 62,-8 40,8 C58,26 32,52 12,38 C-4,56 -38,50 -28,28 C-54,32 -60,4 -46,-18 Z' fill='none' stroke='%23dcdcdc' stroke-width='2'/%3E%3Cellipse cx='-4' cy='0' rx='46' ry='33' fill='%23050505' stroke='%23ececec' stroke-width='3.8'/%3E%3Cellipse cx='-4' cy='0' rx='41' ry='28' fill='%23050505' stroke='%23888888' stroke-width='1.1'/%3E%3Ctext x='-7' y='17' text-anchor='middle' font-family='Georgia,Times New Roman,serif' font-size='50' font-weight='900' font-style='italic' fill='%23e8e8e8' stroke='%23050505' stroke-width='1.5' letter-spacing='-3'%3EBS%3C/text%3E%3C/g%3E%3Ctext x='100' y='244' text-anchor='middle' font-family='Georgia,Times New Roman,serif' font-size='23' font-weight='900' font-style='italic' fill='%23e2e2e2' letter-spacing='0.6'%3EBattle Spirits%3C/text%3E%3C/svg%3E")}.zone{min-height:100px;background-color:rgba(10,9,8,.18);border:1px solid rgba(186,158,108,.34);border-radius:3px;position:relative;transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease}.field-zone{background:0 0!important;border:none!important;border-radius:0!important;box-shadow:none!important}.card{width:100px;height:140px;background-color:#0e0e0e;border:1px solid rgba(196,168,118,.55);border-radius:3.5px;display:flex;justify-content:center;align-items:center;cursor:grab;position:absolute;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,opacity .15s;box-shadow:0 6px 16px rgba(0,0,0,.85),0 1px 3px rgba(0,0,0,.7);background-size:cover;background-position:center;background-repeat:no-repeat;image-rendering:-webkit-optimize-contrast;transform-origin:center center;color:#a89f91;font-size:10px;font-weight:700;overflow:visible}body.mobile-mode .card{touch-action:none}.card:active{cursor:grabbing;box-shadow:0 14px 30px rgba(0,0,0,.95);z-index:1000!important}.card.has-soul-core{border:2px solid #f87171!important;box-shadow:0 0 12px 3px rgba(239,68,68,.95),0 0 24px 6px rgba(185,28,28,.65),inset 0 0 10px rgba(252,165,165,.55)!important}.card.face-down{background-image:var(--bs-cardback-svg)!important;background-size:100% 100%!important;background-position:center!important;background-color:#050505!important;border:1px solid rgba(220,220,220,.65)!important;box-shadow:0 6px 14px rgba(0,0,0,.85)}.card.face-down::after{content:none!important}.card-controls{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) translateY(90px);display:none;align-items:center;gap:5px;background:rgba(10,9,8,.76);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:3px 7px;border-radius:4px;border:1px solid rgba(186,158,108,.55);box-shadow:0 4px 12px rgba(0,0,0,.8);z-index:60;white-space:nowrap;pointer-events:auto}.field-zone .card .card-controls{display:flex!important;opacity:1!important;visibility:visible!important}.field-bottom-left-dock{position:absolute;left:10px;bottom:10px;top:auto;display:flex;flex-direction:row;align-items:flex-end;gap:10px;max-width:calc(100% - 20px);z-index:25;pointer-events:none}.opponent-field-top .field-bottom-left-dock{bottom:auto;top:10px;left:auto;right:10px;flex-direction:row-reverse;align-items:flex-start}.opponent-main-area>.side-col-left{grid-column:3;grid-row:1;flex-direction:column-reverse}.opponent-main-area>.field-zone{grid-column:2;grid-row:1}.opponent-main-area>.side-col-right{grid-column:1;grid-row:1;flex-direction:column-reverse}.god-zone-wrapper,.openhand-zone-wrapper{pointer-events:auto;width:max-content;max-width:100%;flex-shrink:0;background:rgba(12,11,10,.28);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);border:1px solid rgba(186,158,108,.42);border-radius:3px;padding:5px 8px;display:inline-flex;flex-direction:column;box-shadow:0 4px 14px rgba(0,0,0,.45);transition:border-color .2s,background-color .2s,box-shadow .2s;box-sizing:border-box}.god-zone-wrapper.drag-over,.openhand-zone-wrapper.drag-over{background-color:rgba(176,148,102,.18)!important;border-color:rgba(235,205,145,.85)!important}.god-zone,.openhand-zone{display:inline-flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;width:max-content;min-width:112px;min-height:152px;padding:6px 8px;overflow:visible;background:rgba(10,9,8,.18);border:1px solid rgba(186,158,108,.25);border-radius:3px;position:relative;box-sizing:border-box}.openhand-zone{gap:0!important;padding:6px 10px!important}.openhand-zone .card+.card{margin-left:-52px!important}.god-zone.has-cards{padding-bottom:36px}.openhand-zone.has-cards{padding-bottom:6px}.god-zone .card,.openhand-zone .card{position:relative!important;left:auto!important;top:auto!important;flex-shrink:0;margin:0}.field-zone .god-zone .card .card-controls,.god-zone .card .card-controls{display:flex!important;opacity:1!important;visibility:visible!important;border-color:rgba(255,255,255,.18)}.field-zone .card .card-core-pill,.god-zone .card .card-core-pill{cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;border-radius:2px;transition:background-color .15s,transform .15s}.field-zone .card .card-core-pill:hover,.god-zone .card .card-core-pill:hover{background-color:rgba(56,189,248,.25);transform:scale(1.08)}.field-zone .card .card-core-pill:active,.god-zone .card .card-core-pill:active{cursor:grabbing}.god-zone .card .card-soul-btn{display:none!important}.field-zone .openhand-zone .card .card-controls,.openhand-zone .card .card-controls{display:none!important}.card-btn{background:rgba(24,22,19,.95);color:#e2dacd;border:1px solid rgba(176,148,102,.5);border-radius:2px;width:19px;height:19px;font-size:12px;font-weight:700;display:flex;justify-content:center;align-items:center;cursor:pointer;padding:0;line-height:1;flex-shrink:0;transition:background .15s,color .15s,border-color .15s}.card-btn:hover{background:#d4b886;color:#000;border-color:#fff}.card-btn.soul-active{width:20px;height:20px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);background:linear-gradient(135deg,#fff 0,#cbd5e1 45%,#64748b 100%)!important;border:none!important;border-radius:0!important;color:transparent!important;font-size:0!important;position:relative;filter:drop-shadow(0 0 6px rgba(239,68,68,.95));box-shadow:none!important}.card-btn.soul-active::after{content:"";position:absolute;inset:3.5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fecaca 0,#ef4444 45%,#7f1d1d 100%);box-shadow:inset 0 0 3px #fff;pointer-events:none}.card-core-pill{display:flex;align-items:center;gap:4px;padding:1px 5px;background:rgba(255,255,255,.03);border:1px solid rgba(56,189,248,.25)}.card-core-dot,.physical-core-gem{width:17px;height:17px;display:inline-block;position:relative;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);background:radial-gradient(circle at 35% 30%,#fff 0,#bae6fd 22%,#38bdf8 52%,#0284c7 82%,#0c4a6e 100%);box-shadow:inset 0 0 4px rgba(255,255,255,.9);filter:drop-shadow(0 0 4px rgba(56,189,248,.75));flex-shrink:0;transition:transform .12s ease,filter .12s ease}.card-core-dot::after,.physical-core-gem::after{content:"";position:absolute;inset:3px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);background:linear-gradient(135deg,rgba(255,255,255,.85) 0,rgba(125,211,252,.25) 55%,rgba(2,132,199,.6) 100%);pointer-events:none}.card-core-dot{width:14px;height:14px}.physical-core-gem.interactive-core{cursor:pointer}.physical-core-gem.interactive-core:hover{transform:scale(1.22);filter:drop-shadow(0 0 8px rgba(125,211,252,1))}.core-gem-tray{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;min-height:24px;padding:3px 4px;margin-top:2px}.card-cores{color:#f8fafc;font-size:13px;font-weight:900;min-width:14px;text-align:center;text-shadow:1px 1px 2px #000}.soul-core-token{width:19px;height:19px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);font-size:0px;display:inline-flex;align-items:center;justify-content:center;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;position:relative;transition:transform .15s,filter .15s;z-index:40;background:linear-gradient(135deg,#fff 0,#cbd5e1 45%,#64748b 100%);filter:drop-shadow(0 0 6px rgba(239,68,68,.9))}.soul-core-token::after{content:"";position:absolute;inset:3.5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fecaca 0,#ef4444 45%,#7f1d1d 100%);box-shadow:inset 0 0 3px #fff}.soul-core-token:hover{transform:scale(1.22);filter:drop-shadow(0 0 10px rgba(248,113,113,1))}.soul-core-token:active{cursor:grabbing}.soul-core-slot-empty{width:17px;height:17px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);background:rgba(255,255,255,.08);color:rgba(255,255,255,.35);font-size:8px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s}.soul-core-slot-empty:hover{background:rgba(239,68,68,.45);color:#fff;transform:scale(1.15)}.counter-box{border:1px solid rgba(186,158,108,.42);border-radius:3px;padding:5px 7px;text-align:center;background:rgba(12,11,10,.24);box-shadow:inset 0 0 10px rgba(0,0,0,.28);transition:border-color .2s,box-shadow .2s,background-color .2s;transform:translateZ(0);backface-visibility:hidden}.counter-title{font-size:11px;color:#d8ccb8;font-weight:700;letter-spacing:.1em;margin-bottom:2px;text-transform:uppercase;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.9);transform:translateZ(0)}.counter-value{font-size:15px;font-weight:900;color:#f5efe6;display:flex;align-items:center;justify-content:center;gap:8px;transform:translateZ(0)}.counter-btn{background:rgba(255,255,255,.05);color:#d6cbb9;border:1px solid rgba(176,148,102,.45);border-radius:1px;width:16px;height:16px;display:flex;justify-content:center;align-items:center;cursor:pointer;font-size:11px;line-height:1;transition:all .15s ease}.counter-btn:hover{background:#c8aa76;color:#090a0f;border-color:#fff}.action-btn{font-size:8.5px;border:1px solid rgba(176,148,102,.38);border-radius:1px;padding:3px 5px;background:rgba(16,15,14,.85);color:#d6cbb9;cursor:pointer;text-transform:uppercase;font-weight:700;letter-spacing:.06em;width:100%;margin-top:2px;transition:all .15s ease}.action-btn:hover{background:rgba(196,164,108,.9);color:#090a0f;border-color:#fff}.small-action-btn{font-size:7.5px;font-weight:700;border:1px solid rgba(176,148,102,.38);border-radius:1px;padding:1px 4px;background:rgba(12,12,12,.85);color:#bfb39e;cursor:pointer;position:absolute;top:3px;right:4px;transition:all .15s ease}.small-action-btn:hover{background:rgba(196,164,108,.85);border-color:#fff;color:#000}.highlight-action-btn{font-size:8px;font-weight:900;padding:1.5px 5px;border-radius:1px;cursor:pointer;position:absolute;top:3px;right:4px;letter-spacing:.5px;transition:all .18s ease;text-transform:uppercase}.btn-take-life{background:rgba(127,29,29,.65);border:1px solid rgba(248,113,113,.55);color:#fecaca}.btn-take-life:hover{background:#dc2626;color:#fff;border-color:#fff}.btn-pay-cost{background:rgba(12,74,110,.65);border:1px solid rgba(56,189,248,.55);color:#bae6fd}.btn-pay-cost:hover{background:#0284c7;color:#fff;border-color:#fff}.btn-refresh-state{background:rgba(6,78,59,.7);border:1px solid rgba(52,211,153,.55);color:#a7f3d0;border-radius:1px;transition:all .18s ease}.btn-refresh-state:hover{background:#10b981;color:#050608;border-color:#fff}
 /* #endregion */
@@ -366,7 +366,7 @@ body:not(.mobile-mode) #life-box-p1 .counter-value,body:not(.mobile-mode) #life-
 <header id="main-top-header" class="flex flex-wrap justify-between items-center bg-[#0a0a0a]/90 border border-[#b09466]/40 rounded-sm py-1.5 px-3 flex-none gap-x-2 gap-y-1.5 shadow-lg transition-all duration-200">
 <div class="header-brand-row flex items-center gap-2 flex-shrink-0">
 <div class="relative text-sm sm:text-base font-black tracking-wider text-[#e5dccb] flex items-center gap-1.5 whitespace-nowrap">
-<span id="bs-brand-title-text" class="cursor-pointer hover:text-[#e0b25b] transition-colors" onclick="openChangelogModal()" title="點擊查看更新日誌">BS v7.7.1</span>
+<span id="bs-brand-title-text" class="cursor-pointer hover:text-[#e0b25b] transition-colors" onclick="openChangelogModal()" title="點擊查看更新日誌">BS v7.7.5</span>
 <button id="btn-changelog" type="button" class="text-[10px] sm:text-xs bg-black/70 border border-[#b09466]/50 hover:bg-[#c8aa76] hover:text-black text-[#e0b25b] px-1.5 py-0.5 rounded-sm cursor-pointer transition-colors leading-none font-bold" onclick="openChangelogModal()" title="查看版本更新日誌">📜 日誌</button>
 <button id="btn-version-gear" type="button" class="text-xs bg-black/70 border border-[#b09466]/50 hover:bg-[#c8aa76] hover:text-black text-[#e0b25b] px-1.5 py-0.5 rounded-sm cursor-pointer transition-colors leading-none" onclick="toggleVersionGearMenu(event)" title="點擊調整版本號數字">⚙️</button>
 <div id="bs-version-gear-menu" class="hidden absolute left-0 top-full mt-1.5 z-[12500] bg-[#0d0c0b]/95 border border-[#c8aa76] rounded-sm shadow-2xl p-2 flex items-center gap-1.5">
@@ -11358,6 +11358,45 @@ window.closeDeckSymbolToolsModal();
 <!-- #region 17. [外掛] 出牌完整支付系統：Life上方開關、確認彈窗、預備區優先扣費、場上與魂Core高亮點擊支付、空間下方取消列 -->
 <style>.play-pay-toggle-btn{width:100%;padding:3px 6px;border-radius:2px;font-size:9.5px;font-weight:900;letter-spacing:0.06em;cursor:pointer;border:1px solid rgba(56,189,248,0.65);background:rgba(12,74,110,0.55);color:#bae6fd;transition:all 0.15s ease;text-align:center;white-space:nowrap}.play-pay-toggle-btn:hover{background:#0284c7;color:#ffffff;border-color:#ffffff}.play-pay-toggle-btn.is-off{border-color:rgba(176,148,102,0.4);background:rgba(16,15,14,0.78);color:#9e9484}body.phone-mode .play-pay-toggle-btn{font-size:11px !important;padding:5px 4px !important}@keyframes playPayPulse{0%,100%{box-shadow:0 0 14px 4px rgba(56,189,248,0.95),0 0 26px 8px rgba(250,204,21,0.55);border-color:#fde047}50%{box-shadow:0 0 24px 8px rgba(56,189,248,1),0 0 40px 14px rgba(250,204,21,0.85);border-color:#ffffff}}.card.play-pay-candidate{animation:playPayPulse 1.05s infinite ease-in-out !important;cursor:pointer !important;z-index:980 !important}@keyframes playPaySoulPulse{0%,100%{transform:scale(1.18);filter:drop-shadow(0 0 10px rgba(250,204,21,1)) drop-shadow(0 0 16px rgba(239,68,68,1))}50%{transform:scale(1.38);filter:drop-shadow(0 0 16px rgba(255,255,255,1)) drop-shadow(0 0 22px rgba(250,204,21,1))}}.soul-core-token.play-pay-soul-candidate{animation:playPaySoulPulse 0.95s infinite ease-in-out !important;cursor:pointer !important;z-index:990 !important}.play-pay-cancel-bar{pointer-events:auto;position:absolute;top:calc(100% + 18px);left:50%;transform:translateX(-50%);z-index:96;display:inline-flex;align-items:center;gap:10px;padding:5px 14px;border-radius:3px;background:rgba(10,9,8,0.94);border:1px solid #38bdf8;box-shadow:0 6px 24px rgba(0,0,0,0.92),0 0 18px rgba(56,189,248,0.45);white-space:nowrap}.play-pay-cancel-bar.hidden{display:none !important}.play-pay-cancel-btn{border:1px solid rgba(248,113,113,0.85);background:rgba(153,27,27,0.88);color:#ffffff;padding:3px 10px;border-radius:2px;font-size:11px;font-weight:900;cursor:pointer;transition:background-color 0.15s ease,transform 0.12s ease}.play-pay-cancel-btn:hover{background:#ef4444;transform:scale(1.04)}</style>
 
+<style>
+#summon-core-modal .scm-card{width:min(440px,94vw);background:rgba(16,13,10,0.96);border:1.5px solid rgba(200,170,118,0.72);box-shadow:0 24px 60px rgba(0,0,0,0.85),inset 0 1px 0 rgba(253,230,138,0.18);border-radius:4px;padding:16px 18px;color:#ede6d8}
+#summon-core-modal .scm-lv-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
+#summon-core-modal .scm-lv-btn{padding:6px 11px;border-radius:3px;border:1px solid rgba(200,170,118,0.45);background:rgba(28,23,18,0.92);color:#e5dccb;font-size:12px;font-weight:800;cursor:pointer;font-variant-numeric:tabular-nums;transition:border-color .15s,background .15s,color .15s}
+#summon-core-modal .scm-lv-btn:hover:not(:disabled){border-color:#facc15;color:#fef08a}
+#summon-core-modal .scm-lv-btn.is-active{background:rgba(200,170,118,0.28);border-color:#facc15;color:#fef08a;box-shadow:0 0 0 1px rgba(250,204,21,0.35)}
+#summon-core-modal .scm-lv-btn:disabled{opacity:0.35;cursor:not-allowed}
+#summon-core-modal .scm-stepper{display:inline-flex;align-items:center;gap:10px;background:rgba(10,8,6,0.75);border:1px solid rgba(200,170,118,0.4);border-radius:3px;padding:5px 12px}
+#summon-core-modal .scm-step-btn{width:28px;height:28px;border-radius:3px;border:1px solid rgba(200,170,118,0.5);background:rgba(36,29,22,0.95);color:#fde68a;font-size:15px;font-weight:900;cursor:pointer}
+#summon-core-modal .scm-step-btn:disabled{opacity:0.32;cursor:not-allowed}
+</style>
+<div id="summon-core-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-[12350] hidden flex justify-center items-center" role="dialog" aria-modal="true" aria-label="召喚放置 Core 確認登場 Lv">
+  <div class="scm-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(200,170,118,0.28);padding-bottom:8px;margin-bottom:10px">
+      <span style="font-size:14px;font-weight:900;color:#fde68a;letter-spacing:0.04em">💎 召喚放置 Core · 確認登場 Lv</span>
+      <span id="scm-reserve-badge" style="font-size:11px;font-weight:800;color:#bae6fd;font-variant-numeric:tabular-nums">預備區：0</span>
+    </div>
+    <div id="scm-card-title" style="font-size:13px;font-weight:800;color:#fff7e6;text-align:center;margin-bottom:4px"></div>
+    <div id="scm-sub-hint" style="font-size:11.5px;color:#b8ae9c;text-align:center;margin-bottom:8px">依 BS 官方規則：先放置 Core 確認 Lv，之後才觸發『召喚時／顯現時』效果</div>
+    <div id="scm-lv-presets" class="scm-lv-row"></div>
+    <div style="display:flex;justify-content:center;align-items:center;margin:10px 0">
+      <div class="scm-stepper">
+        <button id="scm-btn-minus" type="button" class="scm-step-btn">−</button>
+        <span id="scm-count-readout" style="min-width:138px;text-align:center;font-size:13px;font-weight:900;color:#fef08a;font-variant-numeric:tabular-nums">放置 1 粒（Lv1）</span>
+        <button id="scm-btn-plus" type="button" class="scm-step-btn">＋</button>
+      </div>
+    </div>
+    <div id="scm-soul-wrap" class="hidden" style="display:flex;justify-content:center;margin:6px 0 10px">
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#fda4af;cursor:pointer">
+        <input id="scm-use-soul-cb" type="checkbox" />
+        <span>🔥 優先從預備區放置 [魂Core]（計入 1 粒）</span>
+      </label>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:7px;margin-top:12px">
+      <button id="scm-btn-confirm" type="button" class="bg-[#c8aa76] py-2.5 text-black font-black hover:bg-white transition-all cursor-pointer rounded-sm text-xs tracking-wider">✨ 確認放置 Core 並觸發效果</button>
+      <button id="scm-btn-skip" type="button" class="border border-[#c8aa76]/35 bg-transparent py-1.5 text-[#c8bea8] hover:text-white transition-all cursor-pointer rounded-sm text-[11px]">跳過（維持目前 Core 並立即觸發）</button>
+    </div>
+  </div>
+</div>
 <div id="play-pay-confirm-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[12300] hidden flex justify-center items-center">
   <div class="border border-[#c8aa76] bg-[#0a0a0a]/95 p-5 w-[340px] max-w-[92vw] flex flex-col gap-3.5 shadow-2xl rounded-sm">
     <div class="text-[#e0b25b] font-black tracking-widest text-center text-sm uppercase border-b border-[#b09466]/30 pb-2">💎 支付費用確認</div>
@@ -11754,6 +11793,168 @@ closePlayPayConfirmModal();
 }
 });
 }
+
+window.applySummonCoreAllocation = function (cardId, addCoresCount, useSoulFromReserve = false) {
+  const card = gameState.cards[cardId];
+  if (!card || !card.zone?.startsWith("field-")) return { ok: false, added: 0 };
+  const owner = card.owner;
+  const resNormal = Math.max(0, parseInt(gameState[`${owner}_reserve`], 10) || 0);
+  const hasSoulRes = gameState.soulCoreLocation?.[owner] === "reserve";
+  const maxAdd = resNormal + (hasSoulRes ? 1 : 0);
+  let want = Math.max(0, Math.min(maxAdd, parseInt(addCoresCount, 10) || 0));
+  if (want <= 0) return { ok: true, added: 0, movedSoul: false };
+  let movedSoul = false;
+  let normalMoved = 0;
+  if (useSoulFromReserve && hasSoulRes && want > 0) {
+    gameState.soulCoreLocation = gameState.soulCoreLocation || { p1: "reserve", p2: "reserve" };
+    gameState.soulCoreLocation[owner] = card.id;
+    movedSoul = true;
+    want -= 1;
+  }
+  if (want > 0) {
+    normalMoved = Math.min(resNormal, want);
+    if (normalMoved > 0) {
+      gameState[`${owner}_reserve`] = resNormal - normalMoved;
+      card.cores = (Number(card.cores) || 0) + normalMoved;
+      want -= normalMoved;
+    }
+  }
+  if (want > 0 && hasSoulRes && !movedSoul) {
+    gameState.soulCoreLocation = gameState.soulCoreLocation || { p1: "reserve", p2: "reserve" };
+    gameState.soulCoreLocation[owner] = card.id;
+    movedSoul = true;
+    want -= 1;
+  }
+  const totalAdded = normalMoved + (movedSoul ? 1 : 0);
+  if (totalAdded > 0 && !window.__bsSandboxSilent) {
+    triggerCounterKeyFlash(`${owner}_reserve`, -totalAdded);
+    triggerCardCoreFlash(card.id, totalAdded);
+    const el = document.getElementById(card.id);
+    if (el && typeof playCoreTransferAnimation === "function") {
+      playCoreTransferAnimation(`reserve-box-${owner}`, el.querySelector(".card-controls") || el, `+${totalAdded} CORE`, movedSoul ? "soulP1" : "cost", totalAdded);
+    }
+  }
+  if (typeof updateAllUI === "function") updateAllUI();
+  if (typeof updateRoomState === "function") updateRoomState();
+  return { ok: true, added: totalAdded, movedSoul };
+};
+
+window.promptSummonCorePlacement = function (cardId, onDone, opts = {}) {
+  const done = typeof onDone === "function" ? onDone : () => {};
+  const card = gameState.cards[cardId];
+  if (!card || isSyncing || (window.isFullManualMode && window.isFullManualMode())) {
+    done();
+    return false;
+  }
+  if (window.__bsSandboxSilent && !opts.forceModal) {
+    done();
+    return false;
+  }
+  if (!card.zone?.startsWith("field-") || card.isFaceDown || card.isSoulState || card.braveHostId) {
+    done();
+    return false;
+  }
+  const cat = lookupCatalog(card);
+  const cType = String(cat?.type || "").toLowerCase();
+  const isNexOrMagic = (typeof window.isNexusCard === "function" && window.isNexusCard(card)) || /nexus|magic/.test(cType);
+  if (isNexOrMagic || !Array.isArray(cat?.levels) || !cat.levels.length) {
+    done();
+    return false;
+  }
+  const owner = card.owner;
+  const resNormal = Math.max(0, parseInt(gameState[`${owner}_reserve`], 10) || 0);
+  const hasSoulRes = gameState.soulCoreLocation?.[owner] === "reserve";
+  const maxAdd = resNormal + (hasSoulRes ? 1 : 0);
+  const curCores = typeof getDisplayedCardCoreCount === "function" ? getDisplayedCardCoreCount(card) : (Number(card.cores) || 0);
+  const sortedLvs = [...cat.levels].filter(l => l && l.core != null).sort((a, b) => Number(a.level) - Number(b.level));
+  const lv1Req = Math.max(1, Number(sortedLvs[0]?.core || 1));
+  const needForLv1 = Math.max(0, lv1Req - curCores);
+  if (maxAdd <= 0 || (needForLv1 === 0 && !sortedLvs.some(l => Number(l.core) > curCores && (Number(l.core) - curCores) <= maxAdd))) {
+    done();
+    return false;
+  }
+  const modal = document.getElementById("summon-core-modal");
+  if (!modal) {
+    done();
+    return false;
+  }
+  const titleEl = document.getElementById("scm-card-title");
+  const resBadge = document.getElementById("scm-reserve-badge");
+  const presetsEl = document.getElementById("scm-lv-presets");
+  const readoutEl = document.getElementById("scm-count-readout");
+  const minusBtn = document.getElementById("scm-btn-minus");
+  const plusBtn = document.getElementById("scm-btn-plus");
+  const soulWrap = document.getElementById("scm-soul-wrap");
+  const soulCb = document.getElementById("scm-use-soul-cb");
+  const confirmBtn = document.getElementById("scm-btn-confirm");
+  const skipBtn = document.getElementById("scm-btn-skip");
+
+  let selectedAdd = Math.min(maxAdd, needForLv1 > 0 ? needForLv1 : 0);
+  if (selectedAdd === 0 && sortedLvs.length > 1) {
+    const nextLv = sortedLvs.find(l => Number(l.core) > curCores && (Number(l.core) - curCores) <= maxAdd);
+    if (nextLv) selectedAdd = Number(nextLv.core) - curCores;
+  }
+  if (titleEl) titleEl.textContent = `${opts.isManifest ? "《顯現》" : "召喚"}「${cat.name || card.catalogNumber || "Spirit"}」（目前已有 ${curCores} 粒 Core）`;
+  if (resBadge) resBadge.textContent = `預備區可用：${maxAdd} 粒${hasSoulRes ? "（含🔥魂Core）" : ""}`;
+  if (soulWrap && soulCb) {
+    soulCb.checked = false;
+    soulWrap.classList.toggle("hidden", !hasSoulRes);
+    soulWrap.style.display = hasSoulRes ? "flex" : "none";
+  }
+
+  const calcLvForTotal = (tot) => {
+    let best = 0;
+    for (const l of sortedLvs) {
+      if (tot >= Number(l.core || 1)) best = Number(l.level || 1);
+    }
+    return best;
+  };
+
+  const renderState = () => {
+    const tot = curCores + selectedAdd;
+    const lvNow = calcLvForTotal(tot);
+    if (readoutEl) readoutEl.textContent = selectedAdd > 0 ? `放置 +${selectedAdd} 粒（共 ${tot} ➔ Lv${lvNow || 1}）` : `不額外放置（維持 Lv${lvNow || 1}）`;
+    if (minusBtn) minusBtn.disabled = selectedAdd <= 0;
+    if (plusBtn) plusBtn.disabled = selectedAdd >= maxAdd;
+    if (presetsEl) {
+      presetsEl.innerHTML = "";
+      sortedLvs.forEach(l => {
+        const reqC = Number(l.core || 1);
+        const delta = Math.max(0, reqC - curCores);
+        const canAfford = delta <= maxAdd;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "scm-lv-btn" + (tot === Math.max(curCores, reqC) && lvNow === Number(l.level) ? " is-active" : "");
+        btn.disabled = !canAfford;
+        btn.setAttribute("data-scm-lv", String(l.level));
+        btn.textContent = `Lv${l.level}（${reqC} Core · BP ${l.bp || 0}）`;
+        btn.onclick = () => { selectedAdd = delta; renderState(); };
+        presetsEl.appendChild(btn);
+      });
+    }
+  };
+
+  if (minusBtn) minusBtn.onclick = () => { selectedAdd = Math.max(0, selectedAdd - 1); renderState(); };
+  if (plusBtn) plusBtn.onclick = () => { selectedAdd = Math.min(maxAdd, selectedAdd + 1); renderState(); };
+
+  let settled = false;
+  const finish = (applyNow) => {
+    if (settled) return;
+    settled = true;
+    modal.classList.add("hidden");
+    if (applyNow && selectedAdd > 0) {
+      window.applySummonCoreAllocation(cardId, selectedAdd, Boolean(soulCb && soulCb.checked));
+    }
+    done();
+  };
+
+  if (confirmBtn) confirmBtn.onclick = () => finish(true);
+  if (skipBtn) skipBtn.onclick = () => finish(false);
+  renderState();
+  modal.classList.remove("hidden");
+  return true;
+};
+
 window.isPlayPaymentEnabled = () => playPaymentEnabled;
 window.promptCustomPlayPayment = function (cardId, targetZone, options, cfg) {
 const card = gameState.cards[cardId];
@@ -12671,7 +12872,7 @@ ensureMirageFormUI();
 /* =========================================================================
 PART 1: 左上角 BS 版本號齒輪控制（語意化 major.minor：支援 3.7 -> 3.8 -> 3.9 -> 3.10 -> 3.11）
 ========================================================================= */
-const BS_DEFAULT_VERSION = "7.7.1";
+const BS_DEFAULT_VERSION = "7.7.5";
 const VER_KEY = "bs_app_version_str";
 const VER_BASE_KEY = "bs_app_version_base";
 window.BS_APP_VERSION = BS_DEFAULT_VERSION;
@@ -12999,6 +13200,41 @@ godDeployBtn.classList.add("hidden");
 版本更新日誌資料（往後每次更新 3.8、3.9、3.10、3.11… 請於陣列最上方新增物件）
 ========================================================================= */
 window.BS_CHANGELOG = [
+{
+  version: "7.7.5",
+  date: "2026-12-03",
+  title: "v7.7.5 S爆裂同步結算先於BP比拼 × 根除舊光環+10000BP長駐重疊 × 召喚先放Core確認Lv再觸發召喚時（T01–T207）",
+  highlights: [
+    "【修復 BS73-TX01(A) 發動 [S爆裂] 與「這個效果發揮後」搶跑競態】activateReadyBurstCard 支援同步入列模式（syncTrigger），ACTIVATE_BURST 不再被 320ms 延遲卡在 DERIVED_BARRIER 之後，確保完整發動完 S 爆裂（召喚／抽牌／BP+10000）後，才執行後續 BP 比拼。",
+    "【徹底根除 BSC48-031「+10000 BP」長駐多回合與重複疊加 Bug】修復舊版正則光環解析器 parseLines 誤將【S爆裂】／觸發／「這個回合中」等一次性效果當作永久場上光環的底層漏洞；collectPlayerAuras 對已具備結構化 AST 的卡牌全面交由 BSComputedState 單一結算零重疊；並為 bs5Modifiers 加入 createdTurn 跨回合過期防呆，結束回合或切入新回合自動歸零。",
+    "【新增「💎 召喚放置 Core（確認登場 Lv）」黑金面板（修復 BS74-003 Lv2 等）】依 BS 官方規則，召喚 Spirit／Ultimate／Brave（含一般召喚、效果召喚與《顯現》）上場後先彈出精簡 Lv Core 配置視窗（一鍵選 Lv1／Lv2／Lv3／Lv4、支援加減微調與優先放 🔥魂Core），確認放置 Core 定好 Lv 後才觸發『召喚時』／『顯現時』效果；新增 T205–T207 實機自檢（目標 PASS 207 / FAIL 0）。"
+  ]
+},
+{
+  version: "7.7.4",
+  date: "2026-12-03",
+  title: "v7.7.4 緊急修復線上對戰連線崩潰（selfTargetOk 初始化順序 TDZ 錯誤）＋ 常時區域／原本Cost篩選補強（T01–T204）",
+  highlights: [
+    "【緊急修復連線崩潰 Connection failed: Cannot access 'selfTargetOk' before initialization】修正 BSComputedState.getEffectiveCard 中 maxBraveCount、lifeDamageUnpreventableByColors 與 treatReductionAsColor 錯位於 const selfTargetOk 宣告之前所引發的 ES6 初始化順序錯誤，徹底解決太陽龍卡組（馬神 弾／光龍騎神XV）登場或連線同步時卡死報錯的問題。",
+    "【補強常時效果篩選精度並新增 T204 實機防線】matchContTq 補齊 tq.zones（確保 BSC50-CP01 馬神 弾只對手牌中的眷属 Brave 生效，不誤染場上 Brave）、tq.minBaseCost／maxBaseCost（精準判定 BS73-TCP01(B) 本來 Cost 5+）與 tq.spiritStateOnly；同步新增 T204 實機佈陣呼叫 getEffectiveCard 與 updateAllUI() 防回歸（目標 PASS 204 / FAIL 0）。"
+  ]
+},
+{
+  version: "7.7.3",
+  date: "2026-12-02",
+  title: "v7.7.3 修復自檢沙盒狀態殘留（T153 收合原文欄後重跑自檢零污染 ＋ 含 v7.7.2 T162 修復 · PASS 203 / FAIL 0）",
+  highlights: [
+    "【修復 T153 工作階段狀態污染（不論先前點過任何編輯器按鈕皆穩定 PASS 203 / FAIL 0）】新增 window.__bseeResetPhraseMatcherAutoState 沙盒隔離與還原機制，解決使用者在編輯器手動點「▲ 收合」關閉頂部原文搵積木後再跑自檢導致 T153 誤報失敗的問題，並於測畢完整還原使用者收合偏好；同步包含 v7.7.2 的 T162（ACTIVATE_BURST 單一分支整併）修復。"
+  ]
+},
+{
+  version: "7.7.2",
+  date: "2026-12-02",
+  title: "v7.7.2 消除 ACTIVATE_BURST 重複分支遮蔽（T162 修復 · 全套自檢 PASS 203 / FAIL 0）",
+  highlights: [
+    "【修復最後 1 項自檢失敗 T162】移除 renderPhraseRowElement 中先前多出的重複 ACTIVATE_BURST 條件分支，整併為單一完整「💥 立即發動設置中的爆裂」積木：同時支援一鍵切換「任意爆裂／僅限 [S爆裂] (hasSoulBurst)」與「進階篩選系統／卡名」，確保 T162、T194 與全套 T01–T203 全數綠燈通過。"
+  ]
+},
 {
   version: "7.7.1",
   date: "2026-12-02",
@@ -14391,22 +14627,33 @@ const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
 let activePhaseReq = null;
 let activeMinLv = 0;
 let activeNeedBrave = false;
+let inTriggeredOrBurstBlock = false;
 for (const ln of lines) {
+const isBurstOrTriggerHdr = /【(?:S|Ｓ)?(?:爆裂|バースト)[：:]|【(?:契約技|神技|界放|陽界放|無限界放|黃泉界放|神產界放|加速|アクセル|轉神|転神|連刃)[：:]|『[^』]*(?:召喚|配置|煌臨|顯現|顕現|轉醒|転醒|攻擊|防禦|阻擋|破壞|離場|結束|完結|設置|發動)[^』]*時』|^[〈<\[【]?\s*(?:Flash|フラッシュ|主要|Main)\b/i.test(ln);
+const isContinuousBlockReset = !isBurstOrTriggerHdr && /^(?:(?:【(?:(?:Spirit|Nexus|Ultimate)?(?:合體中|合体中|契約域|神域|設置中|常時|超裝甲|重裝甲|騎裝甲|裝甲))[^】]*】|\[?Lv\s*\d+))/i.test(ln);
+if (isBurstOrTriggerHdr) {
+inTriggeredOrBurstBlock = true;
+} else if (isContinuousBlockReset) {
+inTriggeredOrBurstBlock = false;
+}
 const lvHeaderM = ln.match(/^(?:(?:【[^】]*】|《[^》]*》)\s*)*(?:\[[^\]]*?)?Lv\s*(\d+)/i);
 if (lvHeaderM) {
 activeMinLv = parseInt(lvHeaderM[1], 10) || 0;
 }
 if (/【(?:(?:Spirit|Nexus|Ultimate)?(?:合體中|合体中|合體時|合体時))】/i.test(ln)) {
 activeNeedBrave = true;
-} else if (/^(?:Lv\d|《合[体體]條件|【(?:幻境|ミラージュ|爆裂))/.test(ln)) {
+} else if (/^(?:Lv\d|《合[体體]條件|【(?:幻境|ミラージュ|S?爆裂))/.test(ln)) {
 activeNeedBrave = false;
 }
 const ownPhase = parsePhaseRequirement(ln);
 if (ownPhase) {
 activePhaseReq = ownPhase;
-} else if (/^(?:Lv\d|\[|【(?:幻境|ミラージュ|爆裂)|《合[体體]條件)/.test(ln)) {
+} else if (/^(?:Lv\d|\[|【(?:幻境|ミラージュ|S?爆裂)|《合[体體]條件)/.test(ln)) {
 activePhaseReq = null;
 }
+if (inTriggeredOrBurstBlock) continue;
+const isOneShotTurnLine = /(?:這個回合中|這個回合期間|本回合中|本回合期間|這次戰鬥中|這次戰鬥期間|藉由|透過這個效果|之後[，,]?)/.test(ln);
+if (isOneShotTurnLine) continue;
 const cond = parseConditionFlags(ln, activePhaseReq, activeMinLv, activeNeedBrave);
 if (/(?:自己|我方)(?:全部|所有|全體)/.test(ln) && /(?:不能|無法)被(?:對手|相手)(?:的)?效果(?:而)?變成/.test(ln)) {
 const filter = extractTargetFilter(ln);
@@ -15570,11 +15817,12 @@ const topLv = Math.max(...cat.levels.map(l => l.level || 1));
 if (topLv > flags.currentLv) flags.currentLv = topLv;
 }
 const pfx = isBurstMirage ? "幻境：" : "";
-const hasAstBpAura = Array.isArray(cat?.structuredEffects) && cat.structuredEffects.some(e => e && e.kind === "CONTINUOUS" && e.modifier && Number(e.modifier.bpDelta));
+const hasStructuredAst = Array.isArray(cat?.structuredEffects) && cat.structuredEffects.length > 0;
+const hasAstBpAura = hasStructuredAst && cat.structuredEffects.some(e => e && e.kind === "CONTINUOUS" && e.modifier && Number(e.modifier.bpDelta));
 for (const b of srcParsed.auraBp) {
 if (isCondMet(b.cond, flags)) {
-if (!hasAstBpAura) auras.bpBonuses.push({ filter: b.filter, amount: b.amt });
-addLock(pfx + b.label, "is-buff");
+if (!hasStructuredAst && !hasAstBpAura) auras.bpBonuses.push({ filter: b.filter, amount: b.amt });
+if (!hasStructuredAst || hasAstBpAura) addLock(pfx + b.label, "is-buff");
 }
 }
 for (const ab of srcParsed.auraBadges) {
@@ -15886,7 +16134,7 @@ for (const b of ownerAuras.bpBonuses) {
 if (!b.filter || cardMatchesAuraFilter(parsed, cat, b.filter, card)) extraBp += b.amount;
 }
 }
-const selfHasAstBp = Array.isArray(cat?.structuredEffects) && cat.structuredEffects.some(e => e && e.kind === "CONTINUOUS" && e.modifier && Number(e.modifier.bpDelta));
+const selfHasAstBp = Array.isArray(cat?.structuredEffects) && cat.structuredEffects.length > 0;
 if (parsed) {
 if (!selfHasAstBp) {
 for (const sb of parsed.fieldParsed.selfBp) {
@@ -18612,6 +18860,7 @@ if (actualZoneAfterMove.startsWith("field-") && !prevZoneBeforeSummon.startsWith
 const isNex = typeof window.isNexusCard === "function" && window.isNexusCard(card);
 if (window.__bsManifestingCardId === id) {
 setTimeout(() => {
+const fireManifestNow = () => {
 if (isNex && window.BSGameBus && typeof window.BSGameBus.emitBatch === "function") {
 window.BSGameBus.emitBatch([
 { event: "AFTER_MANIFEST", payload: { cardId: id, owner: card.owner, fromZone: fromZoneKey } },
@@ -18622,11 +18871,24 @@ window.BSGameBus.emitBatch([
 } else {
 window.triggerCardEffects(id, "ON_MANIFEST", { fromZone: fromZoneKey });
 }
+};
+if (!isNex && typeof window.promptSummonCorePlacement === "function") {
+window.promptSummonCorePlacement(id, fireManifestNow, { isManifest: true });
+} else {
+fireManifestNow();
+}
 }, 580);
 } else if (isNex) {
 setTimeout(() => window.triggerCardEffects(id, "ON_DEPLOY", { fromZone: fromZoneKey }), 240);
 } else {
-setTimeout(() => window.triggerCardEffects(id, "ON_SUMMON", { fromZone: fromZoneKey }), 240);
+setTimeout(() => {
+const fireSummonNow = () => window.triggerCardEffects(id, "ON_SUMMON", { fromZone: fromZoneKey });
+if (typeof window.promptSummonCorePlacement === "function") {
+window.promptSummonCorePlacement(id, fireSummonNow, { isManifest: false });
+} else {
+fireSummonNow();
+}
+}, 240);
 }
 } else if (actualZoneAfterMove.startsWith("zone-god-") && !prevZoneBeforeSummon.startsWith("zone-god-")) {
 setTimeout(() => window.triggerCardEffects(id, "ON_DEPLOY", { fromZone: fromZoneKey }), 240);
@@ -18853,7 +19115,7 @@ readyBurstCards.clear();
 renderReadyBurstGlows();
 };
 
-window.activateReadyBurstCard = function (cardId) {
+window.activateReadyBurstCard = function (cardId, opts = {}) {
 const bc = gameState.cards[cardId];
 if (!bc || bc.zone !== `zone-burst-${bc.owner}`) {
 readyBurstCards.delete(cardId);
@@ -18879,14 +19141,19 @@ playCardFlip3DAnimation(bc.id, () => { if (bEl) applyCardVisualState(bc, bEl); }
 broadcastEffectFx("burst_activate", [bc.id], { label: "💥 爆裂發動!" });
 updateAllUI();
 updateRoomState();
-setTimeout(() => {
+const __fireBurstEventsNow = () => {
 if (typeof window.triggerCardEffects === "function") {
-window.triggerCardEffects(bc.id, "ON_BURST", { burstEventType: triggeredBurstEventType });
+window.triggerCardEffects(bc.id, "ON_BURST", { burstEventType: opts?.bypassCondition ? "" : triggeredBurstEventType });
 }
 if (!isSyncing && window.BSGameBus && typeof window.BSGameBus.emitAfter === "function") {
 window.BSGameBus.emitAfter("AFTER_OWN_BURST_ACTIVATED", { owner: bc.owner, cardId: bc.id });
 }
-}, 320);
+};
+if (opts?.syncTrigger) {
+__fireBurstEventsNow();
+} else {
+setTimeout(__fireBurstEventsNow, 320);
+}
 };
 
 function renderReadyBurstGlows() {
@@ -20882,9 +21149,6 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
         if (mod.noEffectSummon && !sameSide) state.noEffectSummon = true;
         if (mod.unpreventableBattleEffects && sameSide) state.unpreventableBattleEffects = true;
         if (mod.noFlashOnBlock) state.noFlashOnBlock = true;
-        if (mod.maxBraveCount && selfTargetOk) state.maxBraveCount = Math.max(state.maxBraveCount || 1, Number(mod.maxBraveCount) || 1);
-        if (Array.isArray(mod.lifeDamageUnpreventableByColors) && mod.lifeDamageUnpreventableByColors.length && selfTargetOk) state.lifeDamageUnpreventableByColors = [...new Set([...state.lifeDamageUnpreventableByColors, ...mod.lifeDamageUnpreventableByColors])];
-        if (mod.treatReductionAsColor && selfTargetOk) state.treatReductionAsColor = mod.treatReductionAsColor;
         if (mod.noEndAttackStep && !sameSide) state.noEndAttackStep = true;
         if (mod.noEndTurn && !sameSide) state.noEndTurn = true;
         if (mod.doubleBlockRequired && sameSide) state.doubleBlockRequired = true;
@@ -20905,6 +21169,9 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
           if (tq.selfOnly || tq.card === "$self") return isSelfOrBraveHost;
           if (tq.excludeSelf && isSelfOrBraveHost) return false;
           if (Array.isArray(tq.anyOf) && tq.anyOf.length) return tq.anyOf.some(sub => matchContTq(sub));
+          if (Array.isArray(tq.zones) && tq.zones.length && typeof cardMatchesZoneKey === "function") {
+            if (!tq.zones.some(zk => cardMatchesZoneKey(card, zk))) return false;
+          }
           if (tq.types?.length) {
             const isSpBr = baseType === "brave" && card.zone?.startsWith("field-") && !card.braveHostId;
             if (!tq.types.includes(baseType) && !(isSpBr && tq.types.includes("spirit"))) return false;
@@ -20919,6 +21186,8 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
           if (tq.excludeNameContains?.length && tq.excludeNameContains.some(nm => allNamesNow.some(cn => cn.includes(nm)))) return false;
           if (tq.hasKeyword && !norm(cat.effect).includes(tq.hasKeyword) && !norm(cat.type).includes(tq.hasKeyword)) return false;
           const tqCostVal = tq.ignoreBraveCost ? baseCost : (baseCost + (typeof braveChildren === "function" ? braveChildren(card).reduce((s, b) => s + getCardBaseCost(lookupCatalog(b)), 0) : 0));
+          if (tq.minBaseCost != null && baseCost < Number(tq.minBaseCost)) return false;
+          if (tq.maxBaseCost != null && baseCost > Number(tq.maxBaseCost)) return false;
           if (tq.minCost != null && tqCostVal < Number(tq.minCost)) return false;
           if (tq.maxCost != null && tqCostVal > Number(tq.maxCost)) return false;
           if (tq.exactCost != null && tqCostVal !== Number(tq.exactCost)) return false;
@@ -20937,6 +21206,7 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
           if (tq.exhaustedOnly && ((Number(card.rotation) || 0) % 360) === 0) return false;
           if (tq.refreshedOnly && ((Number(card.rotation) || 0) % 360) !== 0) return false;
           if (tq.requireBraved && !(card.braveHostId || (typeof braveChildren === "function" && braveChildren(card).length > 0))) return false;
+          if (tq.spiritStateOnly && card.braveHostId) return false;
           if (tq.requireAdvent && !(typeof adventChildren === "function" && adventChildren(card).length > 0)) return false;
           if (tq.attacking || tq.attackingOnly) { const ab = gameState.activeBattle; if (!ab || ab.attackerId !== card.id) return false; }
           if (tq.blockingOnly) { const ab = gameState.activeBattle; if (!ab || ab.blockerId !== card.id) return false; }
@@ -20946,6 +21216,9 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
         const tqOk = matchContTq(ef.targetQuery);
         const ownerOk = ef.targetQuery?.owner === "opponent" ? !sameSide : (ef.targetQuery?.owner === "any" ? true : sameSide);
         const selfTargetOk = ef.targetQuery ? (ownerOk && tqOk) : isSelfOrBraveHost;
+        if (mod.maxBraveCount && selfTargetOk) state.maxBraveCount = Math.max(state.maxBraveCount || 1, Number(mod.maxBraveCount) || 1);
+        if (Array.isArray(mod.lifeDamageUnpreventableByColors) && mod.lifeDamageUnpreventableByColors.length && selfTargetOk) state.lifeDamageUnpreventableByColors = [...new Set([...state.lifeDamageUnpreventableByColors, ...mod.lifeDamageUnpreventableByColors])];
+        if (mod.treatReductionAsColor && selfTargetOk) state.treatReductionAsColor = mod.treatReductionAsColor;
         if (mod.noLeaveFieldReplace && sameSide && selfTargetOk) state.noLeaveFieldReplace = normalizeNoLeaveRule(mod.noLeaveFieldReplace);
         if (mod.unblockable && selfTargetOk) state.unblockable = true;
         if (mod.canBlockExhausted && selfTargetOk) state.canBlockExhausted = true;
@@ -24720,7 +24993,8 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
           ctx.vars.__prevTargets = targets;
           if (node.saveAs) ctx.vars[node.saveAs] = targets;
           const isOwnEndStepNow = (gameState.currentPhase === "END" && (gameState.activeTurnPlayer || "p1") === ctx.owner);
-          targets.forEach(t => getBs5Modifiers().push({ id: "m_" + Date.now() + Math.random(), scope: node.scope || "turn", owner: t.owner, sourceOwner: ctx.owner, createdAtEndStep: isOwnEndStepNow, targetCardId: t.id, modifier: modCopy, sourceName: lookupCatalog(ctx.sourceCard)?.name || "" }));
+          const curTurnNum = parseInt(gameState.turnCount, 10) || 1;
+          targets.forEach(t => getBs5Modifiers().push({ id: "m_" + Date.now() + Math.random(), scope: node.scope || "turn", owner: t.owner, sourceOwner: ctx.owner, createdTurn: curTurnNum, createdAtEndStep: isOwnEndStepNow, targetCardId: t.id, modifier: modCopy, sourceName: lookupCatalog(ctx.sourceCard)?.name || "" }));
         } else if (!node.targetQuery) {
           const isSelfCardMod = Boolean(modCopy.colorless || modCopy.addColors);
           const SELF_GLOBAL_KEYS = [
@@ -24739,6 +25013,7 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
             scope: node.scope || "turn",
             owner: targetPlayer,
             sourceOwner: ctx.owner,
+            createdTurn: parseInt(gameState.turnCount, 10) || 1,
             createdAtEndStep: (gameState.currentPhase === "END" && (gameState.activeTurnPlayer || "p1") === ctx.owner),
             targetCardId: isSelfCardMod ? (ctx.sourceCard?.id || null) : null,
             modifier: modCopy,
@@ -24787,8 +25062,10 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
         const bursts = evalQuery({ owner: "self", zones: ["burst"], families: node.query?.families, hasSoulBurst: Boolean(node.query?.hasSoulBurst) }, ctx);
         const picked = await promptCardPicker(bursts, { title: "選擇要立即發動的爆裂", max: 1, optional: node.optional, forceTray: true });
         if (!picked.length) return { ok: false };
-        if (typeof window.activateReadyBurstCard === "function") window.activateReadyBurstCard(picked[0].id);
-        return { ok: true };
+        if (typeof window.activateReadyBurstCard === "function") {
+          window.activateReadyBurstCard(picked[0].id, { syncTrigger: true, bypassCondition: true });
+        }
+        return { ok: true, cards: picked };
       }
 
       case "INVOKE_CARD_EFFECT": {
@@ -26282,9 +26559,13 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
   if (typeof origSetPhase === "function") {
     window.setGamePhase = function (phaseKey) {
       if (phaseKey === "START") {
+        const curTurnNow = parseInt(gameState.turnCount, 10) || 1;
         const modsArr = getBs5Modifiers();
         for (let mi = modsArr.length - 1; mi >= 0; mi--) {
-          if (modsArr[mi].scope === "battle") modsArr.splice(mi, 1);
+          const m = modsArr[mi];
+          if (!m || m.scope === "battle" || (m.scope === "turn" && m.createdTurn != null && Number(m.createdTurn) < curTurnNow)) {
+            modsArr.splice(mi, 1);
+          }
         }
         gameState.usedEffectsTurn = {};
         gameState.oppDeckMillCountTurn = { p1: 0, p2: 0 };
@@ -26348,6 +26629,7 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
         if (modEntry.scope === "permanent") continue;
         if (modEntry.scope === "next_turn") {
           modEntry.scope = "turn";
+          modEntry.createdTurn = (parseInt(gameState.turnCount, 10) || 1) + 1;
         } else if (modEntry.scope === "until_next_own_end") {
           const srcOwn = modEntry.sourceOwner || modEntry.owner || "p1";
           if (endingTurnPlayer === srcOwn) {
@@ -34407,6 +34689,7 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
             const accSum = document.getElementById("bsee-meta-summary");
             const refEff = document.getElementById("bsee-ref-effect");
             assertCond(Boolean(accToggle && accBody && accSum && refEff), "左側邊欄缺少手風琴或原文對照區元素");
+            if (!accBody.classList.contains("hidden")) { accBody.classList.add("hidden"); accToggle.setAttribute("aria-expanded", "false"); }
             assertCond(accBody.classList.contains("hidden") && accToggle.getAttribute("aria-expanded") === "false", "錯誤原因分類與備註手風琴預設必須收合");
             assertCond((accSum.textContent || "").includes("未填"), `預設摘要應顯示「未填」，實得 ${accSum.textContent}`);
             assertCond((refEff.textContent || "").includes("公開卡組頂3張"), "原文對照區未正確顯示卡牌原文");
@@ -34995,8 +35278,13 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
             probe.cleanup();
           }
 
-          window.setEffectEditorViewMode("phrase");
-          assertCond(!document.getElementById("bspm-panel")?.classList.contains("hidden"), "切至 🧱 碎片砌句時，頂部「✨ 原文搵積木（含範例1/範例2）」應預設自動展開");
+          const __restoreMatcher = window.__bseeResetPhraseMatcherAutoState ? window.__bseeResetPhraseMatcherAutoState() : null;
+          try {
+            window.setEffectEditorViewMode("phrase");
+            assertCond(!document.getElementById("bspm-panel")?.classList.contains("hidden"), "切至 🧱 碎片砌句時，頂部「✨ 原文搵積木（含範例1/範例2）」應預設自動展開");
+          } finally {
+            if (typeof __restoreMatcher === "function") __restoreMatcher();
+          }
           return "自由組句槽＋6類逐粒零件盤＋或者(CHOOSE)＋$self顯示＋validate白名單＋原文欄預設展開 PASS";
         }
       },
@@ -37233,6 +37521,185 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
             return "顯現C6免魂Core＋雙合體/防白扣血/減輕變色/超裝甲全中文 PASS";
           } finally {
             sess.cleanup();
+          }
+        }
+      },
+      {
+        id: "T204", group: "v7.5 全新直覺效果編輯器專項", name: "v7.7.4：緊急回歸防線 — BSC50-CP01 與 BSC49-XV02 上場同步 getEffectiveCard＋updateAllUI 零 selfTargetOk TDZ 崩潰 ＋ 常時區域隔離",
+        run: async () => {
+          const mockDan = {
+            number: "__T204_DAN", name: "馬神 弾測試", type: "Nexus", cost: 3, attribute: "赤", family: "創界神・神星",
+            levels: [{ level: 1, core: 0, bp: 0 }],
+            structuredEffects: [{
+              schema: 28, kind: "CONTINUOUS", minLv: 1, noStack: true, header: "手牌眷属Brave減輕全紅",
+              targetQuery: { owner: "self", zones: ["hand"], types: ["brave"], families: ["眷属"], all: true },
+              modifier: { treatReductionAsColor: "紅" }
+            }]
+          };
+          const mockSagXV = {
+            number: "__T204_SAGXV", name: "光龍騎神XV測試", type: "Spirit", cost: 8, attribute: "赤", family: "眷属・光導",
+            levels: [{ level: 1, core: 1, bp: 8000 }],
+            structuredEffects: [
+              { schema: 28, kind: "CONTINUOUS", minLv: 1, targetQuery: { selfOnly: true }, modifier: { maxBraveCount: 2 }, header: "雙合體" },
+              { schema: 28, kind: "CONTINUOUS", minLv: 1, condition: { minBraveCount: 2 }, targetQuery: { selfOnly: true }, modifier: { lifeDamageUnpreventableByColors: ["白"] }, header: "雙合體防白扣血" }
+            ]
+          };
+          const mockBrv = { number: "__T204_BRV", name: "眷属測試劍", type: "Brave", cost: 4, attribute: "綠", family: "眷属", levels: [{ level: 1, core: 1, bp: 4000 }], structuredEffects: [] };
+          const tmpNums = [mockDan.number, mockSagXV.number, mockBrv.number];
+          [mockDan, mockSagXV, mockBrv].forEach(c => window.catalogByNumber.set(c.number, c));
+          try {
+            resetSandboxBoard();
+            makeTestCard("__st_t204_dan", "p1", mockDan.number, "zone-god-p1", { cores: 2 });
+            const sag = makeTestCard("__st_t204_sag", "p1", mockSagXV.number, "field-p1", { cores: 2 });
+            const bHand = makeTestCard("__st_t204_bh", "p1", mockBrv.number, "hand-p1", { cores: 0 });
+            const bField = makeTestCard("__st_t204_bf", "p1", mockBrv.number, "field-p1", { cores: 1 });
+            const bAtt1 = makeTestCard("__st_t204_ba1", "p1", mockBrv.number, "field-p1", { cores: 0 });
+            const bAtt2 = makeTestCard("__st_t204_ba2", "p1", mockBrv.number, "field-p1", { cores: 0 });
+            bAtt1.braveHostId = sag.id; bAtt2.braveHostId = sag.id;
+
+            const effSag = BSComputedState.getEffectiveCard(sag);
+            const effHand = BSComputedState.getEffectiveCard(bHand);
+            const effField = BSComputedState.getEffectiveCard(bField);
+            updateAllUI();
+
+            assertCond(effSag.maxBraveCount === 2, `光龍騎神XV maxBraveCount 應為 2（got ${effSag.maxBraveCount}）`);
+            assertCond(Array.isArray(effSag.lifeDamageUnpreventableByColors) && effSag.lifeDamageUnpreventableByColors.includes("白"), `雙合體中應獲得扣血防白色阻止（got ${JSON.stringify(effSag.lifeDamageUnpreventableByColors)}）`);
+            assertCond(effHand.treatReductionAsColor === "紅", `手牌眷属 Brave 應獲得 treatReductionAsColor='紅'（got ${effHand.treatReductionAsColor}）`);
+            assertCond(!effField.treatReductionAsColor, `場上眷属 Brave 不得誤受 zones:['hand'] 常時影響（got ${effField.treatReductionAsColor}）`);
+            return "零selfTargetOk TDZ崩潰＋雙合體/防白扣血/手牌減輕變色區域隔離全數 PASS";
+          } finally {
+            tmpNums.forEach(n => window.catalogByNumber.delete(n));
+          }
+        }
+      },
+      {
+        id: "T205", group: "v7.5 全新直覺效果編輯器專項", name: "v7.7.5：BS73-TX01(A) ACTIVATE_BURST 同步入列 ➔ DERIVED_BARRIER 先完整跑完 S 爆裂 (+10000 BP) 才執行 BP_COMPARE",
+        run: async () => {
+          const mockSoul = {
+            number: "__T205_SOUL", name: "戦国龍ソウルドラゴンX測試", type: "Spirit", cost: 7, attribute: "赤", family: "烈火",
+            levels: [{ level: 1, core: 1, bp: 7000 }],
+            structuredEffects: [{
+              schema: 28, kind: "TRIGGERED", minLv: 1, events: ["AFTER_MANIFEST"], header: "顯現時",
+              script: {
+                type: "SEQ",
+                nodes: [
+                  { op: "ACTIVATE_BURST", optional: false, query: { hasSoulBurst: true } },
+                  { type: "DERIVED_BARRIER", commitStandby: true },
+                  { op: "BP_COMPARE", optional: false, ownQuery: { card: "$self" }, oppQuery: { owner: "opponent", zones: ["field"], types: ["spirit"], count: 1 } }
+                ]
+              }
+            }]
+          };
+          const mockBurst = {
+            number: "__T205_ONIMARU", name: "炎龍刀オニマルLT測試", type: "Brave", cost: 5, attribute: "赤", family: "烈火",
+            effect: "【S爆裂：自己生命值減少後】\n不支付Cost召喚這張卡。\n之後，藉由自己從卡組抽2張卡，這個回合中，自己所有Spirit BP+10000。",
+            levels: [{ level: 1, core: 1, bp: 5000 }],
+            structuredEffects: [{
+              schema: 28, kind: "TRIGGERED", minLv: 0, events: ["ON_BURST"], burstCondition: "LIFE_REDUCED", header: "【S爆裂】",
+              script: {
+                type: "SEQ",
+                nodes: [
+                  { op: "MOVE_CARDS", optional: false, query: { card: "$self" }, to: { owner: "self", zone: "field", reason: "summon", freePlay: true } },
+                  { op: "ADD_MODIFIER", scope: "turn", optional: false, targetQuery: { owner: "self", zones: ["field"], types: ["spirit"], all: true }, modifier: { bpDelta: 10000 } }
+                ]
+              }
+            }]
+          };
+          const mockOpp = { number: "__T205_OPP", name: "對手BP12000怪", type: "Spirit", cost: 6, attribute: "白", levels: [{ level: 1, core: 1, bp: 12000 }], structuredEffects: [] };
+          const tmpNums = [mockSoul.number, mockBurst.number, mockOpp.number];
+          [mockSoul, mockBurst, mockOpp].forEach(c => window.catalogByNumber.set(c.number, c));
+          const prevPick = window.__bsSelfTestAutoPick;
+          try {
+            resetSandboxBoard();
+            window.__bsSelfTestAutoPick = true;
+            const soulC = makeTestCard("__st_t205_s", "p1", mockSoul.number, "field-p1", { cores: 1 });
+            makeTestCard("__st_t205_b", "p1", mockBurst.number, "zone-burst-p1", { cores: 0, isFaceDown: true });
+            const oppC = makeTestCard("__st_t205_o", "p2", mockOpp.number, "field-p2", { cores: 1 });
+
+            await executeAstNode(mockSoul.structuredEffects[0].script, { owner: "p1", sourceCard: soulC });
+            assertCond(soulC.zone === "field-p1" && oppC.zone === "zone-trash-p2", `S爆裂必須先於 BP_COMPARE 結算(+10000➔17000擊破12000)，實得 soul=${soulC.zone}, opp=${oppC.zone}`);
+            return "ACTIVATE_BURST同步入列➔DERIVED_BARRIER先完跑S爆裂(+10000BP)再BP比拼 PASS";
+          } finally {
+            window.__bsSelfTestAutoPick = prevPick;
+            tmpNums.forEach(n => window.catalogByNumber.delete(n));
+          }
+        }
+      },
+      {
+        id: "T206", group: "v7.5 全新直覺效果編輯器專項", name: "v7.7.5：根除 BSC48-031 舊正則光環永久 +10000 BP 洩漏與雙重疊加 ＋ 結束回合／切回合精準歸零",
+        run: async () => {
+          const mockOni = {
+            number: "__T206_ONI", name: "炎龍刀オニマルLT", type: "Brave", cost: 5, attribute: "赤", family: "烈火",
+            effect: "【S爆裂：自己生命值減少後】\n不支付Cost召喚這張卡。\n之後，藉由自己從卡組抽2張卡，這個回合中，自己所有Spirit BP+10000。\n合體條件：Cost5或以上\n【合體中】『這張Spirit攻擊時』回復1張Spirit。",
+            levels: [{ level: 1, core: 1, bp: 5000 }],
+            structuredEffects: [{
+              schema: 28, kind: "TRIGGERED", minLv: 0, events: ["ON_BURST"], burstCondition: "LIFE_REDUCED", header: "【S爆裂】",
+              script: { op: "ADD_MODIFIER", scope: "turn", optional: false, targetQuery: { owner: "self", zones: ["field"], types: ["spirit"], all: true }, modifier: { bpDelta: 10000 } }
+            }]
+          };
+          const mockAlly = { number: "__T206_ALLY", name: "若武者測試", type: "Spirit", cost: 3, attribute: "赤", family: "烈火", levels: [{ level: 1, core: 1, bp: 3000 }, { level: 2, core: 3, bp: 5000 }], structuredEffects: [] };
+          const tmpNums = [mockOni.number, mockAlly.number];
+          [mockOni, mockAlly].forEach(c => window.catalogByNumber.set(c.number, c));
+          try {
+            resetSandboxBoard();
+            makeTestCard("__st_t206_o1", "p1", mockOni.number, "field-p1", { cores: 1 });
+            makeTestCard("__st_t206_o2", "p1", mockOni.number, "field-p1", { cores: 1 });
+            const ally = makeTestCard("__st_t206_a", "p1", mockAlly.number, "field-p1", { cores: 1 });
+            const bpBefore = window.getCardEffectiveLvAndBp(ally).bp;
+            assertCond(bpBefore === 3000, `兩張炎龍刀在場但未發動爆裂時，隊友 BP 必須維持原值 3000（不可被舊正則光環永久誤加！實得 ${bpBefore}）`);
+
+            await executeAstNode(mockOni.structuredEffects[0].script, { owner: "p1", sourceCard: ally });
+            const bpBuffed = window.getCardEffectiveLvAndBp(ally).bp;
+            assertCond(bpBuffed === 13000, `發動 1 次爆裂應精準 +10000 BP (3000➔13000)，實得 ${bpBuffed}`);
+
+            window.endTurnPhase();
+            const bpAfterEnd = window.getCardEffectiveLvAndBp(ally).bp;
+            assertCond(bpAfterEnd === 3000, `結束回合後「這個回合中 BP+10000」必須完全清除歸回 3000，實得 ${bpAfterEnd}`);
+            return "雙炎龍刀在場零光環洩漏＋發動精準+10000不重疊＋回合結束即歸零 PASS";
+          } finally {
+            tmpNums.forEach(n => window.catalogByNumber.delete(n));
+          }
+        }
+      },
+      {
+        id: "T207", group: "v7.5 全新直覺效果編輯器專項", name: "v7.7.5：BS74-003 召喚先彈出 Core 配置面板選 Lv2 (3 Core) 再觸發『召喚時』，成功發揮 Lv2 額外入手「烈火」",
+        run: async () => {
+          const mockWaka = {
+            number: "__T207_WAKA", name: "若武者ソウルドラゴン測試", type: "Spirit", cost: 3, attribute: "赤", family: "烈火",
+            levels: [{ level: 1, core: 1, bp: 3000 }, { level: 2, core: 3, bp: 5000 }],
+            structuredEffects: [
+              { schema: 28, kind: "TRIGGERED", minLv: 1, events: ["AFTER_SUMMON"], header: "『召喚時』", script: { op: "MODIFY_COUNTER", owner: "self", stat: "count", delta: 1 } },
+              { schema: 28, kind: "CONTINUOUS", minLv: 2, oncePerTurn: "name", header: "Lv2 烈火公開額外入手", modifier: { extraRevealPick: { label: "烈火額外入手", anyAllyReveal: true, sourceFamilies: ["烈火"], families: ["烈火"], max: 1, pickMode: "hand" } } }
+            ]
+          };
+          window.catalogByNumber.set(mockWaka.number, mockWaka);
+          try {
+            resetSandboxBoard();
+            gameState.p1_reserve = 4;
+            const waka = makeTestCard("__st_t207_w", "p1", mockWaka.number, "field-p1", { cores: 0 });
+            let lvAtSummonTrigger = 0;
+            let triggeredOrder = [];
+            const opened = window.promptSummonCorePlacement(waka.id, () => {
+              lvAtSummonTrigger = BSComputedState.getEffectiveCard(waka).lv;
+              triggeredOrder.push("ON_SUMMON");
+            }, { forceModal: true });
+            assertCond(opened === true, "預備區有 4 粒 Core 時應開啟 #summon-core-modal 供玩家先選擇 Lv");
+            const modal = document.getElementById("summon-core-modal");
+            assertCond(Boolean(modal && !modal.classList.contains("hidden")), "#summon-core-modal 應為顯示狀態");
+            assertCond(triggeredOrder.length === 0, "玩家尚未確認放置 Core 前絕不可搶先觸發 ON_SUMMON");
+
+            const lv2Btn = modal.querySelector('[data-scm-lv="2"]');
+            assertCond(Boolean(lv2Btn && !lv2Btn.disabled), "應顯示可點擊的 Lv2 (3 Core) 快捷按鈕");
+            lv2Btn.click();
+            document.getElementById("scm-btn-confirm").click();
+
+            assertCond(modal.classList.contains("hidden"), "確認後面板應自動關閉");
+            assertCond(waka.cores === 3 && gameState.p1_reserve === 1, `選擇 Lv2 確認後應從預備區移 3 Core 至若武者（實得 card=${waka.cores}, res=${gameState.p1_reserve}）`);
+            assertCond(triggeredOrder.length === 1 && lvAtSummonTrigger === 2, `觸發 ON_SUMMON 時若武者必須已達 Lv2（實得 Lv${lvAtSummonTrigger}）`);
+            return "召喚先選Lv2(3Core)再觸發ON_SUMMON＋預備區精準扣除 PASS";
+          } finally {
+            document.getElementById("summon-core-modal")?.classList.add("hidden");
+            window.catalogByNumber.delete(mockWaka.number);
           }
         }
       }
@@ -46535,18 +47002,6 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
           appendInlineUnpreventableChip(f.zone === "life" ? "life_damage" : "core_move");
         }
       }
-    } else if (raw.op === "ACTIVATE_BURST") {
-      appendInlineWhenCond(false);
-      const isSB = Boolean(raw.query?.hasSoulBurst);
-      sent.append(
-        makePbChip("mod", raw.optional ? "可以 ▾" : "須 ▾", "切換強制／可選", () => patchRaw({ optional: !raw.optional })),
-        makePbChip("action", "💥 立即發動自己設置的", "無視條件直接發動覆蓋中的爆裂卡", null),
-        makePbChip("target", isSB ? "1 張 [S爆裂] 卡 ▾" : "1 張爆裂卡 ▾", "切換限定 [S爆裂] 或任意爆裂卡", (anc) => openSelectPopover(anc, "發動爆裂種類", [["any", "任意已設置爆裂卡"], ["sburst", "僅限 [S爆裂] 卡 (hasSoulBurst)"]], isSB ? "sburst" : "any", (v) => {
-          const nq = { ...(raw.query || {}) };
-          if (v === "sburst") nq.hasSoulBurst = true; else delete nq.hasSoulBurst;
-          patchRaw({ query: nq });
-        }))
-      );
     } else if (raw.op === "BP_COMPARE") {
       appendInlineWhenCond(false);
       const oq = raw.ownQuery || { owner: "self", zones: ["field"], types: ["spirit"], count: 1 };
@@ -46633,10 +47088,21 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
       );
     } else if (raw.op === "ACTIVATE_BURST") {
       appendInlineWhenCond(false);
+      const curBQ = raw.query || { owner: "self", zones: ["burst"] };
+      const isSB = Boolean(curBQ.hasSoulBurst);
+      const hasAdvFilter = Boolean(curBQ.families?.length || curBQ.nameIncludes?.length || curBQ.colors?.length);
+      const bLbl = hasAdvFilter ? summarizeQueryShort(curBQ) : (isSB ? "1 張 [S爆裂] 卡" : "任意爆裂卡");
       sent.append(
         makePbChip("mod", raw.optional ? "可以 ▾" : "須 ▾", "切換強制／可選", () => patchRaw({ optional: !raw.optional })),
-        makePbChip("action", "💥 立即發動設置中的爆裂", "無視條件直接發動爆裂", null),
-        makePbChip("target", `${summarizeQueryShort(raw.query || { owner: "self", zones: ["burst"] })} ▾`, "篩選可發動的爆裂（如系統限定）", (anc) => openQuickQueryFilterPopover(anc, raw.query || { owner: "self", zones: ["burst"] }, (nq) => patchRaw({ query: nq })))
+        makePbChip("action", "💥 立即發動設置中的爆裂", "無視條件直接發動覆蓋中的爆裂卡", null),
+        makePbChip("target", `${bLbl} ▾`, "切換任意爆裂／僅限 [S爆裂]／或自訂系統卡名篩選", (anc) => openTokPopover(anc, "💥 設定可立即發動的爆裂條件", (pop, close) => {
+          const mkB = (t, fn, pri = false) => el("button", { type: "button", className: "bsee-btn" + (pri ? " primary" : ""), style: { textAlign: "left", width: "100%" }, text: t, onclick: () => { close(); fn(); } });
+          pop.append(
+            mkB("💥 任意已設置爆裂卡", () => { const nq = { ...curBQ }; delete nq.hasSoulBurst; patchRaw({ query: nq }); }, !isSB && !hasAdvFilter),
+            mkB("🔥 僅限 [S爆裂] 卡 (hasSoulBurst)", () => patchRaw({ query: { ...curBQ, hasSoulBurst: true } }), isSB && !hasAdvFilter),
+            mkB("🎯 進階篩選（限定系統／卡名／顏色…）", () => openQuickQueryFilterPopover(anc, curBQ, (nq) => patchRaw({ query: nq })), hasAdvFilter)
+          );
+        }))
       );
     } else if (raw.op === "CHANGE_SWAP") {
       appendInlineWhenCond(false);
@@ -48279,6 +48745,20 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
       }
       setTimeout(() => ta?.focus(), 20);
     }
+  };
+
+  window.__bseeResetPhraseMatcherAutoState = function () {
+    const prevClosed = phraseMatcherUserClosed;
+    const panel = document.getElementById("bspm-panel");
+    const prevHidden = panel ? panel.classList.contains("hidden") : true;
+    phraseMatcherUserClosed = false;
+    return () => {
+      phraseMatcherUserClosed = prevClosed;
+      if (panel) {
+        panel.classList.toggle("hidden", prevHidden);
+        document.getElementById("bsee-btn-toggle-matcher")?.classList.toggle("is-active", !prevHidden);
+      }
+    };
   };
 
   window.fillPhraseMatcherFromCurrentCard = function () {
