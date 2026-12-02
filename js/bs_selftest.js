@@ -7818,7 +7818,7 @@ const trackCs = getComputedStyle(track);
 const stageCs = getComputedStyle(stage);
 assertCond(trackCs.overflow === "visible" && !String(trackCs.contain || "").includes("paint"), `卡組軌道不得使用 contain:paint 裁切中央放大卡（實得 overflow=${trackCs.overflow}, contain=${trackCs.contain}）`);
 assertCond(stageCs.touchAction === "none" && trackCs.touchAction === "none", `iPad 滑動軌道須設 touch-action:none（實得 stage=${stageCs.touchAction}, track=${trackCs.touchAction}）`);
-for (const sid of ["bs-ds-counter", "bs-ds-meta", "bs-ds-name", "bs-ds-tags"]) {
+for (const sid of ["bs-ds-counter-cur", "bs-ds-meta", "bs-ds-name", "bs-ds-tags"]) {
 assertCond(Boolean(document.getElementById(sid)?.classList.contains("bsds-reel-slot")), `#${sid} 應為固定槽位滾筒容器 (.bsds-reel-slot)`);
 }
 if (deckShowcaseDecks.length >= 1) {
@@ -7832,6 +7832,42 @@ pb.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
 pb.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 assertCond(pb.classList.contains("hidden") && !showcase.classList.contains("hidden"), "點擊牌組組建外部空白時應取消組牌視窗並停留在卡組預覽，不得退回主介面");
 return "iPad卡片拖動＋零裁切軌道＋定點滾筒文字＋組牌點外退回卡組視窗 PASS";
+} finally {
+closePoolDeckBuilder();
+window.closeDeckShowcaseModal({ immediate: true });
+}
+}
+},
+{
+id: "T214", group: "v7.7.9 主介面與卡組視覺升級", name: "v7.8.3：點擊中央卡組直入組牌（修復指標捕獲吃掉點擊）＋ 預建連續垂直字帶零跳動 ＋ 穩態靜止 /總數 計數器",
+run: async () => {
+try {
+await window.openDeckShowcaseModal();
+const cntTotal = document.getElementById("bs-ds-counter-total");
+const nameStrip = document.querySelector("#bs-ds-name .bsds-reel-strip");
+const curStrip = document.querySelector("#bs-ds-counter-cur .bsds-reel-strip");
+assertCond(Boolean(cntTotal && nameStrip && curStrip), "必須具備靜止總數 (#bs-ds-counter-total) 與連續字帶 (.bsds-reel-strip)");
+if (deckShowcaseDecks.length >= 2) {
+assertCond(nameStrip.children.length === deckShowcaseDecks.length, `牌組名垂直字帶應預建全部 ${deckShowcaseDecks.length} 行（實得 ${nameStrip.children.length}）`);
+const beforeRow = nameStrip.firstElementChild;
+const beforeIdx = deckShowcaseIdx;
+window.stepDeckShowcase(1);
+assertCond(nameStrip.firstElementChild === beforeRow, "切換卡組時垂直字帶不得增刪 DOM 節點（徹底防跳動）");
+assertCond(nameStrip.style.transform.includes(`${-deckShowcaseIdx * 44}px`), `牌組名字帶應平移至 ${-deckShowcaseIdx * 44}px，實得 ${nameStrip.style.transform}`);
+assertCond(curStrip.style.transform.includes(`${-deckShowcaseIdx * 24}px`), `右上頁碼字帶應平移至 ${-deckShowcaseIdx * 24}px，實得 ${curStrip.style.transform}`);
+window.selectDeckShowcaseIndex(beforeIdx);
+}
+if (deckShowcaseDecks.length >= 1) {
+const centerCard = document.querySelector("#bs-ds-track .bsds-card.is-center");
+assertCond(Boolean(centerCard), "應存在中央卡組 .bsds-card.is-center");
+centerCard.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 1, clientX: 400, clientY: 300 }));
+centerCard.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, button: 0, pointerId: 1, clientX: 400, clientY: 300 }));
+centerCard.click();
+await new Promise(r => setTimeout(r, 80));
+const pb = document.getElementById("pool-deck-builder");
+assertCond(Boolean(pb && !pb.classList.contains("hidden")), "模擬真實滑鼠 pointerdown→pointerup→click 點擊中央卡組後，必須成功開啟 #pool-deck-builder");
+}
+return "點擊中央卡組直入組牌＋預建連續垂直滾筒字帶零跳動＋穩態右上計數器 PASS";
 } finally {
 closePoolDeckBuilder();
 window.closeDeckShowcaseModal({ immediate: true });
