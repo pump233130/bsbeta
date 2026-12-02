@@ -2176,7 +2176,7 @@ e?.close(),deckVaultLocalMeta=null
 }
 window.clearAllGlobalDecksFromCloud&&await window.clearAllGlobalDecksFromCloud(),await renderDeckVaultList(),showNotice("已成功清空全球與本機所有已儲存的卡組資料庫！")
 }
-function applyDeckCardsToPlayer(e,t,o=null,a="",n=[]) {
+function applyDeckCardsToPlayer(e,t,o=null,a="",n=[],opts={}) {
 if(!Array.isArray(t)||!t.length)return showNotice("該卡組內沒有任何卡牌資料！");
 const r=n.length?n:buildUniqueEntriesFromCardsArray(t),s= {
 };
@@ -2205,19 +2205,22 @@ id:a,owner:e,zone:`deck-${e}`,x:0,y:0,imgBase64:t,catalogNumber:lookupCatalog(r.
 imgBase64:t
 })?.number||n.find(e=>e.imgBase64===t)?.catalogNumber||extractCardNumberFromFilename(n.find(e=>e.imgBase64===t)?.name)||"",rotation:0,isFaceDown:!1,cores:0,zOrder:zOrderCounter++
 },gameState[`${e}Deck`].push(a)
-}),updateAllUI(),triggerDeckShuffleFlash(e),updateRoomState(),window.uploadPlayerCardImages&&window.uploadPlayerCardImages(e,l),showNotice(`已成功載入 ${a?`「${a}」(${t.length} 張)`:`${t.length} 張高清卡牌`} 至 ${e.toUpperCase()} 牌組！`)
+});const __noticeTxt=`已成功載入 ${a?`「${a}」(${t.length} 張)`:`${t.length} 張高清卡牌`} 至 ${e.toUpperCase()} 牌組！`;updateAllUI();if(!opts?.deferFlash)triggerDeckShuffleFlash(e);updateRoomState();window.uploadPlayerCardImages&&window.uploadPlayerCardImages(e,l);if(!opts?.silentNotice)showNotice(__noticeTxt);return {ok:!0,noticeText:__noticeTxt,count:t.length,deckName:a};
 }
-async function loadSavedDeckToPlayer(e,t) {
+async function loadSavedDeckToPlayer(e,t,opts={}) {
 let o=await getDeckFromVaultDB(e);
-if(!o)return void showNotice("找不到該卡組資料！");
+if(!o){if(!opts?.silentNotice)showNotice("找不到該卡組資料！");return {ok:!1,error:"找不到該卡組資料！"};}
 if(window.globalCloudDecksCache?.[e]&&window.fetchGlobalDeckEntriesFromCloud)try {
 o=await window.fetchGlobalDeckEntriesFromCloud(e)||o
 }
-catch(e) {
-return void showNotice("讀取共享卡組失敗："+e.message)
+catch(err) {
+const msg="讀取共享卡組失敗："+err.message;
+if(!opts?.silentNotice)showNotice(msg);
+return {ok:!1,error:msg};
 }
 const entries=getDeckEntriesFromRecord(o),a=expandEntriesToCardsArray(entries);
-closeDeckVaultModal(),applyDeckCardsToPlayer(t,a,o.cardBack||null,o.name,entries)
+closeDeckVaultModal();
+return applyDeckCardsToPlayer(t,a,o.cardBack||null,o.name,entries,opts);
 }
 async function openDeckVaultModal() {
 const e=document.getElementById("deck-vault-modal");

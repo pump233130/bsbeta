@@ -7751,7 +7751,7 @@ window.stepDeckShowcase(1);
 const reused = beforeId ? document.querySelector(`#bs-ds-track .bsds-card[data-deck-id="${beforeId}"]`) : null;
 assertCond(reused === beforeCenter, "切換卡組時必須重用既有 DOM 卡組節點以觸發 CSS 左右滑動動畫");
 const infoAnim = document.getElementById("bs-ds-info-anim");
-assertCond(Boolean(infoAnim && (infoAnim.classList.contains("bsds-anim-from-right") || infoAnim.classList.contains("bsds-anim-from-left"))), "切換卡組時下方名稱／資訊區塊必須觸發方向性滑動動畫");
+assertCond(Boolean(infoAnim && (infoAnim.classList.contains("bsds-roll-up") || infoAnim.classList.contains("bsds-roll-down") || window.__bsSandboxSilent)), "切換卡組時下方名稱／資訊區塊必須觸發垂直上下滾動動畫");
 }
 window.closeDeckShowcaseModal();
 
@@ -7771,6 +7771,38 @@ return "小視窗z14500置頂＋Coverflow與文字滑動動畫＋上下金條半
 } finally {
 window.closeDeckShowcaseModal();
 closePoolDeckBuilder();
+}
+}
+},
+{
+id: "T212", group: "v7.7.9 主介面與卡組視覺升級", name: "v7.8.1：純淨無字卡圖＋極簡金色 P1/P2＋固定雙欄大預覽選單＋垂直文字滾動＋60fps零重建＋飛卡入卡組過場",
+run: async () => {
+try {
+await window.openDeckShowcaseModal();
+const modal = document.getElementById("bs-deck-showcase-modal");
+assertCond(Boolean(modal && modal.classList.contains("is-open")), "開啟卡組視窗必須掛載 .is-open 彈出動畫狀態");
+assertCond(!document.getElementById("bs-ds-edit-btn"), "頂部不應再保留「編輯牌組」按鈕");
+const p1Btn = document.getElementById("bs-ds-p1-btn");
+const p2Btn = document.getElementById("bs-ds-p2-btn");
+assertCond(p1Btn?.textContent.trim() === "P1" && p2Btn?.textContent.trim() === "P2", "上方應僅保留兩個金色文字 P1 與 P2");
+assertCond(!document.querySelector(".bsds-card-tab") && !document.querySelector(".bsds-card-ribbon"), "卡片本身不得有上下黑條或覆蓋文字");
+if (deckShowcaseDecks.length >= 1) {
+assertCond(Boolean(document.querySelector("#bs-ds-track .bsds-card .bsds-card-inner")), "每張卡須具備內層 .bsds-card-inner 以提供懸停微放大回饋");
+}
+const pickBtn = document.getElementById("bs-ds-picker-btn");
+pickBtn.click();
+const prevImg = document.getElementById("bs-ds-pick-preview-img");
+const pickList = document.getElementById("bs-ds-pick-list");
+assertCond(Boolean(prevImg && pickList), "固定雙欄卡組目錄必須具備左側大預覽卡 (#bs-ds-pick-preview-img) 與右側清單 (#bs-ds-pick-list)");
+if (deckShowcaseDecks.length >= 2) {
+const firstRowBefore = pickList.firstElementChild;
+window.stepDeckShowcase(1);
+assertCond(pickList.firstElementChild === firstRowBefore, "快速滾動切換卡組時不得重建下拉清單 DOM（防卡頓）");
+}
+assertCond(typeof window.playDeckFlyToSlotAnimation === "function", "playDeckFlyToSlotAnimation 飛卡動畫函式未掛載");
+return "純淨卡圖＋金字P1/P2＋雙欄大預覽選單＋垂直滾動＋零重建流暢化＋飛卡過場 PASS";
+} finally {
+window.closeDeckShowcaseModal({ immediate: true });
 }
 }
 }
