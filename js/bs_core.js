@@ -98,46 +98,46 @@ const FULL_MANUAL_STORAGE_KEY="bs_full_manual_mode_v1";
 let fullManualMode=(()=>{try{return localStorage.getItem(FULL_MANUAL_STORAGE_KEY)==="1"}catch(e){return !1}})();
 window.isFullManualMode=function(){return Boolean(fullManualMode)};
 function syncFullManualModeUI(){
-  if(document.body)document.body.classList.toggle("bs-full-manual-mode",fullManualMode);
-  const btn=document.getElementById("btn-full-manual-toggle");
-  if(btn){
-    btn.textContent=fullManualMode?"🖐️ 完全手動: ON":"🖐️ 完全手動: OFF";
-    btn.setAttribute("aria-pressed",fullManualMode?"true":"false");
-    btn.classList.toggle("is-active",fullManualMode);
-  }
+if(document.body)document.body.classList.toggle("bs-full-manual-mode",fullManualMode);
+const btn=document.getElementById("btn-full-manual-toggle");
+if(btn){
+btn.textContent=fullManualMode?"🖐️ 完全手動: ON":"🖐️ 完全手動: OFF";
+btn.setAttribute("aria-pressed",fullManualMode?"true":"false");
+btn.classList.toggle("is-active",fullManualMode);
+}
 }
 window.setFullManualMode=function(enabled,opts={}){
-  fullManualMode=Boolean(enabled);
-  try{localStorage.setItem(FULL_MANUAL_STORAGE_KEY,fullManualMode?"1":"0")}catch(e){}
-  if(fullManualMode){
-    window.BSGameBus&&typeof window.BSGameBus.resetAll==="function"&&window.BSGameBus.resetAll();
-    typeof window.cancelPlayPayment==="function"&&window.cancelPlayPayment();
-    typeof window.closePlayPayConfirmModal==="function"&&window.closePlayPayConfirmModal();
-    typeof window.cancelMagicPayment==="function"&&window.cancelMagicPayment();
-    typeof window.closeOracleTriggerConfirm==="function"&&window.closeOracleTriggerConfirm();
-    typeof window.closeOracleHandConfirm==="function"&&window.closeOracleHandConfirm();
-    typeof window.closeAdventConfirmModal==="function"&&window.closeAdventConfirmModal();
-    typeof window.cancelManifestSelection==="function"&&window.cancelManifestSelection();
-    typeof window.closeSoulStateConfirmModal==="function"&&window.closeSoulStateConfirmModal();
-    typeof closeGodConfirmModal==="function"&&closeGodConfirmModal();
-    typeof window.clearAllReadyBursts==="function"&&window.clearAllReadyBursts();
-    typeof window.clearAllManualFallbackReminders==="function"&&window.clearAllManualFallbackReminders();
-    gameState.activeBattle=null;
-    gameState.pendingHandPick=null;
-    Object.values(gameState.cards).forEach(c=>{if(c&&c.battleState)c.battleState=""});
-  }
-  syncFullManualModeUI();
-  if(!opts?.skipUI&&typeof updateAllUI==="function")updateAllUI();
-  return fullManualMode;
+fullManualMode=Boolean(enabled);
+try{localStorage.setItem(FULL_MANUAL_STORAGE_KEY,fullManualMode?"1":"0")}catch(e){}
+if(fullManualMode){
+window.BSGameBus&&typeof window.BSGameBus.resetAll==="function"&&window.BSGameBus.resetAll();
+typeof window.cancelPlayPayment==="function"&&window.cancelPlayPayment();
+typeof window.closePlayPayConfirmModal==="function"&&window.closePlayPayConfirmModal();
+typeof window.cancelMagicPayment==="function"&&window.cancelMagicPayment();
+typeof window.closeOracleTriggerConfirm==="function"&&window.closeOracleTriggerConfirm();
+typeof window.closeOracleHandConfirm==="function"&&window.closeOracleHandConfirm();
+typeof window.closeAdventConfirmModal==="function"&&window.closeAdventConfirmModal();
+typeof window.cancelManifestSelection==="function"&&window.cancelManifestSelection();
+typeof window.closeSoulStateConfirmModal==="function"&&window.closeSoulStateConfirmModal();
+typeof closeGodConfirmModal==="function"&&closeGodConfirmModal();
+typeof window.clearAllReadyBursts==="function"&&window.clearAllReadyBursts();
+typeof window.clearAllManualFallbackReminders==="function"&&window.clearAllManualFallbackReminders();
+gameState.activeBattle=null;
+gameState.pendingHandPick=null;
+Object.values(gameState.cards).forEach(c=>{if(c&&c.battleState)c.battleState=""});
+}
+syncFullManualModeUI();
+if(!opts?.skipUI&&typeof updateAllUI==="function")updateAllUI();
+return fullManualMode;
 };
 window.toggleFullManualMode=function(){
-  const next=window.setFullManualMode(!fullManualMode);
-  if(!window.__bsSandboxSilent&&typeof showNotice==="function"){
-    showNotice(next
-      ?"🖐️ 已開啟「完全手動模式：ON」：擺卡上場／創界神／幻境／合體全部免付費，停用所有自動效果、神託加 Core 與自動階段，純手動操作桌面。"
-      :"🤖 已關閉「完全手動模式：OFF」：已恢復全自動規則引擎、出牌支付與神託系統。");
-  }
-  return next;
+const next=window.setFullManualMode(!fullManualMode);
+if(!window.__bsSandboxSilent&&typeof showNotice==="function"){
+showNotice(next
+?"🖐️ 已開啟「完全手動模式：ON」：擺卡上場／創界神／幻境／合體全部免付費，停用所有自動效果、神託加 Core 與自動階段，純手動操作桌面。"
+:"🤖 已關閉「完全手動模式：OFF」：已恢復全自動規則引擎、出牌支付與神託系統。");
+}
+return next;
 };
 syncFullManualModeUI();
 const cardImageCache= {
@@ -587,56 +587,56 @@ const w=Math.max(u+12,Math.min(f.top+(f.height-x)/2,u+g-x-12));
 r.style.left=`${Math.round(E)}px`,r.style.top=`${Math.round(w)}px`,r.style.opacity="1",r.style.visibility="visible"
 }
 const BSHookRegistry = (() => {
-  const _buckets = Object.create(null);
-  function _get(eventName) {
-    return _buckets[eventName] || (_buckets[eventName] = []);
-  }
-  return {
-    register(eventName, fn, opts = {}) {
-      if (!eventName || typeof fn !== "function") return () => {};
-      const list = _get(eventName);
-      const entry = {
-        id: opts.id || `hook_${list.length + 1}`,
-        fn,
-        priority: Number.isFinite(opts.priority) ? opts.priority : 100
-      };
-      if (opts.id) {
-        const idx = list.findIndex(x => x.id === opts.id);
-        if (idx !== -1) list.splice(idx, 1);
-      }
-      list.push(entry);
-      list.sort((a, b) => a.priority - b.priority);
-      return () => this.unregister(eventName, fn);
-    },
-    unregister(eventName, fnOrId) {
-      const list = _buckets[eventName];
-      if (!list) return false;
-      const before = list.length;
-      _buckets[eventName] = list.filter(x => x.fn !== fnOrId && x.id !== fnOrId);
-      return _buckets[eventName].length !== before;
-    },
-    runBefore(eventName, ctx) {
-      const list = _buckets[eventName];
-      if (!list || !list.length) return true;
-      for (let i = 0; i < list.length; i++) {
-        if (list[i].fn(ctx) === false) return false;
-      }
-      return true;
-    },
-    runAfter(eventName, ctx) {
-      const list = _buckets[eventName];
-      if (!list || !list.length) return;
-      for (let i = 0; i < list.length; i++) {
-        list[i].fn(ctx);
-      }
-    },
-    count(eventName) {
-      return eventName ? (_buckets[eventName]?.length || 0) : Object.values(_buckets).reduce((s, a) => s + a.length, 0);
-    },
-    events() {
-      return Object.keys(_buckets);
-    }
-  };
+const _buckets = Object.create(null);
+function _get(eventName) {
+return _buckets[eventName] || (_buckets[eventName] = []);
+}
+return {
+register(eventName, fn, opts = {}) {
+if (!eventName || typeof fn !== "function") return () => {};
+const list = _get(eventName);
+const entry = {
+id: opts.id || `hook_${list.length + 1}`,
+fn,
+priority: Number.isFinite(opts.priority) ? opts.priority : 100
+};
+if (opts.id) {
+const idx = list.findIndex(x => x.id === opts.id);
+if (idx !== -1) list.splice(idx, 1);
+}
+list.push(entry);
+list.sort((a, b) => a.priority - b.priority);
+return () => this.unregister(eventName, fn);
+},
+unregister(eventName, fnOrId) {
+const list = _buckets[eventName];
+if (!list) return false;
+const before = list.length;
+_buckets[eventName] = list.filter(x => x.fn !== fnOrId && x.id !== fnOrId);
+return _buckets[eventName].length !== before;
+},
+runBefore(eventName, ctx) {
+const list = _buckets[eventName];
+if (!list || !list.length) return true;
+for (let i = 0; i < list.length; i++) {
+if (list[i].fn(ctx) === false) return false;
+}
+return true;
+},
+runAfter(eventName, ctx) {
+const list = _buckets[eventName];
+if (!list || !list.length) return;
+for (let i = 0; i < list.length; i++) {
+list[i].fn(ctx);
+}
+},
+count(eventName) {
+return eventName ? (_buckets[eventName]?.length || 0) : Object.values(_buckets).reduce((s, a) => s + a.length, 0);
+},
+events() {
+return Object.keys(_buckets);
+}
+};
 })();
 window.BSHookRegistry = BSHookRegistry;
 const BS_TARGET_PICK_SELECTOR=".oa-board-selectable,.blocker-selectable,.manifest-god-candidate,.magic-pay-candidate,.play-pay-candidate";
@@ -1850,90 +1850,90 @@ window.BSRefinedTracker = (function () {
 const STORE_KEY = "bs_refined_cards_v1";
 let cache = null;
 function load() {
-  if (cache) return cache;
-  try { cache = JSON.parse(localStorage.getItem(STORE_KEY) || "{}"); } catch (e) { cache = {}; }
-  if (!cache || typeof cache !== "object") cache = {};
-  return cache;
+if (cache) return cache;
+try { cache = JSON.parse(localStorage.getItem(STORE_KEY) || "{}"); } catch (e) { cache = {}; }
+if (!cache || typeof cache !== "object") cache = {};
+return cache;
 }
 function save() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(load())); } catch (e) {}
+try { localStorage.setItem(STORE_KEY, JSON.stringify(load())); } catch (e) {}
 }
 function normNum(num) { return String(num || "").trim().toUpperCase(); }
 return {
-  markMany(numbers, deckLabel = "") {
-    const db = load();
-    const now = new Date().toISOString().slice(0, 10);
-    const cleanNums = [];
-    (numbers || []).forEach(n => {
-      const k = normNum(n);
-      if (!k) return;
-      cleanNums.push(k);
-      db[k] = { deck: deckLabel || db[k]?.deck || "v28", date: now };
-    });
-    if (deckLabel && cleanNums.length) {
-      db.__decks = db.__decks || {};
-      db.__decks[String(deckLabel).trim().toLowerCase()] = { numbers: [...new Set(cleanNums)], date: now, label: deckLabel };
-    }
-    save();
-  },
-  getInfo(cardOrNum) {
-    const c = (cardOrNum && typeof cardOrNum === "object") ? cardOrNum : (window.catalogByNumber?.get(normNum(cardOrNum)) || null);
-    const num = normNum(typeof cardOrNum === "string" ? cardOrNum : c?.number);
-    const stored = load()[num];
-    if (stored) return { refined: true, deck: stored.deck || "已精修", date: stored.date || "" };
-    if (c && Array.isArray(c.structuredEffects) && c.structuredEffects.length) {
-      const withDeck = c.structuredEffects.find(e => e && e.refinedDeck);
-      if (withDeck) return { refined: true, deck: String(withDeck.refinedDeck), date: "" };
-      if (c.structuredEffects.some(e => e && (Number(e.schema || 0) >= 28 || e.customEdited))) {
-        return { refined: true, deck: c.structuredEffects.some(e => e?.customEdited) ? "手動自訂" : "v28", date: "" };
-      }
-    }
-    return { refined: false, deck: "", date: "" };
-  },
-  isRefined(cardOrNum) { return this.getInfo(cardOrNum).refined; },
-  getDeckStats(entriesOrRec) {
-    const seen = new Set();
-    let total = 0, refined = 0;
-    const pendingNums = [];
-    let rawList = [];
-    if (Array.isArray(entriesOrRec)) rawList = entriesOrRec;
-    else if (entriesOrRec && typeof entriesOrRec === "object") {
-      if (Array.isArray(entriesOrRec.cardNumbers) && entriesOrRec.cardNumbers.length) rawList = entriesOrRec.cardNumbers;
-      else if (Array.isArray(entriesOrRec.entries) && entriesOrRec.entries.length) rawList = entriesOrRec.entries;
-      else if (Array.isArray(entriesOrRec.cards) && entriesOrRec.cards.length) rawList = entriesOrRec.cards;
-    }
-    for (const ent of rawList) {
-      const num = normNum(typeof ent === "string" ? ent : (ent?.catalogNumber || ent?.number || (typeof extractCardNumberFromFilename === "function" ? extractCardNumberFromFilename(ent?.name) : "")));
-      if (!num || seen.has(num)) continue;
-      seen.add(num);
-      total++;
-      if (this.isRefined(num)) refined++;
-      else pendingNums.push(num);
-    }
-    if (total === 0 && entriesOrRec && typeof entriesOrRec === "object" && !Array.isArray(entriesOrRec)) {
-      const dName = String(entriesOrRec.name || "").trim().toLowerCase();
-      const db = load();
-      const reg = dName && db.__decks?.[dName];
-      if (reg && Array.isArray(reg.numbers) && reg.numbers.length) {
-        return this.getDeckStats(reg.numbers);
-      }
-      if (dName && Array.isArray(window.catalogEntries) && window.catalogEntries.length) {
-        const tagged = window.catalogEntries.filter(c => Array.isArray(c?.structuredEffects) && c.structuredEffects.some(e => String(e?.refinedDeck || "").trim().toLowerCase() === dName));
-        if (tagged.length) {
-          const expectedTotal = Math.max(tagged.length, Number(entriesOrRec.uniqueCount || 0));
-          return { total: expectedTotal, refined: tagged.length, pending: Math.max(0, expectedTotal - tagged.length), complete: expectedTotal > 0 && tagged.length >= expectedTotal, pendingNums: [] };
-        }
-      }
-    }
-    return { total, refined, pending: total - refined, complete: total > 0 && refined === total, pendingNums };
-  }
+markMany(numbers, deckLabel = "") {
+const db = load();
+const now = new Date().toISOString().slice(0, 10);
+const cleanNums = [];
+(numbers || []).forEach(n => {
+const k = normNum(n);
+if (!k) return;
+cleanNums.push(k);
+db[k] = { deck: deckLabel || db[k]?.deck || "v28", date: now };
+});
+if (deckLabel && cleanNums.length) {
+db.__decks = db.__decks || {};
+db.__decks[String(deckLabel).trim().toLowerCase()] = { numbers: [...new Set(cleanNums)], date: now, label: deckLabel };
+}
+save();
+},
+getInfo(cardOrNum) {
+const c = (cardOrNum && typeof cardOrNum === "object") ? cardOrNum : (window.catalogByNumber?.get(normNum(cardOrNum)) || null);
+const num = normNum(typeof cardOrNum === "string" ? cardOrNum : c?.number);
+const stored = load()[num];
+if (stored) return { refined: true, deck: stored.deck || "已精修", date: stored.date || "" };
+if (c && Array.isArray(c.structuredEffects) && c.structuredEffects.length) {
+const withDeck = c.structuredEffects.find(e => e && e.refinedDeck);
+if (withDeck) return { refined: true, deck: String(withDeck.refinedDeck), date: "" };
+if (c.structuredEffects.some(e => e && (Number(e.schema || 0) >= 28 || e.customEdited))) {
+return { refined: true, deck: c.structuredEffects.some(e => e?.customEdited) ? "手動自訂" : "v28", date: "" };
+}
+}
+return { refined: false, deck: "", date: "" };
+},
+isRefined(cardOrNum) { return this.getInfo(cardOrNum).refined; },
+getDeckStats(entriesOrRec) {
+const seen = new Set();
+let total = 0, refined = 0;
+const pendingNums = [];
+let rawList = [];
+if (Array.isArray(entriesOrRec)) rawList = entriesOrRec;
+else if (entriesOrRec && typeof entriesOrRec === "object") {
+if (Array.isArray(entriesOrRec.cardNumbers) && entriesOrRec.cardNumbers.length) rawList = entriesOrRec.cardNumbers;
+else if (Array.isArray(entriesOrRec.entries) && entriesOrRec.entries.length) rawList = entriesOrRec.entries;
+else if (Array.isArray(entriesOrRec.cards) && entriesOrRec.cards.length) rawList = entriesOrRec.cards;
+}
+for (const ent of rawList) {
+const num = normNum(typeof ent === "string" ? ent : (ent?.catalogNumber || ent?.number || (typeof extractCardNumberFromFilename === "function" ? extractCardNumberFromFilename(ent?.name) : "")));
+if (!num || seen.has(num)) continue;
+seen.add(num);
+total++;
+if (this.isRefined(num)) refined++;
+else pendingNums.push(num);
+}
+if (total === 0 && entriesOrRec && typeof entriesOrRec === "object" && !Array.isArray(entriesOrRec)) {
+const dName = String(entriesOrRec.name || "").trim().toLowerCase();
+const db = load();
+const reg = dName && db.__decks?.[dName];
+if (reg && Array.isArray(reg.numbers) && reg.numbers.length) {
+return this.getDeckStats(reg.numbers);
+}
+if (dName && Array.isArray(window.catalogEntries) && window.catalogEntries.length) {
+const tagged = window.catalogEntries.filter(c => Array.isArray(c?.structuredEffects) && c.structuredEffects.some(e => String(e?.refinedDeck || "").trim().toLowerCase() === dName));
+if (tagged.length) {
+const expectedTotal = Math.max(tagged.length, Number(entriesOrRec.uniqueCount || 0));
+return { total: expectedTotal, refined: tagged.length, pending: Math.max(0, expectedTotal - tagged.length), complete: expectedTotal > 0 && tagged.length >= expectedTotal, pendingNums: [] };
+}
+}
+}
+return { total, refined, pending: total - refined, complete: total > 0 && refined === total, pendingNums };
+}
 };
 })();
 window._catalogRefinedFilter = "all";
 window.setCatalogRefinedFilter = function (mode) {
 window._catalogRefinedFilter = mode || "all";
 document.querySelectorAll("#catalog-refined-filter-bar .bs-refined-filter-btn").forEach(btn => {
-  btn.classList.toggle("is-active", btn.dataset.refFilter === window._catalogRefinedFilter);
+btn.classList.toggle("is-active", btn.dataset.refFilter === window._catalogRefinedFilter);
 });
 renderCardDatabase();
 };
@@ -1947,12 +1947,12 @@ baseList.forEach(x=>{ if(window.BSRefinedTracker.isRefined(x)) refCnt++; });
 const pendCnt=baseList.length-refCnt;
 const fBar=document.getElementById("catalog-refined-filter-bar");
 if(fBar){
-  const bAll=fBar.querySelector('[data-ref-filter="all"]');
-  const bRef=fBar.querySelector('[data-ref-filter="refined"]');
-  const bPen=fBar.querySelector('[data-ref-filter="pending"]');
-  if(bAll) bAll.textContent=`全部 (${baseList.length})`;
-  if(bRef) bRef.textContent=`✅ 已精修 (${refCnt})`;
-  if(bPen) bPen.textContent=`⏳ 待精修 (${pendCnt})`;
+const bAll=fBar.querySelector('[data-ref-filter="all"]');
+const bRef=fBar.querySelector('[data-ref-filter="refined"]');
+const bPen=fBar.querySelector('[data-ref-filter="pending"]');
+if(bAll) bAll.textContent=`全部 (${baseList.length})`;
+if(bRef) bRef.textContent=`✅ 已精修 (${refCnt})`;
+if(bPen) bPen.textContent=`⏳ 待精修 (${pendCnt})`;
 }
 const mode=window._catalogRefinedFilter||"all";
 const filtered=mode==="refined"?baseList.filter(x=>window.BSRefinedTracker.isRefined(x)):(mode==="pending"?baseList.filter(x=>!window.BSRefinedTracker.isRefined(x)):baseList);
@@ -3327,13 +3327,13 @@ async function cardImageKey(e) {
 if(!e)return "";
 window.cardKeyCache??=new Map;
 if(!window.cardKeyCache.has(e)){
-  if(typeof crypto!=="undefined"&&crypto.subtle&&typeof crypto.subtle.digest==="function"){
-    window.cardKeyCache.set(e,crypto.subtle.digest("SHA-256",(new TextEncoder).encode(e)).then(b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")));
-  }else{
-    let h1=0x811c9dc5,h2=0x01000193;
-    for(let i=0;i<e.length;i++){const ch=e.charCodeAt(i);h1=Math.imul(h1^ch,0x01000193);h2=Math.imul(h2^(ch+i),0x85ebca6b);}
-    window.cardKeyCache.set(e,Promise.resolve("fnv_"+(h1>>>0).toString(16).padStart(8,"0")+(h2>>>0).toString(16).padStart(8,"0")));
-  }
+if(typeof crypto!=="undefined"&&crypto.subtle&&typeof crypto.subtle.digest==="function"){
+window.cardKeyCache.set(e,crypto.subtle.digest("SHA-256",(new TextEncoder).encode(e)).then(b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")));
+}else{
+let h1=0x811c9dc5,h2=0x01000193;
+for(let i=0;i<e.length;i++){const ch=e.charCodeAt(i);h1=Math.imul(h1^ch,0x01000193);h2=Math.imul(h2^(ch+i),0x85ebca6b);}
+window.cardKeyCache.set(e,Promise.resolve("fnv_"+(h1>>>0).toString(16).padStart(8,"0")+(h2>>>0).toString(16).padStart(8,"0")));
+}
 }
 return window.cardKeyCache.get(e);
 }
@@ -3648,10 +3648,10 @@ btn.textContent = "🔍 譯";
 btn.title = "點擊放大／查看卡牌翻譯與效果";
 btn.addEventListener("pointerdown", e => { e.stopPropagation(); });
 btn.addEventListener("click", e => {
-  e.preventDefault();
-  e.stopPropagation();
-  if (typeof hideCardPreview === "function") hideCardPreview();
-  openCardTranslation(cardObj);
+e.preventDefault();
+e.stopPropagation();
+if (typeof hideCardPreview === "function") hideCardPreview();
+openCardTranslation(cardObj);
 });
 tile.appendChild(btn);
 };

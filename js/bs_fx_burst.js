@@ -1,7 +1,6 @@
 
 (function () {
 const BS_EFFECT_KW_RE = /(?:Spirit|Ultimate|Nexus|Brave|Magic|Core|BP|Lv\d|Cost|Count|Flash|Burst|Mirage|OC|界放|手牌|手元|卡組|牌組|廢棄|除外|破壞|回復|疲勞|重疲勞|防禦|攻擊|召喚|煌臨|顕現|爆裂|幻境|転醒|合體|合体|生命|空間|預備|計數|標誌|減輕|系統|屬性|效果|回合|步驟|階段|創界神|契約|魂狀態|神託|抽\d|ドロー|放置|移至|公開|選擇|無視|無效|返回|不可使用|スピリット|アルティメット|ネクサス|ブレイヴ|マジック|コア|ボイド|リザーブ|トラッシュ|カウント|ライフ|デッキ|手札|破壊|疲労|アタック|ブロック|ターン)/i;
-
 const COLOR_ATTR_MAP = {
 "紅": { label: "紅色", re: /紅|赤|红|red/i },
 "赤": { label: "紅色", re: /紅|赤|红|red/i },
@@ -17,7 +16,6 @@ const COLOR_ATTR_MAP = {
 "青": { label: "藍色", re: /藍|青|蓝|blue/i },
 "蓝": { label: "藍色", re: /藍|青|蓝|blue/i }
 };
-
 function stripFlavorTextFromEffect(rawEffect) {
 const lines = String(rawEffect || "").normalize("NFKC").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
 const out = [];
@@ -35,7 +33,6 @@ else break;
 }
 return out;
 }
-
 function getCardCurrentLvForAttack(card, data) {
 if (!card || !data || !Array.isArray(data.levels) || !data.levels.length) return 1;
 if (typeof window.getCardEffectiveLvAndBp === "function" && card.zone?.startsWith("field-") && !card.isFaceDown && !card.isSoulState) {
@@ -46,18 +43,16 @@ const cores = typeof getDisplayedCardCoreCount === "function" ? getDisplayedCard
 const matched = data.levels.filter(l => l.count != null ? cnt >= l.count : cores >= l.core).sort((a, b) => b.level - a.level)[0];
 return matched ? matched.level : 0;
 }
-
-
 function getActiveBattleLockedCostsInfo(player) {
 const ab = gameState.activeBattle;
 const r = (ab && Array.isArray(ab.restrictions))
-  ? ab.restrictions.find(x => x && x.type === "lock_openhand_same_cost" && x.targetOwner === player)
-  : null;
+? ab.restrictions.find(x => x && x.type === "lock_openhand_same_cost" && x.targetOwner === player)
+: null;
 const hasModLock = Boolean((typeof window.BSComputedState?.getPlayerRestriction === "function" && window.BSComputedState.getPlayerRestriction(player, "lockEnemyOpenhandCosts")) || (Array.isArray(gameState.bs5Modifiers) && gameState.bs5Modifiers.some(m => m && m.owner === player && m.modifier?.lockEnemyOpenhandCosts)));
 if (!r && !hasModLock) return null;
 const modSrc = !r && Array.isArray(gameState.bs5Modifiers)
-  ? (gameState.bs5Modifiers.find(m => m && m.owner === player && m.modifier?.lockEnemyOpenhandCosts)?.sourceName || "至高英雄獣トリスメギストス")
-  : null;
+? (gameState.bs5Modifiers.find(m => m && m.owner === player && m.modifier?.lockEnemyOpenhandCosts)?.sourceName || "至高英雄獣トリスメギストス")
+: null;
 const openCards = typeof getOpenHandCards === "function"
 ? getOpenHandCards(player)
 : Object.values(gameState.cards).filter(c => c.owner === player && c.zone === `zone-openhand-${player}`);
@@ -71,7 +66,6 @@ if (!Number.isNaN(n)) costs.add(n);
 });
 return { costs, sourceName: r?.sourceName || modSrc || "對手效果" };
 }
-
 function isCardBlockedByBattleLock(card) {
 if (!card) return null;
 const info = getActiveBattleLockedCostsInfo(card.owner);
@@ -82,7 +76,6 @@ const cost = Number(d.cost);
 if (Number.isNaN(cost) || !info.costs.has(cost)) return null;
 return { cost, sourceName: info.sourceName };
 }
-
 function getActiveBattleRestrictionsForPlayer(player, type = null) {
 const ab = gameState.activeBattle;
 if (!ab || !Array.isArray(ab.restrictions)) return [];
@@ -213,7 +206,6 @@ updateRoomState();
 broadcastEffectFx("lock", [attacker.id], { label: "🚫 戰鬥限制自動生效" });
 }
 }
-
 function checkAndHandleMagicBattleTax(card, onAllowed) {
 if (!card) return true;
 if (window.__bsBypassBattleTax) return true;
@@ -253,7 +245,6 @@ return false;
 }
 return true;
 }
-
 function syncBattleLockUI() {
 const banner = document.getElementById("bs-battle-lock-banner");
 document.querySelectorAll(".card.is-battle-cost-locked").forEach(el => {
@@ -338,50 +329,44 @@ const scopeTxt = (sc) => (sc === "until_next_own_end" || sc === "next_turn") ? "
 const mods = Array.isArray(gameState?.bs5Modifiers) ? gameState.bs5Modifiers : [];
 const seen = new Set();
 for (const m of mods) {
-  if (!m || !m.modifier || m.targetCardId) continue;
-  const mod = m.modifier;
-  const ownLbl = (m.owner || "p1").toUpperCase();
-  const src = m.sourceName ? `${m.sourceName}` : "";
-  const sc = scopeTxt(m.scope);
-  const addPill = (key, cls, icon, text) => {
-    if (seen.has(key)) return;
-    seen.add(key);
-    pills.push(`<span class="bs-status-pill ${cls}"><span>${icon} ${ownLbl} ${src ? src + "：" : ""}${text}</span><span class="bs-pill-scope">${sc}</span></span>`);
-  };
-  if (mod.maxLifeLossPerAttack != null) addPill(`mll_${ownLbl}_${mod.maxLifeLossPerAttack}`, "is-shield", "🛡️", `單次攻擊最多扣 ${mod.maxLifeLossPerAttack} 血`);
-  if (mod.coreRemoveBonus) addPill(`crb_${ownLbl}`, "is-buff", "⚡", `移除對手 Core +${mod.coreRemoveBonus}`);
-  if (mod.destroyBpBonus) addPill(`dbp_${ownLbl}`, "is-buff", "🔥", `BP 破壞上限 +${mod.destroyBpBonus}`);
-  if (mod.enemyLvCostDelta) addPill(`elv_${ownLbl}`, "is-debuff", "🔺", `維持 Lv Cost +${mod.enemyLvCostDelta}`);
-  if (mod.noBurst) addPill(`nb_${ownLbl}`, "is-debuff", "🚫", "不可發動爆裂");
-  if (mod.noMagic) addPill(`nm_${ownLbl}`, "is-debuff", "🚫", "不可使用 Magic");
-  if (mod.noHandUse) addPill(`nhu_${ownLbl}`, "is-debuff", "🚫", "不可使用手牌卡牌");
-  if (mod.noDeckMill) addPill(`ndm_${ownLbl}`, "is-shield", "🛡️", "卡組不可破棄");
-  if (mod.noEndAttackStep) addPill(`nea_${ownLbl}`, "is-debuff", "⚔️", "不可結束攻擊階段");
-  if (mod.lifeCannotHitZeroByEffect) addPill(`l0_${ownLbl}`, "is-shield", "🛡️", "效果無法扣血至 0");
-  if (mod.skipNextMainStep) addPill(`snm_${ownLbl}`, "is-debuff", "⏭️", "下回合跳過主要階段");
+if (!m || !m.modifier || m.targetCardId) continue;
+const mod = m.modifier;
+const ownLbl = (m.owner || "p1").toUpperCase();
+const src = m.sourceName ? `${m.sourceName}` : "";
+const sc = scopeTxt(m.scope);
+const addPill = (key, cls, icon, text) => {
+if (seen.has(key)) return;
+seen.add(key);
+pills.push(`<span class="bs-status-pill ${cls}"><span>${icon} ${ownLbl} ${src ? src + "：" : ""}${text}</span><span class="bs-pill-scope">${sc}</span></span>`);
+};
+if (mod.maxLifeLossPerAttack != null) addPill(`mll_${ownLbl}_${mod.maxLifeLossPerAttack}`, "is-shield", "🛡️", `單次攻擊最多扣 ${mod.maxLifeLossPerAttack} 血`);
+if (mod.coreRemoveBonus) addPill(`crb_${ownLbl}`, "is-buff", "⚡", `移除對手 Core +${mod.coreRemoveBonus}`);
+if (mod.destroyBpBonus) addPill(`dbp_${ownLbl}`, "is-buff", "🔥", `BP 破壞上限 +${mod.destroyBpBonus}`);
+if (mod.enemyLvCostDelta) addPill(`elv_${ownLbl}`, "is-debuff", "🔺", `維持 Lv Cost +${mod.enemyLvCostDelta}`);
+if (mod.noBurst) addPill(`nb_${ownLbl}`, "is-debuff", "🚫", "不可發動爆裂");
+if (mod.noMagic) addPill(`nm_${ownLbl}`, "is-debuff", "🚫", "不可使用 Magic");
+if (mod.noHandUse) addPill(`nhu_${ownLbl}`, "is-debuff", "🚫", "不可使用手牌卡牌");
+if (mod.noDeckMill) addPill(`ndm_${ownLbl}`, "is-shield", "🛡️", "卡組不可破棄");
+if (mod.noEndAttackStep) addPill(`nea_${ownLbl}`, "is-debuff", "⚔️", "不可結束攻擊階段");
+if (mod.lifeCannotHitZeroByEffect) addPill(`l0_${ownLbl}`, "is-shield", "🛡️", "效果無法扣血至 0");
+if (mod.skipNextMainStep) addPill(`snm_${ownLbl}`, "is-debuff", "⏭️", "下回合跳過主要階段");
 }
 if (pills.length) {
-  strip.innerHTML = pills.join("");
-  strip.classList.toggle("has-battle-lock", Boolean(hasBattleLockBanner));
-  strip.classList.remove("hidden");
+strip.innerHTML = pills.join("");
+strip.classList.toggle("has-battle-lock", Boolean(hasBattleLockBanner));
+strip.classList.remove("hidden");
 } else {
-  strip.innerHTML = "";
-  strip.classList.add("hidden");
+strip.innerHTML = "";
+strip.classList.add("hidden");
 }
 };
 window.getActiveBattleLockedCostsInfo = getActiveBattleLockedCostsInfo;
 window.syncBattleLockUI = syncBattleLockUI;
-
-// =========================================================================
-// Tier 1: Normalize Structured Effect JSON Step -> Internal Atomic Action
-// =========================================================================
-
 function getCardFieldSideSafe(card) {
 if (card?.zone?.endsWith("p2")) return "p2";
 if (card?.zone?.endsWith("p1")) return "p1";
 return card?.owner || "p1";
 }
-
 function spawnEffectFloatingBadge(cx, cy, text, bg, border, color) {
 if (!text) return;
 const b = document.createElement("div");
@@ -403,7 +388,6 @@ b.animate([
 { transform: "translate(-50%,-165%) scale(0.92)", opacity: 0 }
 ], { duration: 760, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }).onfinish = () => b.remove();
 }
-
 function resolveEffectFxCenter(cid, fallbackId) {
 const el = (cid && document.getElementById(cid)) || (fallbackId && document.getElementById(fallbackId));
 if (!el) return null;
@@ -411,7 +395,6 @@ const r = el.getBoundingClientRect();
 if (!r.width && !r.height) return null;
 return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, el, rect: r };
 }
-
 window.playAttackDestroyAnimation = function (cardIds) {
 if (!Array.isArray(cardIds)) return;
 cardIds.forEach((cid, idx) => {
@@ -426,8 +409,6 @@ el.animate([
 { transform: `${curT} translate(5px,-4px) scale(0.86)`, filter: "brightness(2.4)", offset: 0.65 },
 { transform: `${curT} scale(0.72)`, filter: "brightness(0.5)" }
 ], { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
-
-// X Cross-Slash beams
 [-42, 42].forEach((ang, sIdx) => {
 const slash = document.createElement("div");
 Object.assign(slash.style, {
@@ -444,7 +425,6 @@ slash.animate([
 { transform: `translate(-50%,-50%) rotate(${ang}deg) scaleX(1.45) scaleY(0.15)`, opacity: 0 }
 ], { duration: 360, delay: sIdx * 55, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "both" }).onfinish = () => slash.remove();
 });
-
 const ring = document.createElement("div");
 Object.assign(ring.style, {
 position: "fixed", left: `${cx}px`, top: `${cy}px`,
@@ -458,7 +438,6 @@ ring.animate([
 { transform: "translate(-50%,-50%) scale(0.35)", opacity: 1 },
 { transform: "translate(-50%,-50%) scale(3.4)", opacity: 0 }
 ], { duration: 460, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }).onfinish = () => ring.remove();
-
 const flash = document.createElement("div");
 Object.assign(flash.style, {
 position: "fixed", left: `${cx}px`, top: `${cy}px`,
@@ -472,7 +451,6 @@ flash.animate([
 { transform: "translate(-50%, -50%) scale(0.3)", opacity: 1 },
 { transform: "translate(-50%, -50%) scale(3.8)", opacity: 0 }
 ], { duration: 460, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }).onfinish = () => flash.remove();
-
 for (let i = 0; i < 20; i++) {
 const p = document.createElement("div");
 const sz = 5 + Math.random() * 8;
@@ -495,7 +473,6 @@ spawnEffectFloatingBadge(cx, cy - 12, "💥 破壞!", "rgba(127,29,29,0.92)", "#
 }, idx * 70);
 });
 };
-
 window.playCardEffectFeedbackFx = function (fxType, cardIds, extra = {}) {
 const ids = Array.isArray(cardIds) ? cardIds : (cardIds ? [cardIds] : []);
 const themes = {
@@ -515,14 +492,12 @@ draw: { main: "#fde047", sub: "#38bdf8", bg: "rgba(12,74,110,0.9)", text: extra.
 lock: { main: "#ef4444", sub: "#fde047", bg: "rgba(127,29,29,0.92)", text: extra.label || "🚫 戰鬥限制生效" }
 };
 const th = themes[fxType] || themes.activate;
-
 const targets = ids.length ? ids : [null];
 targets.forEach((cid, idx) => {
 setTimeout(() => {
 const pt = resolveEffectFxCenter(cid, extra.fallbackElId);
 if (!pt) return;
 const { cx, cy, el } = pt;
-
 if (fxType === "summon") {
 const pillar = document.createElement("div");
 Object.assign(pillar.style, {
@@ -539,7 +514,6 @@ pillar.animate([
 { transform: "translate(-50%,-50%) scaleX(0.15) scaleY(1.4)", opacity: 0 }
 ], { duration: 520, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }).onfinish = () => pillar.remove();
 }
-
 const ringCount = (fxType === "heavy_exhaust" || fxType === "burst_activate" || fxType === "refresh") ? 2 : 1;
 for (let rIdx = 0; rIdx < ringCount; rIdx++) {
 const ring = document.createElement("div");
@@ -559,7 +533,6 @@ ring.animate([
 { transform: `translate(-50%,-50%) scale(${endScale})`, opacity: 0 }
 ], { duration: 440 + rIdx * 90, delay: rIdx * 70, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "both" }).onfinish = () => ring.remove();
 }
-
 const pCount = fxType === "activate" ? 10 : (fxType === "burst_activate" ? 22 : 14);
 for (let i = 0; i < pCount; i++) {
 const sp = document.createElement("div");
@@ -585,7 +558,6 @@ sp.animate([
 { transform: `translate(calc(-50% + ${toX}px), calc(-50% + ${toY}px)) scale(0.1)`, opacity: 0 }
 ], { duration: 420 + Math.random() * 180, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }).onfinish = () => sp.remove();
 }
-
 if (el && el.classList.contains("card")) {
 const curT = el.style.transform || "";
 if (fxType === "discard" || fxType === "heavy_exhaust" || fxType === "stat_down") {
@@ -606,7 +578,6 @@ if (idx === 0) spawnEffectFloatingBadge(cx, cy - 16, th.text, th.bg, th.main, "#
 }, idx * 75);
 });
 };
-
 function broadcastEffectFx(fxType, cardIds, extra = {}) {
 const ids = Array.isArray(cardIds) ? cardIds : (cardIds ? [cardIds] : []);
 window.playCardEffectFeedbackFx(fxType, ids, extra);
@@ -614,16 +585,13 @@ const ts = Math.max(Date.now(), (gameState.lastActionEffect?.timestamp || 0) + 1
 gameState.lastActionEffect = { type: "effectFx", fxType, cardIds: ids, extra, timestamp: ts };
 lastSeenActionEffectTime = ts;
 }
-
 let activeBoardPick = null;
 const oaEffectQueue = [];
-
 window.cancelPendingHandPick = function () {
 gameState.pendingHandPick = null;
 document.getElementById("oa-opponent-hand-pick-modal")?.classList.add("hidden");
 updateRoomState();
 };
-
 function renderPendingHandPickModal() {
 const modal = document.getElementById("oa-opponent-hand-pick-modal");
 const titleEl = document.getElementById("oa-hand-pick-title");
@@ -648,10 +616,8 @@ if (!isTargetViewer) {
 modal.classList.add("hidden");
 return;
 }
-
 grid.innerHTML = "";
 actionsEl.innerHTML = "";
-
 if (req.mode === "field_to_openhand") {
 if (titleEl) titleEl.textContent = "✋ 效果處理：選擇場上卡牌放置至手元區";
 const candidates = Object.values(gameState.cards).filter(fc => fc.owner === req.targetOwner && fc.zone === `field-${req.targetOwner}` && !fc.isFaceDown && !fc.isSoulState && !fc.braveHostId && !fc.adventHostId && /spirit|ultimate|brave/i.test(lookupCatalog(fc)?.type || ""));
@@ -673,7 +639,6 @@ confirmBtn.disabled = picked.size === 0;
 confirmBtn.textContent = `✋ 確認放置到手元區 (${picked.size}/${maxN})`;
 };
 syncBtn();
-
 candidates.forEach(fc => {
 const fData = lookupCatalog(fc);
 const fImg = fc.imgBase64 || cardImageCache[fc.id] || fData?.image || "";
@@ -706,7 +671,6 @@ syncBtn();
 };
 grid.appendChild(tile);
 });
-
 confirmBtn.onclick = () => {
 const ids = [...picked];
 if (!ids.length) return;
@@ -717,14 +681,12 @@ if (gameState.cards[cid]) moveCardToZone(cid, `zone-openhand-${req.targetOwner}`
 });
 updateAllUI();
 updateRoomState();
-
 };
 actionsEl.appendChild(confirmBtn);
 actionsEl.classList.remove("hidden");
 modal.classList.remove("hidden");
 return;
 }
-
 if (titleEl) titleEl.textContent = "✋ 效果處理：選擇手牌放置至手元區";
 actionsEl.classList.add("hidden");
 const handCards = Object.values(gameState.cards).filter(c => c.owner === req.targetOwner && c.zone === `hand-${req.targetOwner}`);
@@ -763,14 +725,11 @@ showNotice(`置於手元區的卡牌為 ${hCost != null ? `Cost ${hCost}` : "未
 } else {
 updateRoomState();
 }
-
 };
 grid.appendChild(tile);
 });
 modal.classList.remove("hidden");
 }
-
-
 function downloadJsonFileSimple(filename, payload) {
 const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
 const url = URL.createObjectURL(blob);
@@ -779,7 +738,6 @@ a.href = url; a.download = filename;
 document.body.appendChild(a); a.click(); document.body.removeChild(a);
 setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
-
 window.exportCatalogStructuredEffectsSnapshot = async function () {
 await ensureCatalogData(false);
 const list = (catalogEntries || []).filter(Boolean);
@@ -800,7 +758,6 @@ const fname = `BS_雲端結構化效果快照_${new Date().toISOString().slice(0
 downloadJsonFileSimple(fname, payload);
 showNotice(`📤 已匯出「${fname}」（共 ${list.length} 張卡的結構化效果 AST，純文字不含圖片）！`);
 };
-
 window.exportCatalogEffectsList = async function () {
 await ensureCatalogData(false);
 const withEff = catalogEntries.filter(c => c && c.effect && String(c.effect).trim());
@@ -822,7 +779,6 @@ const fname = `BS_卡池效果清單_${new Date().toISOString().slice(0, 10)}.js
 downloadJsonFileSimple(fname, payload);
 showNotice(`已匯出「${fname}」（共 ${list.length} 張卡，純文字不含圖片）。轉換成 structuredEffects JSON 後即可點「⚡ 導入結構化效果」批次寫入！`);
 };
-
 window.exportDeckEffectsList = async function (deckId) {
 if (!deckId) return showNotice("找不到目前的卡組。");
 await ensureCatalogData(false);
@@ -852,11 +808,9 @@ exportedAt: new Date().toISOString(), count: cards.length, cards
 });
 showNotice(`已匯出「${fname}」（共 ${cards.length} 張卡，純文字不含圖片）。`);
 };
-
 window.isCardCustomEdited = function (cardData) {
 return Boolean(Array.isArray(cardData?.structuredEffects) && cardData.structuredEffects.some(e => e && e.customEdited));
 };
-
 window.filterProtectedStructuredImport = function (items, existingByNum, opts = {}) {
 const keepCustom = opts.keepCustom !== false;
 const list = Array.isArray(items) ? items : [];
@@ -870,7 +824,6 @@ const skipSet = new Set(conflicts.map(x => String(x.number).trim().toUpperCase()
 const toWrite = matched.filter(x => !skipSet.has(String(x.number).trim().toUpperCase()));
 return { matched, toWrite, conflicts, skippedCustom: conflicts };
 };
-
 window.importStructuredEffectsFile = async function (event, source) {
 const file = event.target.files && event.target.files[0];
 event.target.value = "";
@@ -908,11 +861,10 @@ showNotice(`🛡️ 已保留全部 ${skippedCustomCount} 張手動修改卡，�
 return;
 }
 }
-
 if (window.BSRefinedTracker) {
-  const deckTag = String(raw?.deck || (Number(raw?.version || 0) >= 28 ? "v28" : "已導入"));
-  window.BSRefinedTracker.markMany(matched.map(x => x.number), deckTag);
-  if (typeof deckVaultLocalMeta !== "undefined") deckVaultLocalMeta = null;
+const deckTag = String(raw?.deck || (Number(raw?.version || 0) >= 28 ? "v28" : "已導入"));
+window.BSRefinedTracker.markMany(matched.map(x => x.number), deckTag);
+if (typeof deckVaultLocalMeta !== "undefined") deckVaultLocalMeta = null;
 }
 const cloud = await catalogCloud();
 if (source === "catalog") catalogStatus(`正在批次寫入 ${matched.length} 張結構化效果${skippedCustomCount ? `（已保留 ${skippedCustomCount} 張手動編輯卡）` : ""}…`);
@@ -946,8 +898,6 @@ console.error("Import structuredEffects failed:", err);
 showNotice("導入結構化效果失敗：" + (err.message || "請確認 JSON 格式正確。"));
 }
 };
-
-
 const baseDeclareAttackForOnAttack = window.declareAttackBattle;
 if (typeof baseDeclareAttackForOnAttack === "function") {
 window.declareAttackBattle = function (attackerId) {
@@ -988,7 +938,6 @@ if (!ok) return;
 return baseUseMagicForBattleTax(cardId);
 };
 }
-
 const baseMoveForBattleLock = moveCardToZone;
 moveCardToZone = function (id, zone, options = {}) {
 const card = gameState.cards[id];
@@ -1033,10 +982,10 @@ const preLeaveBP = (card && prevZoneBeforeSummon.startsWith("field-") && !card.i
 const res = baseMoveForBattleLock(id, zone, options);
 const actualZoneAfterMove = card ? String(card.zone || "") : "";
 if (card && (prevZoneBeforeSummon.startsWith("field-") || prevZoneBeforeSummon.startsWith("zone-god-")) && !actualZoneAfterMove.startsWith("field-") && !actualZoneAfterMove.startsWith("zone-god-") && gameState.usedEffectsTurn) {
-  const cardMarker = `|card|${card.id}|`;
-  for (const k of Object.keys(gameState.usedEffectsTurn)) {
-    if (k.includes(cardMarker)) delete gameState.usedEffectsTurn[k];
-  }
+const cardMarker = `|card|${card.id}|`;
+for (const k of Object.keys(gameState.usedEffectsTurn)) {
+if (k.includes(cardMarker)) delete gameState.usedEffectsTurn[k];
+}
 }
 if (card && !isSyncing && !window.__bsSandboxSilent && !(window.isFullManualMode && window.isFullManualMode()) && actualZoneAfterMove === String(zone || "") && !card.isFaceDown && !card.isSoulState) {
 if (actualZoneAfterMove.startsWith("field-") && !prevZoneBeforeSummon.startsWith("field-")) {
@@ -1097,7 +1046,6 @@ window.triggerCardEffects(id, "ON_DESTROY", { overrideLv: Math.max(1, preLeaveLv
 }
 return res;
 };
-
 if (typeof combineBrave === "function") {
 const baseBraveForLock = combineBrave;
 combineBrave = function (cardId, hostId) {
@@ -1112,7 +1060,6 @@ return false;
 return baseBraveForLock(cardId, hostId);
 };
 }
-
 const baseFlipForNoBurst = flipCardFace;
 if (typeof baseFlipForNoBurst === "function") {
 flipCardFace = function (id, keepPreview) {
@@ -1127,9 +1074,6 @@ return;
 return baseFlipForNoBurst(id, keepPreview);
 };
 }
-// =========================================================================
-// Catalog Effects Version Detector (v15+)
-// =========================================================================
 window.detectCatalogEffectsVersion = function () {
 const entries = Array.isArray(catalogEntries) ? catalogEntries : [];
 const structuredCards = entries.filter(c => Array.isArray(c?.structuredEffects) && c.structuredEffects.length > 0);
@@ -1166,7 +1110,6 @@ totalCount: entries.length,
 updatedAt: Number(window.catalogMetaInfo?.effectsUpdatedAt || 0)
 };
 };
-
 window.updateCatalogEffectsVersionUI = function () {
 const info = window.detectCatalogEffectsVersion();
 const topBadge = document.getElementById("top-catalog-eff-ver");
@@ -1192,18 +1135,12 @@ dbBadge.title = `最後更新：${new Date(info.updatedAt).toLocaleString("zh-HK
 }
 };
 setTimeout(() => window.updateCatalogEffectsVersionUI && window.updateCatalogEffectsVersionUI(), 600);
-
-// =========================================================================
-// BURST Auto-Detect System (Local-Player-Only Glow + Click-to-Activate)
-// =========================================================================
 const readyBurstCards = new Map();
-
 function isBurstGlowVisibleToLocal(owner) {
 const vm = gameState.viewMode || "SPECTATOR";
 if (vm === "SPECTATOR") return true;
 return (vm === "P1" && owner === "p1") || (vm === "P2" && owner === "p2");
 }
-
 function getCardBurstConditions(card, data) {
 const conds = new Set();
 if (!data) return conds;
@@ -1235,7 +1172,6 @@ conds.add("OWN_SPIRIT_BLOCKED");
 }
 return conds;
 }
-
 window.burstConditionMatchesEvent = burstConditionMatchesEvent;
 function burstConditionMatchesEvent(condSet, eventType) {
 if (condSet.has("ANY")) return true;
@@ -1251,7 +1187,6 @@ if (eventType === "OPP_HAND_INCREASED") return condSet.has("OPP_HAND_INCREASED")
 if (eventType === "OPP_TO_OPENHAND") return condSet.has("OPP_TO_OPENHAND");
 return false;
 }
-
 const BURST_EVENT_LABELS = {
 LIFE_REDUCED: "生命值削減後",
 OPP_SUMMON_EFFECT: "對手召喚時效果後",
@@ -1264,7 +1199,6 @@ OWN_SPIRIT_BLOCKED: "己方 Spirit 被阻擋時",
 OPP_HAND_INCREASED: "對手手牌增加後",
 OPP_TO_OPENHAND: "對手放手元區後"
 };
-
 window.notifyBurstEvent = function (eventType, actorOwner, extra = {}) {
 const targetOwner = (eventType === "LIFE_REDUCED" || eventType === "OWN_SPIRIT_DESTROYED" || eventType === "OWN_SPIRIT_LEFT_FIELD" || eventType === "OWN_SPIRIT_BLOCKED")
 ? actorOwner
@@ -1285,7 +1219,6 @@ anyTriggered = true;
 }
 if (anyTriggered) renderReadyBurstGlows();
 };
-
 window.dismissReadyBurst = function (cardId) {
 readyBurstCards.delete(cardId);
 renderReadyBurstGlows();
@@ -1297,7 +1230,6 @@ window.clearAllReadyBursts = function () {
 readyBurstCards.clear();
 renderReadyBurstGlows();
 };
-
 window.activateReadyBurstCard = function (cardId, opts = {}) {
 const bc = gameState.cards[cardId];
 if (!bc || bc.zone !== `zone-burst-${bc.owner}`) {
@@ -1338,7 +1270,6 @@ __fireBurstEventsNow();
 setTimeout(__fireBurstEventsNow, 320);
 }
 };
-
 function renderReadyBurstGlows() {
 document.querySelectorAll(".card.burst-ready-glow").forEach(el => {
 el.classList.remove("burst-ready-glow");
@@ -1372,7 +1303,6 @@ cta.append(fireBtn, skipBtn);
 el.appendChild(cta);
 }
 }
-
 const baseTakeLifeForBurst = window.takeLife;
 if (typeof baseTakeLifeForBurst === "function") {
 window.takeLife = function (player) {
@@ -1454,13 +1384,11 @@ if (window.BSGameBus?.emitAfter) setTimeout(() => window.BSGameBus.emitAfter("AF
 }
 return res;
 };
-
 BSHookRegistry.register("ui:afterUpdate", () => {
 syncBattleLockUI();
 renderReadyBurstGlows();
 renderPendingHandPickModal();
 }, { id: "burstLock:afterUpdate", priority: 85 });
-
 const baseApplyStateForOnAttack = window.applyGameState;
 window.applyGameState = function (state) {
 const prevTs = gameState.lastActionEffect?.timestamp;
@@ -1507,6 +1435,5 @@ window.notifyBurstEvent("OWN_SPIRIT_BLOCKED", getCardFieldSideSafe(gameState.car
 syncBattleLockUI();
 renderReadyBurstGlows();
 renderPendingHandPickModal();
-
 };
 })();

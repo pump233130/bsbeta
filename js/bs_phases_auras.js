@@ -449,7 +449,6 @@ let pendingEndTurnAutoTimer = null;
 let pendingEndTurnAutoFn = null;
 window.__lastSeenPhaseBannerId = "";
 window.playPhaseBannerCutIn = playPhaseBannerCutIn;
-
 function bannerWait(ms) {
 return new Promise(resolve => {
 let done = false;
@@ -464,7 +463,6 @@ const tid = setTimeout(finish, ms);
 activeBannerWaiters.add(finish);
 });
 }
-
 function flushBannerWaiters() {
 const list = [...activeBannerWaiters];
 activeBannerWaiters.clear();
@@ -477,7 +475,6 @@ pendingEndTurnAutoFn = null;
 if (typeof fn === "function") setTimeout(fn, 95);
 }
 }
-
 function accelerateCurrentPhaseBanner() {
 if (!phaseBannerWrapEl || !phaseBannerWrapEl.isConnected) {
 if (activeBannerWaiters.size > 0 || pendingEndTurnAutoTimer) flushBannerWaiters();
@@ -518,13 +515,11 @@ flushBannerWaiters();
 return true;
 }
 window.accelerateCurrentPhaseBanner = accelerateCurrentPhaseBanner;
-
 document.addEventListener("pointerdown", () => {
 if ((phaseBannerWrapEl && phaseBannerWrapEl.isConnected) || activeBannerWaiters.size > 0 || pendingEndTurnAutoTimer) {
 accelerateCurrentPhaseBanner();
 }
 }, true);
-
 function playPhaseBannerCutIn(phaseKey, ownerLabel = "", broadcast = false) {
 if (window.__bsSandboxSilent) return;
 const meta = PHASE_BANNER_META[phaseKey];
@@ -650,8 +645,8 @@ if (matchingBlock.length >= 5) break;
 }
 }
 const astDrawModEarly = (phaseKey === "DRAW" && window.BSRuleCompiler?.getEffectsForCard)
-  ? window.BSRuleCompiler.getEffectsForCard(c).find(e => e.kind === "CONTINUOUS" && e.modifier?.extraDrawDiscardOne && (!e.minLv || curLv >= Number(e.minLv)))
-  : null;
+? window.BSRuleCompiler.getEffectsForCard(c).find(e => e.kind === "CONTINUOUS" && e.modifier?.extraDrawDiscardOne && (!e.minLv || curLv >= Number(e.minLv)))
+: null;
 if (!matchingBlock && !astDrawModEarly) continue;
 if (phaseKey === "DRAW" && z === `field-${owner}` && /nexus|ネクサス/i.test(cat.type || "") && window.BSComputedState?.getPlayerRestriction?.(owner, "suppressEnemyDrawNexus")) continue;
 const snippet = matchingBlock ? matchingBlock.join("\n") : "";
@@ -659,10 +654,10 @@ const noStack = /不能重複|不可重複|重複不可/.test(snippet);
 if (noStack && results.some(r => r.cardName === (cat.name || c.catalogNumber || c.id))) continue;
 const drawReplaceM = snippet.match(/(?:變更為|改為|代わりに)[^。\n]{0,20}?抽\s*(\d+)\s*[張枚]/);
 const extraDrawM = snippet.match(/(?:抽牌(?:的)?(?:數量|張數|枚數|數)|ドロー(?:枚数)?|抽牌)\s*(?:須|可以|會)?\s*\+\s*(\d+)\s*[張枚]?/)
-  || snippet.match(/(?:多抽|額外抽|追加抽)\s*(\d+)\s*[張枚]/);
+|| snippet.match(/(?:多抽|額外抽|追加抽)\s*(\d+)\s*[張枚]/);
 const discardAfterM = snippet.match(/抽牌後[^。\n]{0,28}?(?:捨棄|破棄)(?:自己(?:的)?)?\s*(\d+)\s*[張枚]手牌/)
-  || snippet.match(/抽牌後[^。\n]{0,28}?將(?:自己(?:的)?)?\s*(\d+)\s*[張枚]手牌(?:捨棄|破棄|放置[到在]?廢棄區)/)
-  || snippet.match(/(?:捨棄|破棄)(?:自己(?:的)?)?\s*(\d+)\s*[張枚]手牌/);
+|| snippet.match(/抽牌後[^。\n]{0,28}?將(?:自己(?:的)?)?\s*(\d+)\s*[張枚]手牌(?:捨棄|破棄|放置[到在]?廢棄區)/)
+|| snippet.match(/(?:捨棄|破棄)(?:自己(?:的)?)?\s*(\d+)\s*[張枚]手牌/);
 const reduceDiscM = snippet.match(/計數值在\s*(\d+)\s*點?(?:或以上|以上)時[^。\n]{0,30}?(?:捨棄|破棄)[^。\n]{0,16}?-\s*(\d+)\s*[張枚]/);
 const ownCnt = Number(gameState[`${owner}_count`]) || 0;
 let extraDraw = extraDrawM ? (parseInt(extraDrawM[1], 10) || 0) : 0;
@@ -703,14 +698,12 @@ if (!modal || !btnsEl || !descEl) return resolve({ type: "default" });
 const meta = PHASE_BANNER_META[phaseKey] || { en: phaseKey, zh: phaseKey };
 if (titleEl) titleEl.textContent = `⚡ ${owner.toUpperCase()} ${meta.zh}特別效果（點擊選項發動）`;
 if (tagEl) tagEl.textContent = meta.en;
-
 const finishModal = (res) => {
 modal.classList.add("hidden");
 descEl.innerHTML = "";
 btnsEl.innerHTML = "";
 resolve(res);
 };
-
 descEl.innerHTML = "";
 const drawAdjustActs = actions.filter(a => a.extraDraw > 0);
 if (phaseKey === "DRAW" && drawAdjustActs.length >= 2) {
@@ -730,7 +723,6 @@ cardName: drawAdjustActs.map(x => x.cardName).join(" / ")
 });
 descEl.appendChild(allRow);
 }
-
 actions.forEach(a => {
 const row = document.createElement("div");
 row.className = "bs-phase-glass-row";
@@ -760,7 +752,6 @@ finishModal({ type: "triggerOnly", action: a });
 };
 descEl.appendChild(row);
 });
-
 btnsEl.innerHTML = "";
 const defBtn = document.createElement("button");
 defBtn.type = "button";
@@ -768,7 +759,6 @@ defBtn.className = "bs-phase-glass-btn";
 defBtn.textContent = defaultActionLabel || `▶ 略過並執行正常${meta.zh}`;
 defBtn.onclick = () => finishModal({ type: "default" });
 btnsEl.appendChild(defBtn);
-
 (extraButtons || []).forEach(eb => {
 const b = document.createElement("button");
 b.type = "button";
@@ -777,7 +767,6 @@ b.textContent = eb.label;
 b.onclick = () => finishModal({ type: eb.type || "cancel" });
 btnsEl.appendChild(b);
 });
-
 modal.classList.remove("hidden");
 });
 }
