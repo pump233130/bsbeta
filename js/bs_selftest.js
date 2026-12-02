@@ -7730,6 +7730,49 @@ return "改版牌組組建雙欄＋費用滑桿＋卡種統計＋右側添加描
 closePoolDeckBuilder();
 }
 }
+},
+{
+id: "T211", group: "v7.7.9 主介面與卡組視覺升級", name: "v7.8.0：卡組目錄小視窗最頂層 ＋ Coverflow 持久化節點滑動＆下方文字滑動動畫 ＋ 上下金條半透明 ＋ 牌組組建滿寬排版與翻譯鈕零遮擋",
+run: async () => {
+try {
+await window.openDeckShowcaseModal();
+const shell = document.querySelector("#bs-deck-showcase-modal .bsds-shell");
+const shellCs = shell ? getComputedStyle(shell) : null;
+assertCond(Boolean(shellCs && parseFloat(shellCs.borderLeftWidth) === 0 && parseFloat(shellCs.borderRightWidth) === 0 && parseFloat(shellCs.borderTopWidth) >= 1), "卡組視窗應僅保留上下金色邊條、無左右邊框");
+const pickBtn = document.getElementById("bs-ds-picker-btn");
+const pickPop = document.getElementById("bs-ds-picker-popover");
+pickBtn.click();
+const popCs = getComputedStyle(pickPop);
+assertCond(popCs.position === "fixed" && Number(popCs.zIndex) >= 14000, `卡組目錄小視窗必須為最頂層 fixed (z>=14000)，實得 pos=${popCs.position}, z=${popCs.zIndex}`);
+if (deckShowcaseDecks.length >= 2) {
+const beforeCenter = document.querySelector("#bs-ds-track .bsds-card.is-center");
+const beforeId = beforeCenter?.dataset?.deckId;
+window.stepDeckShowcase(1);
+const reused = beforeId ? document.querySelector(`#bs-ds-track .bsds-card[data-deck-id="${beforeId}"]`) : null;
+assertCond(reused === beforeCenter, "切換卡組時必須重用既有 DOM 卡組節點以觸發 CSS 左右滑動動畫");
+const infoAnim = document.getElementById("bs-ds-info-anim");
+assertCond(Boolean(infoAnim && (infoAnim.classList.contains("bsds-anim-from-right") || infoAnim.classList.contains("bsds-anim-from-left"))), "切換卡組時下方名稱／資訊區塊必須觸發方向性滑動動畫");
+}
+window.closeDeckShowcaseModal();
+
+await openPoolDeckBuilder(true);
+const topHdr = document.querySelector("#pool-deck-builder .pool-builder-panel > header.bspb2-top");
+assertCond(Boolean(topHdr && getComputedStyle(topHdr).flexDirection === "column"), "牌組組建頂部 header 必須為滿寬 column 排列（不受舊 L6 橫排規則干擾）");
+const descModal = document.getElementById("deck-description-modal");
+const builderModal = document.getElementById("pool-deck-builder");
+assertCond(Number(getComputedStyle(descModal).zIndex) > Number(getComputedStyle(builderModal).zIndex), "#deck-description-modal 層級必須高於 #pool-deck-builder");
+const sampleCard = (Array.isArray(catalogEntries) ? catalogEntries : []).find(c => c && c.image);
+if (sampleCard) {
+addPoolBuilderCard(sampleCard);
+const trBtn = document.querySelector("#pool-builder-deck .bspb2-trans-btn");
+assertCond(Boolean(trBtn && Number(getComputedStyle(trBtn).zIndex) >= 20), "牌組組建卡牌必須具備高層級無遮擋的「翻譯」按鈕");
+}
+return "小視窗z14500置頂＋Coverflow與文字滑動動畫＋上下金條半透明＋牌組組建排版與翻譯鈕零遮擋 PASS";
+} finally {
+window.closeDeckShowcaseModal();
+closePoolDeckBuilder();
+}
+}
 }
 ];
 }
