@@ -17,7 +17,7 @@
  10. 創界神 (Grandwalker) 技與域   -> 搜尋: function useGrandwalkerSkill
  11. 顕現 (Manifest) 系統與特效    -> 搜尋: function triggerManifestFromHand
 ========================================================================= -->
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>BS v7.6.8</title><script src="https://cdn.tailwindcss.com"></script><style>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>BS v7.6.9</title><script src="https://cdn.tailwindcss.com"></script><style>
 /* #region 1. 基礎排版、卡背 SVG 與戰場區域樣式 */
 body,html{touch-action:manipulation;overflow-x:hidden!important;overscroll-behavior-x:none}.action-btn,.counter-box,.counter-title,.counter-value,.small-action-btn,body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}body{background-color:#0d0c0b;background-image:radial-gradient(ellipse at 50% 50%,rgba(46,40,34,.45) 0,rgba(10,9,8,.95) 100%),repeating-linear-gradient(135deg,rgba(255,255,255,.012) 0,rgba(255,255,255,.012) 2px,transparent 2px,transparent 8px);color:#dcd6cc;font-family:Cinzel,"Noto Serif TC",PMingLiU,Georgia,serif}.custom-scrollbar::-webkit-scrollbar{display:none}.custom-scrollbar{-ms-overflow-style:none;scrollbar-width:none}:root{--bs-cardback-svg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 280'%3E%3Crect width='200' height='280' rx='13' fill='%23040404'/%3E%3Cg fill='none' stroke='%23dcdcdc' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.5' y='4.5' width='191' height='271' rx='10' stroke-width='2.6'/%3E%3Crect x='11' y='11' width='178' height='258' rx='7' stroke-width='1.1' stroke-opacity='0.6'/%3E%3Cpath d='M5 42 C18 16,48 6,86 14 C122 22,152 6,195 26' stroke-width='3'/%3E%3Cpath d='M10 26 C32 6,76 22,118 10 C152 2,178 14,190 38' stroke-width='1.8'/%3E%3Cpath d='M5 238 C18 264,48 274,86 266 C122 258,152 274,195 254' stroke-width='3'/%3E%3Cpath d='M10 254 C32 274,76 258,118 270 C152 278,178 266,190 242' stroke-width='1.8'/%3E%3Cpath d='M14 5 C4 36,20 82,8 138 C-2 184,18 232,10 275' stroke-width='2.8'/%3E%3Cpath d='M6 28 C22 68,4 114,16 156 C24 192,6 226,18 262' stroke-width='1.5'/%3E%3Cpath d='M186 5 C196 36,180 82,192 138 C202 184,182 232,190 275' stroke-width='2.8'/%3E%3Cpath d='M194 28 C178 68,196 114,184 156 C176 192,194 226,182 262' stroke-width='1.5'/%3E%3Cpath d='M8 46 C26 42,34 24,22 14 C14 8,6 18,16 28' stroke-width='2.2'/%3E%3Cpath d='M192 46 C174 42,166 24,178 14 C186 8,194 18,184 28' stroke-width='2.2'/%3E%3Cpath d='M8 234 C26 238,34 256,22 266 C14 272,6 262,16 252' stroke-width='2.2'/%3E%3Cpath d='M192 234 C174 238,166 256,178 266 C186 272,194 262,184 252' stroke-width='2.2'/%3E%3C/g%3E%3Cg transform='translate(100,128)'%3E%3Cg stroke='%23d4d4d4' stroke-width='1.35' opacity='0.88'%3E%3Cline x1='0' y1='-96' x2='0' y2='96'/%3E%3Cline x1='-74' y1='-74' x2='74' y2='74'/%3E%3Cline x1='74' y1='-74' x2='-74' y2='74'/%3E%3Cline x1='-38' y1='-90' x2='38' y2='90'/%3E%3Cline x1='38' y1='-90' x2='-38' y2='90'/%3E%3Cline x1='-86' y1='-36' x2='86' y2='36'/%3E%3Cline x1='86' y1='-36' x2='-86' y2='36'/%3E%3Cline x1='-20' y1='-93' x2='20' y2='93' stroke-width='0.8'/%3E%3Cline x1='20' y1='-93' x2='-20' y2='93' stroke-width='0.8'/%3E%3Cline x1='-58' y1='-82' x2='58' y2='82' stroke-width='0.8'/%3E%3Cline x1='58' y1='-82' x2='-58' y2='82' stroke-width='0.8'/%3E%3C/g%3E%3Cpolygon points='0,-84 4,-26 0,-18 -4,-26' fill='%23dcdcdc'/%3E%3Cpolygon points='0,84 4,26 0,18 -4,26' fill='%23dcdcdc'/%3E%3Cpolygon points='-64,-64 -18,-22 -14,-14 -22,-18' fill='%23dcdcdc'/%3E%3Cpolygon points='64,-64 18,-22 14,-14 22,-18' fill='%23dcdcdc'/%3E%3Cpolygon points='-64,64 -18,22 -14,14 -22,18' fill='%23dcdcdc'/%3E%3Cpolygon points='64,64 18,22 14,14 22,18' fill='%23dcdcdc'/%3E%3Cpolygon points='-32,-78 -10,-26 -6,-20 -14,-24' fill='%23dcdcdc'/%3E%3Cpolygon points='32,-78 10,-26 6,-20 14,-24' fill='%23dcdcdc'/%3E%3Cpolygon points='-32,78 -10,26 -6,20 -14,24' fill='%23dcdcdc'/%3E%3Cpolygon points='32,78 10,26 6,20 14,24' fill='%23dcdcdc'/%3E%3Ccircle r='50' fill='none' stroke='%23dcdcdc' stroke-width='1.8' stroke-dasharray='7 4'/%3E%3Ccircle r='40' fill='%23050505' stroke='%23e5e5e5' stroke-width='2.2'/%3E%3Cpath d='M-46,-18 C-62,-32 -32,-58 -12,-42 C2,-58 36,-54 26,-32 C52,-38 62,-8 40,8 C58,26 32,52 12,38 C-4,56 -38,50 -28,28 C-54,32 -60,4 -46,-18 Z' fill='none' stroke='%23dcdcdc' stroke-width='2'/%3E%3Cellipse cx='-4' cy='0' rx='46' ry='33' fill='%23050505' stroke='%23ececec' stroke-width='3.8'/%3E%3Cellipse cx='-4' cy='0' rx='41' ry='28' fill='%23050505' stroke='%23888888' stroke-width='1.1'/%3E%3Ctext x='-7' y='17' text-anchor='middle' font-family='Georgia,Times New Roman,serif' font-size='50' font-weight='900' font-style='italic' fill='%23e8e8e8' stroke='%23050505' stroke-width='1.5' letter-spacing='-3'%3EBS%3C/text%3E%3C/g%3E%3Ctext x='100' y='244' text-anchor='middle' font-family='Georgia,Times New Roman,serif' font-size='23' font-weight='900' font-style='italic' fill='%23e2e2e2' letter-spacing='0.6'%3EBattle Spirits%3C/text%3E%3C/svg%3E")}.zone{min-height:100px;background-color:rgba(10,9,8,.18);border:1px solid rgba(186,158,108,.34);border-radius:3px;position:relative;transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease}.field-zone{background:0 0!important;border:none!important;border-radius:0!important;box-shadow:none!important}.card{width:100px;height:140px;background-color:#0e0e0e;border:1px solid rgba(196,168,118,.55);border-radius:3.5px;display:flex;justify-content:center;align-items:center;cursor:grab;position:absolute;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,opacity .15s;box-shadow:0 6px 16px rgba(0,0,0,.85),0 1px 3px rgba(0,0,0,.7);background-size:cover;background-position:center;background-repeat:no-repeat;image-rendering:-webkit-optimize-contrast;transform-origin:center center;color:#a89f91;font-size:10px;font-weight:700;overflow:visible}body.mobile-mode .card{touch-action:none}.card:active{cursor:grabbing;box-shadow:0 14px 30px rgba(0,0,0,.95);z-index:1000!important}.card.has-soul-core{border:2px solid #f87171!important;box-shadow:0 0 12px 3px rgba(239,68,68,.95),0 0 24px 6px rgba(185,28,28,.65),inset 0 0 10px rgba(252,165,165,.55)!important}.card.face-down{background-image:var(--bs-cardback-svg)!important;background-size:100% 100%!important;background-position:center!important;background-color:#050505!important;border:1px solid rgba(220,220,220,.65)!important;box-shadow:0 6px 14px rgba(0,0,0,.85)}.card.face-down::after{content:none!important}.card-controls{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) translateY(90px);display:none;align-items:center;gap:5px;background:rgba(10,9,8,.76);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:3px 7px;border-radius:4px;border:1px solid rgba(186,158,108,.55);box-shadow:0 4px 12px rgba(0,0,0,.8);z-index:60;white-space:nowrap;pointer-events:auto}.field-zone .card .card-controls{display:flex!important;opacity:1!important;visibility:visible!important}.field-bottom-left-dock{position:absolute;left:10px;bottom:10px;top:auto;display:flex;flex-direction:row;align-items:flex-end;gap:10px;max-width:calc(100% - 20px);z-index:25;pointer-events:none}.opponent-field-top .field-bottom-left-dock{bottom:auto;top:10px;left:auto;right:10px;flex-direction:row-reverse;align-items:flex-start}.opponent-main-area>.side-col-left{grid-column:3;grid-row:1;flex-direction:column-reverse}.opponent-main-area>.field-zone{grid-column:2;grid-row:1}.opponent-main-area>.side-col-right{grid-column:1;grid-row:1;flex-direction:column-reverse}.god-zone-wrapper,.openhand-zone-wrapper{pointer-events:auto;width:max-content;max-width:100%;flex-shrink:0;background:rgba(12,11,10,.28);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);border:1px solid rgba(186,158,108,.42);border-radius:3px;padding:5px 8px;display:inline-flex;flex-direction:column;box-shadow:0 4px 14px rgba(0,0,0,.45);transition:border-color .2s,background-color .2s,box-shadow .2s;box-sizing:border-box}.god-zone-wrapper.drag-over,.openhand-zone-wrapper.drag-over{background-color:rgba(176,148,102,.18)!important;border-color:rgba(235,205,145,.85)!important}.god-zone,.openhand-zone{display:inline-flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;width:max-content;min-width:112px;min-height:152px;padding:6px 8px;overflow:visible;background:rgba(10,9,8,.18);border:1px solid rgba(186,158,108,.25);border-radius:3px;position:relative;box-sizing:border-box}.openhand-zone{gap:0!important;padding:6px 10px!important}.openhand-zone .card+.card{margin-left:-52px!important}.god-zone.has-cards{padding-bottom:36px}.openhand-zone.has-cards{padding-bottom:6px}.god-zone .card,.openhand-zone .card{position:relative!important;left:auto!important;top:auto!important;flex-shrink:0;margin:0}.field-zone .god-zone .card .card-controls,.god-zone .card .card-controls{display:flex!important;opacity:1!important;visibility:visible!important;border-color:rgba(255,255,255,.18)}.field-zone .card .card-core-pill,.god-zone .card .card-core-pill{cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;border-radius:2px;transition:background-color .15s,transform .15s}.field-zone .card .card-core-pill:hover,.god-zone .card .card-core-pill:hover{background-color:rgba(56,189,248,.25);transform:scale(1.08)}.field-zone .card .card-core-pill:active,.god-zone .card .card-core-pill:active{cursor:grabbing}.god-zone .card .card-soul-btn{display:none!important}.field-zone .openhand-zone .card .card-controls,.openhand-zone .card .card-controls{display:none!important}.card-btn{background:rgba(24,22,19,.95);color:#e2dacd;border:1px solid rgba(176,148,102,.5);border-radius:2px;width:19px;height:19px;font-size:12px;font-weight:700;display:flex;justify-content:center;align-items:center;cursor:pointer;padding:0;line-height:1;flex-shrink:0;transition:background .15s,color .15s,border-color .15s}.card-btn:hover{background:#d4b886;color:#000;border-color:#fff}.card-btn.soul-active{width:20px;height:20px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);background:linear-gradient(135deg,#fff 0,#cbd5e1 45%,#64748b 100%)!important;border:none!important;border-radius:0!important;color:transparent!important;font-size:0!important;position:relative;filter:drop-shadow(0 0 6px rgba(239,68,68,.95));box-shadow:none!important}.card-btn.soul-active::after{content:"";position:absolute;inset:3.5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fecaca 0,#ef4444 45%,#7f1d1d 100%);box-shadow:inset 0 0 3px #fff;pointer-events:none}.card-core-pill{display:flex;align-items:center;gap:4px;padding:1px 5px;background:rgba(255,255,255,.03);border:1px solid rgba(56,189,248,.25)}.card-core-dot,.physical-core-gem{width:17px;height:17px;display:inline-block;position:relative;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);background:radial-gradient(circle at 35% 30%,#fff 0,#bae6fd 22%,#38bdf8 52%,#0284c7 82%,#0c4a6e 100%);box-shadow:inset 0 0 4px rgba(255,255,255,.9);filter:drop-shadow(0 0 4px rgba(56,189,248,.75));flex-shrink:0;transition:transform .12s ease,filter .12s ease}.card-core-dot::after,.physical-core-gem::after{content:"";position:absolute;inset:3px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);background:linear-gradient(135deg,rgba(255,255,255,.85) 0,rgba(125,211,252,.25) 55%,rgba(2,132,199,.6) 100%);pointer-events:none}.card-core-dot{width:14px;height:14px}.physical-core-gem.interactive-core{cursor:pointer}.physical-core-gem.interactive-core:hover{transform:scale(1.22);filter:drop-shadow(0 0 8px rgba(125,211,252,1))}.core-gem-tray{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;min-height:24px;padding:3px 4px;margin-top:2px}.card-cores{color:#f8fafc;font-size:13px;font-weight:900;min-width:14px;text-align:center;text-shadow:1px 1px 2px #000}.soul-core-token{width:19px;height:19px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);font-size:0px;display:inline-flex;align-items:center;justify-content:center;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;position:relative;transition:transform .15s,filter .15s;z-index:40;background:linear-gradient(135deg,#fff 0,#cbd5e1 45%,#64748b 100%);filter:drop-shadow(0 0 6px rgba(239,68,68,.9))}.soul-core-token::after{content:"";position:absolute;inset:3.5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fecaca 0,#ef4444 45%,#7f1d1d 100%);box-shadow:inset 0 0 3px #fff}.soul-core-token:hover{transform:scale(1.22);filter:drop-shadow(0 0 10px rgba(248,113,113,1))}.soul-core-token:active{cursor:grabbing}.soul-core-slot-empty{width:17px;height:17px;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0% 50%);background:rgba(255,255,255,.08);color:rgba(255,255,255,.35);font-size:8px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s}.soul-core-slot-empty:hover{background:rgba(239,68,68,.45);color:#fff;transform:scale(1.15)}.counter-box{border:1px solid rgba(186,158,108,.42);border-radius:3px;padding:5px 7px;text-align:center;background:rgba(12,11,10,.24);box-shadow:inset 0 0 10px rgba(0,0,0,.28);transition:border-color .2s,box-shadow .2s,background-color .2s;transform:translateZ(0);backface-visibility:hidden}.counter-title{font-size:11px;color:#d8ccb8;font-weight:700;letter-spacing:.1em;margin-bottom:2px;text-transform:uppercase;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.9);transform:translateZ(0)}.counter-value{font-size:15px;font-weight:900;color:#f5efe6;display:flex;align-items:center;justify-content:center;gap:8px;transform:translateZ(0)}.counter-btn{background:rgba(255,255,255,.05);color:#d6cbb9;border:1px solid rgba(176,148,102,.45);border-radius:1px;width:16px;height:16px;display:flex;justify-content:center;align-items:center;cursor:pointer;font-size:11px;line-height:1;transition:all .15s ease}.counter-btn:hover{background:#c8aa76;color:#090a0f;border-color:#fff}.action-btn{font-size:8.5px;border:1px solid rgba(176,148,102,.38);border-radius:1px;padding:3px 5px;background:rgba(16,15,14,.85);color:#d6cbb9;cursor:pointer;text-transform:uppercase;font-weight:700;letter-spacing:.06em;width:100%;margin-top:2px;transition:all .15s ease}.action-btn:hover{background:rgba(196,164,108,.9);color:#090a0f;border-color:#fff}.small-action-btn{font-size:7.5px;font-weight:700;border:1px solid rgba(176,148,102,.38);border-radius:1px;padding:1px 4px;background:rgba(12,12,12,.85);color:#bfb39e;cursor:pointer;position:absolute;top:3px;right:4px;transition:all .15s ease}.small-action-btn:hover{background:rgba(196,164,108,.85);border-color:#fff;color:#000}.highlight-action-btn{font-size:8px;font-weight:900;padding:1.5px 5px;border-radius:1px;cursor:pointer;position:absolute;top:3px;right:4px;letter-spacing:.5px;transition:all .18s ease;text-transform:uppercase}.btn-take-life{background:rgba(127,29,29,.65);border:1px solid rgba(248,113,113,.55);color:#fecaca}.btn-take-life:hover{background:#dc2626;color:#fff;border-color:#fff}.btn-pay-cost{background:rgba(12,74,110,.65);border:1px solid rgba(56,189,248,.55);color:#bae6fd}.btn-pay-cost:hover{background:#0284c7;color:#fff;border-color:#fff}.btn-refresh-state{background:rgba(6,78,59,.7);border:1px solid rgba(52,211,153,.55);color:#a7f3d0;border-radius:1px;transition:all .18s ease}.btn-refresh-state:hover{background:#10b981;color:#050608;border-color:#fff}
 /* #endregion */
@@ -366,7 +366,7 @@ body:not(.mobile-mode) #life-box-p1 .counter-value,body:not(.mobile-mode) #life-
 <header id="main-top-header" class="flex flex-wrap justify-between items-center bg-[#0a0a0a]/90 border border-[#b09466]/40 rounded-sm py-1.5 px-3 flex-none gap-x-2 gap-y-1.5 shadow-lg transition-all duration-200">
 <div class="header-brand-row flex items-center gap-2 flex-shrink-0">
 <div class="relative text-sm sm:text-base font-black tracking-wider text-[#e5dccb] flex items-center gap-1.5 whitespace-nowrap">
-<span id="bs-brand-title-text" class="cursor-pointer hover:text-[#e0b25b] transition-colors" onclick="openChangelogModal()" title="點擊查看更新日誌">BS v7.6.8</span>
+<span id="bs-brand-title-text" class="cursor-pointer hover:text-[#e0b25b] transition-colors" onclick="openChangelogModal()" title="點擊查看更新日誌">BS v7.6.9</span>
 <button id="btn-changelog" type="button" class="text-[10px] sm:text-xs bg-black/70 border border-[#b09466]/50 hover:bg-[#c8aa76] hover:text-black text-[#e0b25b] px-1.5 py-0.5 rounded-sm cursor-pointer transition-colors leading-none font-bold" onclick="openChangelogModal()" title="查看版本更新日誌">📜 日誌</button>
 <button id="btn-version-gear" type="button" class="text-xs bg-black/70 border border-[#b09466]/50 hover:bg-[#c8aa76] hover:text-black text-[#e0b25b] px-1.5 py-0.5 rounded-sm cursor-pointer transition-colors leading-none" onclick="toggleVersionGearMenu(event)" title="點擊調整版本號數字">⚙️</button>
 <div id="bs-version-gear-menu" class="hidden absolute left-0 top-full mt-1.5 z-[12500] bg-[#0d0c0b]/95 border border-[#c8aa76] rounded-sm shadow-2xl p-2 flex items-center gap-1.5">
@@ -12671,7 +12671,7 @@ ensureMirageFormUI();
 /* =========================================================================
 PART 1: 左上角 BS 版本號齒輪控制（語意化 major.minor：支援 3.7 -> 3.8 -> 3.9 -> 3.10 -> 3.11）
 ========================================================================= */
-const BS_DEFAULT_VERSION = "7.6.8";
+const BS_DEFAULT_VERSION = "7.6.9";
 const VER_KEY = "bs_app_version_str";
 const VER_BASE_KEY = "bs_app_version_base";
 window.BS_APP_VERSION = BS_DEFAULT_VERSION;
@@ -12999,6 +12999,16 @@ godDeployBtn.classList.add("hidden");
 版本更新日誌資料（往後每次更新 3.8、3.9、3.10、3.11… 請於陣列最上方新增物件）
 ========================================================================= */
 window.BS_CHANGELOG = [
+{
+  version: "7.6.9",
+  date: "2026-12-02",
+  title: "v7.6.9 修復待補動作點擊＋MOVE_CARDS動態對象＋任意分配Core/移Core門檻＋每階段1次/幻境設置中＋來源系統/合體對象/固定Cost（T01–T200）",
+  highlights: [
+    "【修復「⚠️ 待補動作」點擊無反應並強化一鍵替換（修復 BSC50-035 等）】點擊「⚠️ 待補動作」本體即可直接打開中文動作選單替換，下方快捷列新增「✨ 免費召喚」並依原句自動推薦最吻合的置換積木；移除動作選單重複爆裂選項，並修正 T189 文字斷言偏移。",
+    "【徹底修復 MOVE_CARDS 動態對象誤顯「對手 1 張卡牌」（修復 BS73-X06、PX26-17）】MOVE_CARDS 與頂部預覽句全面辨識 $self／$payload.card（該對象卡牌）／$payload.sourceCard（觸發的己方卡牌）／$prevTargets（前步指定的對象），可於目標膠囊一鍵互切，徹底根除『使對手1張卡牌須免費召喚』錯顯。",
+    "【補齊太陽龍 6 卡全部引擎與直覺介面機制（BSC50-XV01、BSC50-001、BSC50-CX01、BSC49-089、BSC50-035、BSC50-045）】新增「⏱️ 每個階段1次 (oncePerPhase)」、「🌌 幻境設置中 (isMirage)」、「🎯 Core任意分配 (to.distribute)」、「🔵 藉此移Core≥N (prevMovedCoresMin)」、「✨ 全減輕召喚 (allReductionsSatisfied)」、「💰 固定Cost變為N (setCostTo)」、「🔗 觸發對象須合體中 (allyRequireBrave)」、「📦 來源系統 (milledByFamily/revealedByFamily)」與「⚔️ 對手合體怪未在戰鬥中 (noOppBravedInBattle)」；修復 pbCountLabel 顯示「任意張」與常時 owner:self 對象保留；同步交付 BS_AST_v28_fix62.json（含烈火22張＋太陽龍6張）與 T198–T200 自檢。"
+  ]
+},
 {
   version: "7.6.8",
   date: "2026-12-02",
@@ -20995,6 +21005,10 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
           state.cost = Math.max(0, state.cost + cModCont);
           state.costNoBrave = Math.max(0, state.costNoBrave + cModCont);
         }
+        if (mod.setCostTo != null && selfTargetOk) {
+          state.cost = Math.max(0, Number(mod.setCostTo));
+          state.costNoBrave = Math.max(0, Number(mod.setCostTo));
+        }
         if (mod.bpDelta && selfTargetOk) state.bp = Math.max(0, state.bp + Number(mod.bpDelta));
         if (mod.symbolDelta && sameSide && (ef.targetQuery ? tqOk : isSelfOrBraveHost)) {
           const sdN = Number(mod.symbolDelta);
@@ -21085,6 +21099,10 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
         if (cModDyn) {
           state.cost = Math.max(0, state.cost + cModDyn);
           state.costNoBrave = Math.max(0, state.costNoBrave + cModDyn);
+        }
+        if (mod.setCostTo != null) {
+          state.cost = Math.max(0, Number(mod.setCostTo));
+          state.costNoBrave = Math.max(0, Number(mod.setCostTo));
         }
         if (mod.bpDelta) state.bp = Math.max(0, state.bp + Number(mod.bpDelta));
         if (mod.symbolDelta) {
@@ -22604,6 +22622,16 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
       const ref = cond.cardCostMin.ref === "$ctx.moved[0]" ? ctx.vars.moved?.[0] : (ctx.vars.played?.[0] || null);
       if (!ref || getCardBaseCost(lookupCatalog(ref)) < Number(cond.cardCostMin.min)) return false;
     }
+    if (cond.prevMovedCoresMin != null) {
+      const movedC = Number(ctx.vars?.__lastMovedCores ?? ctx.lastMovedCores ?? 0);
+      if (movedC < Number(cond.prevMovedCoresMin)) return false;
+    }
+    if (cond.noOppBravedInBattle) {
+      const ab = gameState.activeBattle;
+      const oppIds = [ab?.attackerId, ab?.blockerId].filter(Boolean).map(id => gameState.cards[id]).filter(c => c && c.owner === opp);
+      const hasOppBraved = oppIds.some(c => Boolean(c.braveHostId || (typeof braveChildren === "function" && braveChildren(c).length > 0)));
+      if (hasOppBraved) return false;
+    }
     if (cond.prevAddedToHand) {
       if (!((ctx.vars?.__addedToHandCount || 0) > 0 || ctx.lastOk)) return false;
     }
@@ -23433,6 +23461,11 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
               const reqTypes = (Array.isArray(e.revealedByType) ? e.revealedByType : [e.revealedByType]).map(t => String(t || "").toLowerCase()).filter(Boolean);
               if (reqTypes.length && (!sEff || !reqTypes.includes(String(sEff.type || "").toLowerCase()))) return false;
             }
+            if (e.revealedByFamily) {
+              if (!sEff) return false;
+              const reqFams = Array.isArray(e.revealedByFamily) ? e.revealedByFamily : [e.revealedByFamily];
+              if (reqFams.length && !reqFams.some(f => sEff.families.includes(f))) return false;
+            }
             if (e.revealedByName) {
               if (!sEff) return false;
               const reqNm = norm(e.revealedByName);
@@ -24129,7 +24162,7 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
           srcCards = await promptCardPicker(srcCards, { title: node.text || "選擇移除 Core 對象", max: from.query.count || 1, optional: node.optional });
         }
         let dstCards = to.card === "$self" ? [ctx.sourceCard] : (to.query ? evalQuery(to.query, ctx) : []);
-        if (to.query && !to.query.all && dstCards.length > 1) {
+        if (to.query && !to.query.all && !to.distribute && dstCards.length > 1) {
           dstCards = await promptCardPicker(dstCards, { title: node.text || "選擇放置 Core 對象", max: to.query.count || 1, optional: node.optional });
         }
         ctx.lastTargetWasSelf = Boolean(dstCards.length && ctx.sourceCard && dstCards.every(dc => dc.id === ctx.sourceCard.id));
@@ -24174,6 +24207,7 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
           });
           updateAllUI(); updateRoomState();
           const gainOwner = dstCards[0]?.owner || own;
+          ctx.lastMovedCores = amt; ctx.vars = ctx.vars || {}; ctx.vars.__lastMovedCores = amt;
           if (!isSyncing && !window.__bsSandboxSilent && amt > 0) setTimeout(() => BSGameBus.emitAfter("AFTER_ENEMY_GAIN_CORE_FROM_SPACE", { owner: gainOwner, amount: amt }), 180);
           if (node.saveAs) ctx.vars[node.saveAs] = true;
           return { ok: true, amount: amt };
@@ -24298,10 +24332,23 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
           }
           if (!dstCards.length) return { ok: false };
           gameState[`${ow}_trash_core`] = avail - moveN;
-          dstCards[0].cores = (dstCards[0].cores || 0) + moveN;
+          if (to.distribute && dstCards.length > 1) {
+            for (let di = 0; di < moveN; di++) {
+              const dc = dstCards[di % dstCards.length];
+              dc.cores = (dc.cores || 0) + 1;
+            }
+            dstCards.forEach((dc, idxD) => {
+              const got = Math.floor(moveN / dstCards.length) + (idxD < (moveN % dstCards.length) ? 1 : 0);
+              if (got > 0) emitTrashCoreSpirit(dc, got);
+            });
+          } else {
+            dstCards[0].cores = (dstCards[0].cores || 0) + moveN;
+            emitTrashCoreSpirit(dstCards[0], moveN);
+          }
           updateAllUI(); updateRoomState();
           ctx.lastMovedCores = moveN;
-          emitTrashCoreSpirit(dstCards[0], moveN);
+          ctx.vars = ctx.vars || {};
+          ctx.vars.__lastMovedCores = moveN;
           return { ok: true, amount: moveN };
         }
         if (from.zone === "field_any") {
@@ -25082,6 +25129,11 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
           const reqTypes = (Array.isArray(e.milledByType) ? e.milledByType : [e.milledByType]).map(t => String(t || "").toLowerCase()).filter(Boolean);
           if (reqTypes.length && (!sEff || !reqTypes.includes(String(sEff.type || "").toLowerCase()))) return false;
         }
+        if (e.milledByFamily) {
+          if (!sEff) return false;
+          const reqFams = Array.isArray(e.milledByFamily) ? e.milledByFamily : [e.milledByFamily];
+          if (reqFams.length && !reqFams.some(f => sEff.families.includes(f))) return false;
+        }
         if (e.milledByName) {
           if (!sEff) return false;
           const reqNm = norm(e.milledByName);
@@ -25184,6 +25236,10 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
 
   function getTurnUsageKey(card, ef, payload = null) {
     const nm = lookupCatalog(card)?.name || card.catalogNumber || card.id;
+    if (ef.oncePerPhase) {
+      const ph = gameState.currentPhase || "MAIN";
+      return `${card.owner}|phase|${ph}|${card.id}|${ef.header}`;
+    }
     if (ef.oncePerTurn === "target") {
       const tid = payload?.attackerId || payload?.cardId || payload?.targetCardId || "any";
       return `${card.owner}|target|${card.id}|${tid}|${ef.header}`;
@@ -25451,8 +25507,9 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
           if (ef.phaseOwner === "opponent" && host.owner === activeTurnSide) continue;
           if (item.fromSoulState && !ef.fromSoulState) continue;
           if (item.fromAdventSource && !ef.fromAdventSource) continue;
-          if (item.fromBrave && !ef.requireBrave) continue;
-          if (!item.fromBrave && ef.requireBrave && !(typeof braveChildren === "function" && braveChildren(host).length > 0)) continue;
+          if (item.fromBrave && !ef.requireBrave && !ef.requireNexusBrave) continue;
+          if (item.fromBrave && ef.requireNexusBrave && !(host.zone?.startsWith("zone-god-") || (typeof window.isNexusCard === "function" && window.isNexusCard(host)))) continue;
+          if (!item.fromBrave && (ef.requireBrave || ef.requireNexusBrave) && !(typeof braveChildren === "function" && braveChildren(host).length > 0)) continue;
           if (ef.requireAdvent && !(typeof adventChildren === "function" && adventChildren(host).length > 0)) continue;
           if (!inMir && !inTrash && !inOpenhand && !item.fromSoulState && !item.fromBrave && !item.fromAdventSource && (ef.minLv || 0) > 0 && curLv < ef.minLv) continue;
           if (ef.requireOC && ownCnt < Number(ef.ocCount ?? cat.oc?.count ?? 0)) continue;
@@ -25502,7 +25559,7 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
           }
           const hasAnyAllyFilter = Boolean(
             ef.allyFilterFamily?.length || ef.allyFilterType?.length || ef.allyFilterColor || ef.allyFilterPureColor ||
-            ef.allyMinCost != null || ef.allyMinBaseCost != null || reqNameFilters.length
+            ef.allyMinCost != null || ef.allyMinBaseCost != null || ef.allyRequireBrave || reqNameFilters.length
           );
           if (hasAnyAllyFilter && !allyActor) continue;
           if (allyActor) {
@@ -25520,6 +25577,7 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
             if (ef.allyExcludeSixColor && Array.isArray(actorEff.colors) && actorEff.colors.length >= 6) continue;
             if (ef.allyMinCost != null && actorEff.cost < Number(ef.allyMinCost)) continue;
             if (ef.allyMinBaseCost != null && (actorEff.costNoBrave ?? actorEff.cost) < Number(ef.allyMinBaseCost)) continue;
+            if (ef.allyRequireBrave && !(allyActor.braveHostId || (typeof braveChildren === "function" && braveChildren(allyActor).length > 0))) continue;
             if (reqNameFilters.length) {
               const aNames = [norm(actorEff.cat?.name), ...(actorEff.aliasNames || []).map(norm)].filter(Boolean);
               if (!reqNameFilters.some(nm => aNames.some(an => an.includes(norm(nm))))) continue;
@@ -36604,7 +36662,7 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
             const content = document.getElementById("bsee-content");
             const txt = content?.textContent || "";
             assertCond(!txt.includes("ruleFlag / label"), `畫布與預覽絕不可再出現「ruleFlag / label」亂碼：${txt.slice(0, 240)}`);
-            assertCond(Boolean(content.querySelector('[data-bspb-ruleflag-stub="1"]')) && txt.includes("自動編譯未識別句段") && txt.includes("一鍵換成真正積木"), "ruleFlag 節點必須渲染為清晰待補動作卡片與一鍵替換按鈕");
+            assertCond(Boolean(content.querySelector('[data-bspb-ruleflag-stub="1"]')) && txt.includes("待補動作") && txt.includes("一鍵換成真正積木"), "ruleFlag 節點必須渲染為清晰待補動作卡片與一鍵替換按鈕");
             assertCond(txt.includes("全場／對手規則") && !txt.includes("影響對象：對手1張場上"), `常時 noEndAttackStep 即使殘留 targetQuery 亦應顯示「全場／對手規則」：${txt.slice(180, 420)}`);
             return "ruleFlag/label徹底消滅＋待補替換卡＋常時全場規則防殘留targetQuery PASS";
           } finally {
@@ -36934,6 +36992,127 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
             return "多條件爆裂(OPP_TO_OPENHAND)＋peekAndPick＋非場上區域必顯 PASS";
           } finally {
             sess.cleanup();
+          }
+        }
+      },
+      {
+        id: "T198", group: "v7.5 全新直覺效果編輯器專項", name: "v7.6.9：修復「⚠️ 待補動作」點擊無反應 ＋ MOVE_CARDS 動態參照 ($payload.card) 不再誤顯「對手1張卡牌」",
+        run: async () => {
+          const mockCard = {
+            number: "__T198_REF", name: "待補與動態參照驗證卡", type: "Brave", cost: 5, attribute: "赤",
+            structuredEffects: [
+              {
+                schema: 28, kind: "TRIGGERED", minLv: 0, events: ["FLASH_WINDOW"], header: "〈Flash〉",
+                script: { op: "ADD_MODIFIER", scope: "turn", targetQuery: { card: "$self" }, modifier: { ruleFlag: true, label: "從手牌免費召喚1張眷属Brave" } }
+              },
+              {
+                schema: 28, kind: "TRIGGERED", minLv: 0, requireNexusBrave: true, events: ["AFTER_ALLY_DESTROYED"], header: "Nexus合體中復活該對象",
+                script: { op: "MOVE_CARDS", optional: false, query: { card: "$payload.card" }, to: { owner: "self", zone: "field", reason: "summon", freePlay: true } }
+              }
+            ]
+          };
+          const sess = window.__bseeTestSelectCard(mockCard);
+          try {
+            window.setEffectEditorViewMode("phrase");
+            const content = document.getElementById("bsee-content");
+            const txt = content?.textContent || "";
+            const stubChip = content.querySelector('[data-bspb-ruleflag-stub="1"] .cat-param');
+            assertCond(Boolean(stubChip), "應存在可點選的 ⚠️ 待補動作 膠囊");
+            stubChip.click();
+            const popOpen = Boolean(document.querySelector(".bsee-popover"));
+            assertCond(popOpen, "點擊 ⚠️ 待補動作 本體必須打開中文動作選擇彈窗");
+            if (typeof closeTokPopover === "function") closeTokPopover();
+
+            assertCond(txt.includes("該對象卡牌") && !txt.includes("對手1 張卡牌"), `MOVE_CARDS($payload.card) 絕不可再誤顯「對手1 張卡牌」：${txt.slice(0, 320)}`);
+            return "⚠️待補動作點擊開啟選單＋MOVE_CARDS($payload.card)正確顯示 PASS";
+          } finally {
+            sess.cleanup();
+          }
+        }
+      },
+      {
+        id: "T199", group: "v7.5 全新直覺效果編輯器專項", name: "v7.6.9：BSC50-CX01 Core任意分配 (to.distribute) ＋ 移Core≥4抽1 (prevMovedCoresMin) ＋ BSC50-001 每階段1次 (oncePerPhase)",
+        run: async () => {
+          const mockA = { number: "__T199_A", name: "太陽龍アポロA", type: "Spirit", cost: 6, attribute: "赤", family: "神星", levels: [{ level: 1, core: 1, bp: 6000 }], structuredEffects: [] };
+          const mockB = { number: "__T199_B", name: "太陽龍アポロB", type: "Spirit", cost: 6, attribute: "赤", family: "神星", levels: [{ level: 1, core: 1, bp: 6000 }], structuredEffects: [] };
+          const tmpNums = [mockA.number, mockB.number];
+          [mockA, mockB].forEach(c => window.catalogByNumber.set(c.number, c));
+          try {
+            resetSandboxBoard();
+            gameState.p1_count = 4;
+            gameState.p1_trash_core = 5;
+            const cA = makeTestCard("__st_t199_a", "p1", mockA.number, "field-p1", { cores: 1 });
+            const cB = makeTestCard("__st_t199_b", "p1", mockB.number, "field-p1", { cores: 1 });
+            const dk1 = makeTestCard("__st_t199_dk", "p1", mockA.number, "deck-p1", { cores: 0 });
+            gameState.p1Deck = [dk1.id];
+
+            const script = {
+              type: "SEQ",
+              nodes: [
+                { op: "MOVE_CORES", optional: false, amountExpr: "ownCount()", from: { owner: "self", zone: "trash_core", excludeSoul: true }, to: { distribute: true, query: { owner: "self", zones: ["field"], nameIncludes: ["アポロ"] } } },
+                { op: "MOVE_CARDS", optional: false, whenCond: { prevMovedCoresMin: 4 }, query: { owner: "self", zones: ["deck"], position: "top", count: 1 }, to: { owner: "self", zone: "hand" } }
+              ]
+            };
+            await executeAstNode(script, { owner: "p1", sourceCard: cA });
+            assertCond(cA.cores === 3 && cB.cores === 3 && gameState.p1_trash_core === 1, `to.distribute 應將 4 Core 平均分配給兩隻アポロ（各 1->3），實得 A=${cA.cores}, B=${cB.cores}, trash=${gameState.p1_trash_core}`);
+            assertCond(dk1.zone === "hand-p1", `放置 4 個 Core 滿足 prevMovedCoresMin:4 應抽 1 張牌（got ${dk1.zone}）`);
+
+            gameState.currentPhase = "MAIN";
+            const kMain = getTurnUsageKey(cA, { oncePerPhase: true, header: "幻境抽牌" });
+            gameState.currentPhase = "ATTACK";
+            const kAtk = getTurnUsageKey(cA, { oncePerPhase: true, header: "幻境抽牌" });
+            assertCond(Boolean(kMain) && Boolean(kAtk) && kMain !== kAtk, `oncePerPhase 在 MAIN 與 ATTACK 階段必須產生獨立計次鍵（${kMain} vs ${kAtk}）`);
+            return "to.distribute任意分配＋prevMovedCoresMin:4抽牌＋oncePerPhase分階段計次 PASS";
+          } finally {
+            tmpNums.forEach(n => window.catalogByNumber.delete(n));
+          }
+        }
+      },
+      {
+        id: "T200", group: "v7.5 全新直覺效果編輯器專項", name: "v7.6.9：BSC50-045 系統來源磨牌 (milledByFamily) ＋ 對手合體怪未在戰鬥 (noOppBravedInBattle) ＋ BSC49-089 固定Cost(setCostTo)與合體觸發(allyRequireBrave)",
+        run: async () => {
+          const mockGodStar = { number: "__T200_STAR", name: "神星來源卡", type: "Nexus", cost: 2, attribute: "赤", family: "神星", levels: [{ level: 1, core: 0, bp: 0 }], structuredEffects: [] };
+          const mockSilent = {
+            number: "__T200_SIL", name: "サイレントロックLT", type: "Magic", cost: 4, attribute: "白", family: "神星",
+            structuredEffects: [{
+              schema: 28, kind: "TRIGGERED", minLv: 0, events: ["ON_MILLED_FROM_DECK"],
+              milledBy: "self", milledByFamily: ["神星"], header: "神星效果磨牌加入手牌",
+              script: { op: "MOVE_CARDS", optional: true, query: { card: "$self" }, to: { owner: "self", zone: "hand" } }
+            }]
+          };
+          const mockSag = {
+            number: "__T200_SAG", name: "サジッタフレイムLT", type: "Magic", cost: 5, attribute: "赤", family: "神星",
+            structuredEffects: [{
+              schema: 28, kind: "CONTINUOUS", minLv: 0, fromZones: ["hand"], phaseOwner: "opponent", onlyPhase: "ATTACK",
+              targetQuery: { selfOnly: true }, modifier: { setCostTo: 2 }, header: "對手攻擊階段 Cost 變為 2"
+            }]
+          };
+          const mockBrv = { number: "__T200_BRV", name: "測試合體劍", type: "Brave", cost: 3, attribute: "赤", family: "神星", levels: [{ level: 1, core: 1, bp: 3000 }], structuredEffects: [] };
+          const tmpNums = [mockGodStar.number, mockSilent.number, mockSag.number, mockBrv.number];
+          [mockGodStar, mockSilent, mockSag, mockBrv].forEach(c => window.catalogByNumber.set(c.number, c));
+          const prevPick = window.__bsSelfTestAutoPick;
+          try {
+            resetSandboxBoard();
+            window.__bsSelfTestAutoPick = true;
+            const srcStar = makeTestCard("__st_t200_star", "p1", mockGodStar.number, "zone-god-p1", { cores: 2 });
+            const silC = makeTestCard("__st_t200_sil", "p1", mockSilent.number, "zone-trash-p1", { cores: 0 });
+            await window.checkMilledSelfRecovery([silC], "p1", srcStar);
+            assertCond(silC.zone === "hand-p1", `神星系統來源磨牌應觸發 milledByFamily 並將サイレントロックLT回手（got ${silC.zone}）`);
+
+            const sagC = makeTestCard("__st_t200_sag", "p1", mockSag.number, "hand-p1", { cores: 0 });
+            gameState.activeTurnPlayer = "p2"; gameState.currentPhase = "ATTACK";
+            assertCond(BSComputedState.getEffectiveCard(sagC).cost === 2, `對手攻擊階段 setCostTo:2 應使手牌 Cost 變為 2（實得 ${BSComputedState.getEffectiveCard(sagC).cost}）`);
+
+            const oppSp = makeTestCard("__st_t200_osp", "p2", mockGodStar.number, "field-p2", { cores: 1 });
+            gameState.activeBattle = { attackerId: oppSp.id, blockerId: null };
+            assertCond(evalCondition({ noOppBravedInBattle: true }, { owner: "p1", sourceCard: sagC }), "無合體對手怪戰鬥時 noOppBravedInBattle 應為 true");
+            const oppBrv = makeTestCard("__st_t200_obrv", "p2", mockBrv.number, "field-p2", { cores: 0 });
+            oppBrv.braveHostId = oppSp.id;
+            assertCond(!evalCondition({ noOppBravedInBattle: true }, { owner: "p1", sourceCard: sagC }), "合體中對手怪戰鬥時 noOppBravedInBattle 應為 false");
+            return "milledByFamily系統來源磨牌＋setCostTo固定Cost＋noOppBravedInBattle PASS";
+          } finally {
+            window.__bsSelfTestAutoPick = prevPick;
+            tmpNums.forEach(n => window.catalogByNumber.delete(n));
           }
         }
       }
@@ -37965,6 +38144,7 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
   const MODIFIER_CATALOG = [
     ["bpDelta", "BP 增減 (數字，例 5000 / -5000)", "number"],
     ["costMod", "自身 Cost 增減 (數字，例 6 / -2)", "number"],
+    ["setCostTo", "固定 Cost 變為指定數值（例：變為 2）", "number"],
     ["symbolDelta", "標誌增減 (數字，例 1)", "number"],
     ["symbolDeltaExpr", "動態標誌公式 (例 selfBraveCount())", "string"],
     ["fixedSymbolCount", "固定標誌數 (數字)", "number"],
@@ -40397,6 +40577,8 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
     if (cond.minOwnGodCores != null) parts.push(`自己創界神Core ≥ ${cond.minOwnGodCores}`);
     if (cond.minOwnReserveCores != null) parts.push(`自己預備區Core ≥ ${cond.minOwnReserveCores}`);
     if (cond.minOwnTrashCores != null) parts.push(`自己廢棄區Core ≥ ${cond.minOwnTrashCores}`);
+    if (cond.prevMovedCoresMin != null) parts.push(`藉此放置${cond.prevMovedCoresMin}個以上Core時`);
+    if (cond.noOppBravedInBattle) parts.push("對手合體怪未在戰鬥中");
     if (cond.prevAddedToHand) parts.push("藉此加入手牌時");
     if (cond.prevSummonedAny) parts.push("以此效果召喚時");
     if (cond.summonedByBurst) parts.push("爆裂召喚");
@@ -42026,6 +42208,8 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
             ["💎 計數值 ≥ 4", () => Number(draft.minCount) === 4, () => setOrDel(draft, "minCount", Number(draft.minCount) === 4 ? undefined : 4)],
             ["⚔️ 僅自身攻擊時", () => Boolean(draft.selfAttackingOnly), () => setOrDel(draft, "selfAttackingOnly", !draft.selfAttackingOnly)],
             ["🔵 己方場上Core ≥ 4", () => Number(draft.minOwnFieldCores) === 4, () => setOrDel(draft, "minOwnFieldCores", Number(draft.minOwnFieldCores) === 4 ? undefined : 4)],
+            ["🔵 藉此移Core≥4個時", () => draft.prevMovedCoresMin != null, () => { if (draft.prevMovedCoresMin != null) delete draft.prevMovedCoresMin; else draft.prevMovedCoresMin = 4; }],
+            ["⚔️ 對手合體怪未在戰鬥", () => Boolean(draft.noOppBravedInBattle), () => setOrDel(draft, "noOppBravedInBattle", !draft.noOppBravedInBattle)],
             ["🃏 藉此加入手牌時", () => Boolean(draft.prevAddedToHand), () => setOrDel(draft, "prevAddedToHand", !draft.prevAddedToHand)],
             ["✨ 以此效果召喚時", () => Boolean(draft.prevSummonedAny), () => setOrDel(draft, "prevSummonedAny", !draft.prevSummonedAny)],
             ["🖐️ 對手手元有指定卡", () => Boolean(draft.enemyOpenhandHas), () => {
@@ -42127,6 +42311,7 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
           pane.appendChild(qRow);
         } else if (activeTab === "zones") {
           const g = el("div", { className: "bsee-grid", style: { gridTemplateColumns: "1fr 1fr" } });
+          addIn(g, "藉此放置/移動 Core 數 ≥ (prevMovedCoresMin)", "prevMovedCoresMin", "num", "例: 4");
           addIn(g, "己方手牌張數 ≥ (minHandCount)", "minHandCount", "num", "例: 4");
           addIn(g, "己方手牌張數 ≤ (maxHandCount)", "maxHandCount", "num", "例: 4（手牌保護門檻）");
           addIn(g, "己方手元張數 ≥ (minOpenhandCount)", "minOpenhandCount", "num", "例: 5");
@@ -42151,7 +42336,8 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
             ["anyAttackStep", "互相的攻擊階段 (anyAttackStep)"],
             ["soulCoreInTrash", "🔴 魂Core在廢棄區 (soulCoreInTrash)"],
             ["soulCoreInCount", "🔴 魂Core在計數區 (soulCoreInCount)"],
-            ["hasOwnMirage", "🌌 己方已設置幻境 (hasOwnMirage)"]
+            ["hasOwnMirage", "🌌 己方已設置幻境 (hasOwnMirage)"],
+            ["noOppBravedInBattle", "⚔️ 對手合體Spirit/Ultimate未在戰鬥中 (noOppBravedInBattle)"]
           ]);
           const g = el("div", { className: "bsee-grid", style: { gridTemplateColumns: "1fr 1fr" } });
           addIn(g, "自身 Core ≥ (minSelfCores)", "minSelfCores", "num", "例: 3");
@@ -42302,6 +42488,7 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
     const labelMap = {
       bpDelta: (v) => `BP ${Number(v) >= 0 ? "+" : ""}${v}`,
       costMod: (v) => `Cost ${Number(v) >= 0 ? "+" : ""}${v}`,
+      setCostTo: (v) => `💰 Cost 變為 ${v}`,
       costDelta: (v) => `Cost ${Number(v) >= 0 ? "+" : ""}${v}`,
       symbolDelta: (v) => `標誌 ${Number(v) >= 0 ? "+" : ""}${v}`,
       fixedSymbolCount: (v) => `固定 ${v} 標`,
@@ -44041,7 +44228,8 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
       const modKeysNow = Object.keys(ef.modifier || {}).filter(k => ef.modifier[k] !== undefined && ef.modifier[k] !== false);
       const isSatisfyRedOnly = modKeysNow.includes("satisfyReduction");
       const hasCustomTarget = Boolean(ef.targetQuery && !ef.targetQuery.selfOnly && ef.targetQuery.card !== "$self");
-      const isGlobalRuleMode = !isSatisfyRedOnly && modKeysNow.length > 0 && modKeysNow.every(k => GLOBAL_ONLY_MODS.has(k));
+      const hasExplicitSelfFilter = Boolean(ef.targetQuery && ef.targetQuery.owner === "self" && (ef.targetQuery.nameIncludes?.length || ef.targetQuery.families?.length || ef.targetQuery.colors?.length || ef.targetQuery.types?.length));
+      const isGlobalRuleMode = !isSatisfyRedOnly && !hasExplicitSelfFilter && modKeysNow.length > 0 && modKeysNow.every(k => GLOBAL_ONLY_MODS.has(k));
 
       const s1 = el("div", { className: "bsee-sent-step is-rule-step", "data-bsee-path": `ef-${idx}-cont` });
       const s1Body = el("div", { className: "bsee-sent-step-body" });
@@ -44785,7 +44973,7 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
     if (q.all) return q.minCount > 0 ? `全部(至少${q.minCount}張)` : "全部";
     if (q.countExpr) return `📊 ${describeFormulaZh(q.countExpr)}`;
     const n = Number(q.count ?? 1);
-    return (q.upTo ? `最多 ${n} 張` : `${n} 張`) + (q.minCount > 0 ? `(至少${q.minCount})` : "");
+    return ((q.upTo && n >= 90) ? "任意張" : (q.upTo ? `最多 ${n} 張` : `${n} 張`)) + (q.minCount > 0 ? `(至少${q.minCount})` : "");
   }
 
   function pbDestActionLabel(toObj) {
@@ -44997,11 +45185,12 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
         : (z === "hand" ? "返回／加入手牌"
         : (z === "deck_bottom" ? "返回卡組底"
         : (z === "deck_top" ? "返回卡組頂"
-        : (z === "field" ? (node.to?.asManifest ? "視為已放魂Core至廢棄區《顯現》召喚" : (node.to?.freePlay ? "免費召喚／配置" : (node.to?.fixedCost != null ? `支付 ${node.to.fixedCost} Cost 召喚` : (node.to?.payCost != null ? `支付 ${node.to.payCost} Cost 召喚` : "召喚／配置上場"))))
+        : (z === "field" ? (node.to?.asManifest ? "視為已放魂Core至廢棄區《顯現》召喚" : (node.to?.allReductionsSatisfied ? "減輕全部滿足狀態下召喚" : (node.to?.freePlay ? "免費召喚／配置" : (node.to?.fixedCost != null ? `支付 ${node.to.fixedCost} Cost 召喚` : (node.to?.payCost != null ? `支付 ${node.to.payCost} Cost 召喚` : "召喚／配置上場")))))
         : (z === "god" ? (node.to?.freePlay ? "免費配置至創界神區" : "配置至創界神區")
         : (z === "burst" && node.to?.asMirage ? "免費設置為幻境（原幻境回手）" : (z === "exclude" ? "除外" : `移至${PB_ZONE_LBL[z] || z}`))))))));
-      if (q.card === "$self") {
-        return `${whenPfx}這張卡牌${modal}${actPhrase}。`;
+      if (q.card === "$self" || q.card === "$payload.card" || q.card === "$payload.sourceCard" || q.card === "$prevTargets") {
+        const refName = q.card === "$self" ? "這張卡牌" : (q.card === "$payload.card" ? "該對象卡牌" : (q.card === "$payload.sourceCard" ? "觸發的己方卡牌" : "前步指定的對象"));
+        return `${whenPfx}${refName}${modal}${actPhrase}。`;
       }
       if (q.owner === "self" && Array.isArray(q.zones) && q.zones.includes("deck") && z === "hand") {
         return `${whenPfx}自己${modal}從卡組抽 ${pbCountLabel(q)}卡牌。`;
@@ -45279,7 +45468,6 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
           ["🔮 借用／發揮其他卡效果", () => pick({ op: "INVOKE_CARD_EFFECT", source: "$ctx.copiedSrc[0]", trigger: "AFTER_SUMMON", asColorless: true, optional: false })],
           ["⏭️ 結束戰鬥／攻階／跳回合", () => pick({ op: "CONTROL_FLOW_PHASE", action: "end_battle_now", optional: false })],
           ["✨ 追加煌臨元／免費煌臨", () => pick({ op: "ATTACH_CARD", mode: "add_advent_source", query: { owner: "self", zones: ["hand"], count: 1 }, host: "$self", optional: true })],
-          ["💥 立即發動設置中爆裂", () => pick({ op: "ACTIVATE_BURST", query: { owner: "self", zones: ["burst"] }, optional: true })],
           ["⚡ 【變換】與場上戰魂互換", () => pick({ op: "CHANGE_SWAP", targetQuery: { owner: "self", zones: ["field"], types: ["spirit"], count: 1 }, refreshNew: true, optional: true })],
           ["🔀 查看並重排卡組順序", () => pick({ op: "REORDER_CARDS", owner: "self", zone: "deck", position: "top", count: 3, dest: "top", optional: false })]
         ]),
@@ -45872,7 +46060,8 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
     if (raw.op === "MOVE_CARDS" && raw.mode !== "reveal_deck") {
       const q = raw.query || makeDefaultQuery("opponent");
       const to = raw.to || { owner: "card_owner", zone: "openhand" };
-      const isSelfCard = q.card === "$self";
+      const SPECIAL_REF_CARDS = { "$self": "🃏 這張卡自身", "$payload.card": "⚡ 該對象卡牌（被破壞／捨棄的卡）", "$payload.sourceCard": "⚡ 觸發此事件的己方卡牌", "$prevTargets": "📌 前步指定的對象" };
+      const isSpecialRefCard = Boolean(q.card && SPECIAL_REF_CARDS[q.card]);
       const tVal = Array.isArray(q.types) ? q.types.join(",") : "";
       const isDeckSrc = Array.isArray(q.zones) && q.zones.includes("deck");
       const wrapAsParam = (defCount) => {
@@ -45898,6 +46087,7 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
         ["deck_bottom", "⬇️ 返回 ➔ 卡組底"],
         ["deck_top", "⬆️ 返回 ➔ 卡組頂"],
         ["free_summon", "✨ 免費召喚 ➔ 場上"],
+        ["all_red_summon", "✨ 全減輕召喚（減輕全滿足）➔ 場上"],
         ["free_manifest", "✨ 免魂Core《顯現》 ➔ 場上"],
         ["free_deploy", "🏰 免費配置 ➔ 場上 (Nexus)"],
         ["free_deploy_god", "🏛️ 免費配置 ➔ 創界神區"],
@@ -45908,7 +46098,7 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
       ];
       const curDestKey = to.zone === "trash" ? (to.reason === "destroy" ? "destroy" : "discard")
         : (to.zone === "god" ? "free_deploy_god"
-        : (to.zone === "field" ? (to.asManifest ? "free_manifest" : (to.fixedCost != null || to.payCost > 0 ? "pay_summon" : (to.reason === "deploy" ? "free_deploy" : "free_summon")))
+        : (to.zone === "field" ? (to.asManifest ? "free_manifest" : (to.allReductionsSatisfied ? "all_red_summon" : (to.fixedCost != null || to.payCost > 0 ? "pay_summon" : (to.reason === "deploy" ? "free_deploy" : "free_summon"))))
         : (to.zone === "burst" ? (to.asMirage ? "mirage_set" : "burst_set") : (to.zone || "openhand"))));
       const richDestLabel = (() => {
         if (curDestKey === "pay_summon") return `💎 付 ${to.fixedCost ?? to.payCost ?? 1} Cost 召喚 ➔ 場上`;
@@ -45917,10 +46107,18 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
 
       appendInlineWhenCond(false);
       const defMcTag = to.zone === "exclude" ? "exclude" : (to.zone === "trash" && to.reason === "destroy" ? "destroy" : (["hand", "openhand", "deck_bottom", "deck_top"].includes(to.zone) ? "bounce" : "any"));
-      if (isSelfCard) {
+      if (isSpecialRefCard) {
+        const refShortMap = { "$self": "這張卡自身", "$payload.card": "⚡ 該對象卡牌", "$payload.sourceCard": "⚡ 觸發的己方卡牌", "$prevTargets": "📌 前步指定的對象" };
         sent.append(
-          makePbChip("target", "這張卡自身 ▾", "切換「這張卡自身」或改為篩選其他卡牌", (anc) => openSelectPopover(anc, "目標模式", [["self", "這張卡自身 ($self)"], ["filter", "改為篩選其他卡牌"]], "self", (v) => {
+          makePbChip("target", `${refShortMap[q.card] || "這張卡自身"} ▾`, "點擊切換單卡動態參照（這張卡自身／該對象卡牌／觸發的己方卡牌／前步指定對象）或改為篩選其他卡牌", (anc) => openSelectPopover(anc, "🎯 選擇目標對象模式", [
+            ["$self", "🃏 這張卡自身 ($self)"],
+            ["$payload.card", "⚡ 該對象卡牌（被破壞／捨棄／移離的該張卡）"],
+            ["$payload.sourceCard", "⚡ 觸發此事件的己方卡牌 ($payload.sourceCard)"],
+            ["$prevTargets", "📌 前步指定的對象 ($prevTargets)"],
+            ["filter", "🔍 改為篩選其他區域卡牌…"]
+          ], q.card, (v) => {
             if (v === "filter") patchRaw({ query: makeDefaultQuery("opponent") });
+            else patchRaw({ query: { card: v } });
           }))
         );
       } else {
@@ -45930,7 +46128,7 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
           !q.all && el("button", { type: "button", className: "bspb-step-btn", title: "張數 +1", text: "+", onclick: () => patchRaw({ query: { ...q, count: Math.min(20, Number(q.count || 1) + 1) } }) })
         ]);
         sent.append(
-          makePbChip("target", PB_OWNER_LBL[q.owner || "opponent"] || "對手", "點擊切換對象陣營", (anc) => openSelectPopover(anc, "對象陣營", PB_OWNER_OPTS, q.owner || "opponent", (v) => patchRaw({ query: { ...q, owner: v } }))),
+          makePbChip("target", PB_OWNER_LBL[q.owner || "opponent"] || "對手", "點擊切換對象陣營，或改為這張卡自身／該對象卡牌", (anc) => openSelectPopover(anc, "對象陣營或動態參照", [...PB_OWNER_OPTS, ["$self", "🃏 這張卡自身 ($self)"], ["$payload.card", "⚡ 該對象卡牌 ($payload.card)"], ["$payload.sourceCard", "⚡ 觸發的己方卡牌 ($payload.sourceCard)"]], q.owner || "opponent", (v) => { if (v.startsWith("$")) patchRaw({ query: { card: v } }); else patchRaw({ query: { ...q, owner: v } }); })),
           mcStepper
         );
         if (isDeckSrc) {
@@ -45955,6 +46153,7 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
           if (v === "destroy") patchRaw({ to: { owner: ow, zone: "trash", reason: "destroy" } });
           else if (v === "discard") patchRaw({ to: { owner: q.owner === "self" ? "self" : ow, zone: "trash" } });
           else if (v === "free_summon") patchRaw({ to: { owner: "self", zone: "field", reason: "summon", freePlay: true } });
+          else if (v === "all_red_summon") patchRaw({ to: { owner: "self", zone: "field", reason: "summon", allReductionsSatisfied: true } });
           else if (v === "free_manifest") patchRaw({ to: { owner: "self", zone: "field", reason: "manifest", asManifest: true, freePlay: true } });
           else if (v === "free_deploy") patchRaw({ to: { owner: "self", zone: "field", reason: "deploy", freePlay: true } });
           else if (v === "free_deploy_god") patchRaw({ to: { owner: "self", zone: "god", reason: "deploy", freePlay: true } });
@@ -46149,7 +46348,17 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
             }) }),
             !raw.all && !raw.amountBy && !raw.amountExpr && el("button", { type: "button", className: "bspb-step-btn", title: "Core 數 +1", text: "+", onclick: () => patchRaw({ amount: Math.min(20, Number(raw.amount || 1) + 1) }) })
           ]),
-          makePbChip("action", `移至 ➔ ${tTxt} ▾`, "點擊切換放置目標（空間／這張卡／自己或對手廢棄區・預備區・生命值・指定卡牌…）", (anc) => openCoreEpMenu(anc, "Core 放置目標", t, false, (nt) => patchRaw({ to: nt })))
+          makePbChip("action", `移至 ➔ ${tTxt} ▾`, "點擊切換放置目標（空間／這張卡／自己或對手廢棄區・預備區・生命值・指定卡牌…）", (anc) => openCoreEpMenu(anc, "Core 放置目標", t, false, (nt) => patchRaw({ to: nt }))),
+          t.query && (() => {
+            const isDist = Boolean(t.distribute);
+            const dChip = makePbChip(isDist ? "param" : "ref", isDist ? "🎯 任意分配 ✓" : "＋ 🎯 任意分配", "切換是否將 Core 自由分配至多張符合條件的對象卡牌上（如 BSC50-CX01）", () => {
+              const nt = { ...t }; if (isDist) delete nt.distribute; else nt.distribute = true;
+              patchRaw({ to: nt });
+            });
+            if (!isDist) dChip.classList.add("is-add-hint");
+            dChip.setAttribute("data-bspb-core-distribute", isDist ? "1" : "0");
+            return dChip;
+          })()
         );
         if (f.zone === "trash_core" || f.zone === "field_any" || f.excludeSoul) {
           const exS = Boolean(f.excludeSoul);
@@ -46303,11 +46512,12 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
       sent.style.gap = "6px";
       sent.append(
         el("div", { style: { display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" } }, [
-          makePbChip("param", "⚠️ 待補動作", "舊版自動編譯未能直接轉成積木，請點下方按鈕一鍵換成真正動作積木", null),
+          makePbChip("param", "⚠️ 待補動作（點此更換）▾", "點擊立即打開中文動作選單，將此未識別句段換成真正可執行積木", (anc) => navOpts.onReplace ? navOpts.onReplace(anc) : openPbActionPicker(anc, (astNode) => onUpdateRow(astNodeToPhraseRow(astNode)), { title: "🔄 選擇要替換成的積木" })),
           el("span", { style: { fontSize: "12px", color: "#fde68a", fontWeight: "700" }, text: `「${origTxt}」` })
         ]),
         el("div", { style: { display: "flex", alignItems: "center", gap: "5px", flexWrap: "wrap" } }, [
-          navOpts.onReplace && makePbChip("action", "🔄 一鍵換成真正積木 ▾", "打開中文動作選單直接替換", (anc) => navOpts.onReplace(anc)),
+          makePbChip("action", "🔄 一鍵換成真正積木 ▾", "打開全部 20+ 種中文動作選單直接替換", (anc) => navOpts.onReplace ? navOpts.onReplace(anc) : openPbActionPicker(anc, (astNode) => onUpdateRow(astNodeToPhraseRow(astNode)), { title: "🔄 將待補動作換成真正積木" })),
+          makePbChip("ref", "✨ 免費召喚", "換成從手牌／廢棄區免費召喚", () => onUpdateRow(astNodeToPhraseRow({ op: "MOVE_CARDS", optional: true, query: { owner: "self", zones: ["hand"], count: 1 }, to: { owner: "self", zone: "field", reason: "summon", freePlay: true }, text: origTxt }))),
           makePbChip("ref", "🔵 移動Core", "換成移動 Core", () => onUpdateRow(astNodeToPhraseRow({ op: "MOVE_CORES", from: { card: "$self" }, to: { zone: "space" }, amount: 2, optional: false, text: origTxt }))),
           makePbChip("ref", "🔴 移魂Core", "換成移魂 Core", () => onUpdateRow(astNodeToPhraseRow({ op: "MOVE_SOUL_CORE", owner: "self", fromZones: ["self", "field", "reserve"], toZone: "trash", optional: true, text: origTxt }))),
           makePbChip("ref", "⚔️ BP比拼", "換成雙方 BP 比拼", () => onUpdateRow(astNodeToPhraseRow({ op: "BP_COMPARE", ownQuery: { owner: "self", zones: ["field"], types: ["spirit"], count: 1 }, oppQuery: { owner: "opponent", zones: ["field"], types: ["spirit", "ultimate"], count: 1 }, optional: false, text: origTxt }))),
@@ -46555,6 +46765,8 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
               optRow("1× 這個效果不可重複", { noStack: true }),
               optRow("❤️ 僅自己生命減少時", { onlyIfOwnLifeReduced: true }),
               optRow("❤️ 自己生命減少時可不支付Cost使用", { freeCastOnLifeReduced: true }),
+              optRow("⏱️ 每個階段 1 次 (oncePerPhase)", { oncePerPhase: true, oncePerTurn: undefined }),
+              optRow("🌌 幻境【設置中】限定 (isMirage)", { isMirage: true }),
               optRow("🔒 每回合 1 次", { oncePerTurn: "card" }),
               optRow("🔒 同名每回合 1 次", { oncePerTurn: "name" }),
               optRow("🔒 各卡每回合 1 次（如戰畢各回復1次）", { oncePerTurn: "target" }),
@@ -46620,6 +46832,12 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
     if (ef.oncePerTurn) {
       const l = ef.oncePerTurn === "name" ? "同名每回合1次" : (ef.oncePerTurn === "target" ? "各卡每回合1次" : "每回合1次");
       triggerBar.appendChild(makeRemovablePrefixPill("", l, "點擊切換每回合次數模式（此卡1次／同名1次／各卡各1次）", (anc) => openSelectPopover(anc, "回合次數限制", [["card", "每回合 1 次（此卡）"], ["name", "同名每回合 1 次"], ["target", "各卡每回合 1 次（每隻各自1次，如BS45-X07）"]], ef.oncePerTurn, (v) => updEf({ oncePerTurn: v })), () => updEf({ oncePerTurn: undefined })));
+    }
+    if (ef.oncePerPhase) {
+      triggerBar.appendChild(makeRemovablePrefixPill("", "⏱️ 每個階段1次", "每個階段可發動 1 次（非全回合 1 次）", null, () => updEf({ oncePerPhase: undefined })));
+    }
+    if (ef.isMirage) {
+      triggerBar.appendChild(makeRemovablePrefixPill("is-cond", "🌌 幻境設置中", "此效果僅於卡片作為【幻境】設置於爆裂區時有效", null, () => updEf({ isMirage: undefined })));
     }
     if (ef.oncePerGame) {
       triggerBar.appendChild(makeRemovablePrefixPill("", "整場對戰1次", "整場對戰限 1 次", null, () => updEf({ oncePerGame: undefined })));
@@ -46756,10 +46974,11 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
     ]);
     const hasAllyFilterNow = Boolean(
       ef.allyFilterFamily?.length || ef.allyFilterName?.length || ef.allyFilterColor || ef.allyFilterPureColor || ef.allyFilterType?.length ||
-      ef.allyMinCost != null || ef.allyMinBaseCost != null
+      ef.allyMinCost != null || ef.allyMinBaseCost != null || ef.allyRequireBrave
     );
     if (!isReplaceKind && (hasAllyFilterNow || evList.some(ev => ALLY_EVENTS.has(ev)))) {
       const afParts = [];
+      if (ef.allyRequireBrave) afParts.push("合體中");
       if (ef.allyExcludeSixColor) afParts.push("6色以外");
       if (ef.allyFilterPureColor) afParts.push(`純${ef.allyFilterPureColor}色(1色)`);
       if (ef.allyFilterColor) afParts.push(`${ef.allyFilterColor}色`);
@@ -46785,8 +47004,11 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
         const mcI = el("input", { className: "bsee-input", type: "number", min: "0", max: "20", value: ef.allyMinCost ?? "", placeholder: "例：4（含合體Cost）" });
         const mbcI = el("input", { className: "bsee-input", type: "number", min: "0", max: "20", value: ef.allyMinBaseCost ?? "", placeholder: "例：6（原本Cost）" });
         let exSix = Boolean(ef.allyExcludeSixColor);
+        let reqBrv = Boolean(ef.allyRequireBrave);
         const exSixCb = el("input", { type: "checkbox" }); exSixCb.checked = exSix; exSixCb.onchange = () => { exSix = exSixCb.checked; };
+        const reqBrvCb = el("input", { type: "checkbox" }); reqBrvCb.checked = reqBrv; reqBrvCb.onchange = () => { reqBrv = reqBrvCb.checked; };
         const tpWrap = el("div", { className: "bsee-checks" });
+        tpWrap.appendChild(el("label", {}, [reqBrvCb, "🔗 須合體中 (allyRequireBrave)"]));
         tpWrap.appendChild(el("label", {}, [exSixCb, "🌈 6色以外"]));
         [["spirit", "Spirit"], ["ultimate", "Ultimate"], ["nexus", "Nexus"], ["brave", "Brave"]].forEach(([tk, tl]) => {
           const cb = el("input", { type: "checkbox" }); cb.checked = tpSet.has(tk);
@@ -46825,6 +47047,7 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
                 allyFilterColor: col || undefined,
                 allyFilterPureColor: pCol || undefined,
                 allyExcludeSixColor: exSix || undefined,
+                allyRequireBrave: reqBrv || undefined,
                 allyFilterType: tpSet.size ? [...tpSet] : undefined,
                 allyMinCost: mcI.value !== "" ? Number(mcI.value) : undefined,
                 allyMinBaseCost: mbcI.value !== "" ? Number(mbcI.value) : undefined
@@ -46849,19 +47072,22 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
     const isMillEv = evList.includes("ON_MILLED_FROM_DECK") || evList.includes("ON_DISCARDED_FROM_HAND");
     const isRevEv = evList.includes("ON_REVEALED_FROM_DECK");
     const hasSrcFiltNow = Boolean(
-      ef.milledBy || ef.milledByColor || ef.milledByName || ef.milledByType?.length ||
-      ef.revealedBy || ef.revealedByColor || ef.revealedByName || ef.revealedByType?.length
+      ef.milledBy || ef.milledByColor || ef.milledByName || ef.milledByFamily?.length || ef.milledByType?.length ||
+      ef.revealedBy || ef.revealedByColor || ef.revealedByName || ef.revealedByFamily?.length || ef.revealedByType?.length
     );
     if (!isReplaceKind && (isMillEv || isRevEv || hasSrcFiltNow)) {
       const srcSide = ef.revealedBy || ef.milledBy || "";
       const srcColRaw = ef.revealedByColor || ef.milledByColor || "";
       const srcCols = Array.isArray(srcColRaw) ? srcColRaw : (srcColRaw ? [srcColRaw] : []);
       const srcNm = ef.revealedByName || ef.milledByName || "";
+      const srcFamRaw = ef.revealedByFamily || ef.milledByFamily || "";
+      const srcFams = Array.isArray(srcFamRaw) ? srcFamRaw : (srcFamRaw ? [srcFamRaw] : []);
       const srcTypes = Array.isArray(ef.revealedByType) && ef.revealedByType.length ? ef.revealedByType : (Array.isArray(ef.milledByType) ? ef.milledByType : []);
       const sideLblMap = { self: "自己", self_oracle: "自己《神託》", opponent: "對手", any: "雙方" };
       const sParts = [];
       if (srcSide) sParts.push(sideLblMap[srcSide] || srcSide);
       if (srcCols.length) sParts.push(`${srcCols.join("/")}色`);
+      if (srcFams.length) sParts.push(`系統「${srcFams.join("/")}」`);
       if (srcNm) sParts.push(`「${srcNm}」`);
       if (srcTypes.length) sParts.push(srcTypes.map(t => TYPE_SHORT_MAP[t] || t).join("/"));
       const srcSummary = sParts.length ? `${sParts.join("")}效果` : "";
@@ -46870,6 +47096,7 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
         const colSet = new Set(srcCols);
         const tpSet = new Set(srcTypes);
         let nmVal = srcNm;
+        let famArr = [...srcFams];
         const sideS = el("select", { className: "bsee-select" }, [
           ["self", "自己效果 (self)"],
           ["self_oracle", "僅自己《神託》／《真・神託》 (self_oracle)"],
@@ -46896,13 +47123,17 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
           cb.onchange = () => { if (cb.checked) tpSet.add(tk); else tpSet.delete(tk); };
           tpWrap.appendChild(el("label", {}, [cb, tl]));
         });
+        const famI = el("input", { className: "bsee-input", value: arrToCsv(famArr), placeholder: "例：神星, 烈火（點上方金色膠囊免打字）" });
+        famI.oninput = () => { famArr = csvToArr(famI.value); };
         const nmI = el("input", { className: "bsee-input", value: nmVal, placeholder: "例：ヘルメス / 契約神ヤマトタケル（點上方膠囊免打字）" });
         nmI.oninput = () => { nmVal = nmI.value.trim(); };
         const pickHost = el("div");
         const renderPick = () => {
           pickHost.replaceChildren(buildCatalogQuickPickSection({
-            mode: "name",
+            mode: "both",
+            getFamilies: () => famArr,
             getNames: () => nmVal ? [nmVal] : [],
+            onToggleFamily: (f) => { const s = new Set(famArr); if (s.has(f)) s.delete(f); else s.add(f); famArr = [...s]; famI.value = famArr.join(", "); renderPick(); },
             onToggleName: (n) => { nmVal = nmVal === n ? "" : n; nmI.value = nmVal; renderPick(); }
           }));
         };
@@ -46913,11 +47144,12 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
           colWrap,
           makeField("限定來源卡種（如限「創界神Nexus」效果）", tpWrap),
           pickHost,
+          makeField("限定來源系統 (milledByFamily / revealedByFamily)", famI),
           makeField("限定來源卡名包含", nmI),
           el("div", { style: { display: "flex", justifyContent: "space-between", gap: "6px", paddingTop: "6px", borderTop: "1px solid rgba(212,177,106,0.22)" } }, [
             el("button", { type: "button", className: "bsee-btn danger", text: "清空來源條件", onclick: () => {
               close();
-              updEf({ milledBy: undefined, milledByColor: undefined, milledByName: undefined, milledByType: undefined, revealedBy: undefined, revealedByColor: undefined, revealedByName: undefined, revealedByType: undefined });
+              updEf({ milledBy: undefined, milledByColor: undefined, milledByName: undefined, milledByFamily: undefined, milledByType: undefined, revealedBy: undefined, revealedByColor: undefined, revealedByName: undefined, revealedByFamily: undefined, revealedByType: undefined });
             } }),
             el("button", { type: "button", className: "bsee-btn primary", text: "✓ 套用來源條件", onclick: () => {
               close();
@@ -46926,8 +47158,9 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
               const tpOut = tpSet.size ? [...tpSet] : undefined;
               const nmOut = nmVal || undefined;
               const patch = {};
-              if (isRevEv || !isMillEv) { patch.revealedBy = side; patch.revealedByColor = colOut; patch.revealedByName = nmOut; patch.revealedByType = tpOut; }
-              if (isMillEv || !isRevEv) { patch.milledBy = side; patch.milledByColor = colOut; patch.milledByName = nmOut; patch.milledByType = tpOut; }
+              const famOut = famArr.length ? famArr : undefined;
+              if (isRevEv || !isMillEv) { patch.revealedBy = side; patch.revealedByColor = colOut; patch.revealedByName = nmOut; patch.revealedByFamily = famOut; patch.revealedByType = tpOut; }
+              if (isMillEv || !isRevEv) { patch.milledBy = side; patch.milledByColor = colOut; patch.milledByName = nmOut; patch.milledByFamily = famOut; patch.milledByType = tpOut; }
               updEf(patch);
             } })
           ])
