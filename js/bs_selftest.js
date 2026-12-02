@@ -4527,8 +4527,7 @@ id: "T114", group: "鉄騎皇專項", name: "效果編輯器自定義檢核：ar
 run: async () => {
 const m = window.__getBseeEditorMeta();
 assertCond(m.modifiers.includes("armorFromOppSymbols"), "MODIFIER_CATALOG 缺少 armorFromOppSymbols");
-const scriptTxt = Array.from(document.querySelectorAll("script")).map(s => s.textContent).join(" ");
-assertCond(scriptTxt.includes("exhaustedBySelfEffect"), "編輯器應包含 exhaustedBySelfEffect 旗標");
+assertCond(Array.isArray(m.flags) && m.flags.includes("exhaustedBySelfEffect"), "編輯器應包含 exhaustedBySelfEffect 旗標");
 return "編輯器鉄騎皇新欄位=OK";
 }
 },
@@ -4612,8 +4611,8 @@ gameState.p1_life = 3;
 BSGameBus.clearStandbyQueue();
 BSGameBus.emitAfter("AFTER_LIFE_REDUCED", { victimSide: "p1", owner: "p1", byOpponent: true, amount: 1 });
 assertCond(BSGameBus.getStandbyQueue().some(x => x.cardId === dai.id), "生命≤3且有契約神ヤマトタケル時，手牌ダイタイガ應入待機列");
-const scriptTxt = Array.from(document.querySelectorAll("script")).map(s => s.textContent).join(" ");
-assertCond(scriptTxt.includes("allTrashFamilies") && scriptTxt.includes("minOwnSymbolColors"), "效果編輯器必須包含 allTrashFamilies 與 minOwnSymbolColors");
+const em = window.__getBseeEditorMeta();
+assertCond(Array.isArray(em.conditions) && em.conditions.includes("allTrashFamilies") && em.conditions.includes("minOwnSymbolColors"), "效果編輯器必須包含 allTrashFamilies 與 minOwnSymbolColors");
 return "低血召喚+編輯器2新條件=OK";
 } finally {
 BSGameBus.clearStandbyQueue();
@@ -4695,8 +4694,7 @@ id: "T120", group: "紅契約專項", name: "效果編輯器自定義檢核：ma
 run: async () => {
 const m = window.__getBseeEditorMeta();
 assertCond(m.modifiers.includes("immuneToOppSpirit"), "MODIFIER_CATALOG 缺少 immuneToOppSpirit");
-const scriptTxt = Array.from(document.querySelectorAll("script")).map(s => s.textContent).join(" ");
-assertCond(scriptTxt.includes("maxOppCount"), "編輯器條件區應包含 maxOppCount");
+assertCond(Array.isArray(m.conditions) && m.conditions.includes("maxOppCount"), "編輯器條件區應包含 maxOppCount");
 return "編輯器紅契約新欄位=OK";
 }
 },
@@ -7670,6 +7668,66 @@ return "BSC50-CX01全減輕滿足召喚(6-3=3＆4-4=0)＋排除Magic＋精準扣
 window.__bsSelfTestAutoPick = prevPick;
 window.__bsSelfTestAutoChoose = prevChoose;
 tmpNums.forEach(n => window.catalogByNumber.delete(n));
+}
+}
+},
+{
+id: "T209", group: "v7.7.9 主介面與卡組視覺升級", name: "v7.7.9：頂部齒輪選單收納 4 大工具（卡組庫/卡池/效果編輯/卡背）＋ 全新「🃏 卡組」Coverflow（上方 P1/P2 ＋ 下方快速選單）",
+run: async () => {
+const gearBtn = document.getElementById("btn-tools-gear");
+const gearMenu = document.getElementById("bs-tools-gear-menu");
+const deckBtn = document.getElementById("btn-open-deck-showcase");
+assertCond(Boolean(gearBtn && gearMenu && deckBtn), "頂部列必須具備 #btn-tools-gear、#bs-tools-gear-menu 與 #btn-open-deck-showcase");
+for (const bid of ["btn-deck-vault", "btn-open-card-pool", "btn-open-effect-editor", "btn-custom-cardback"]) {
+assertCond(Boolean(gearMenu.querySelector(`#${bid}`)), `齒輪選單內必須收錄 #${bid}`);
+}
+try {
+window.closeToolsGearMenu();
+assertCond(gearMenu.classList.contains("hidden"), "齒輪選單預設必須收合");
+gearBtn.click();
+assertCond(!gearMenu.classList.contains("hidden") && gearBtn.getAttribute("aria-expanded") === "true", "點擊齒輪按鈕應展開選單");
+window.closeToolsGearMenu();
+
+assertCond(typeof window.openDeckShowcaseModal === "function" && typeof window.stepDeckShowcase === "function", "openDeckShowcaseModal / stepDeckShowcase 未掛載");
+await window.openDeckShowcaseModal();
+const modal = document.getElementById("bs-deck-showcase-modal");
+assertCond(Boolean(modal && !modal.classList.contains("hidden")), "開啟「🃏 卡組」後應顯示 #bs-deck-showcase-modal");
+assertCond(Boolean(document.getElementById("bs-ds-p1-btn") && document.getElementById("bs-ds-p2-btn")), "卡組面正上方必須具備載入 P1 與載入 P2 按鈕");
+const pickBtn = document.getElementById("bs-ds-picker-btn");
+const pickPop = document.getElementById("bs-ds-picker-popover");
+assertCond(Boolean(pickBtn && pickPop), "底部必須具備卡組目錄快速下拉小視窗");
+pickBtn.click();
+assertCond(!pickPop.classList.contains("hidden"), "點擊底部卡組目錄按鈕應彈出快速選取清單");
+return "齒輪收納4工具＋卡組Coverflow＋上方P1/P2＋下方快速選單 PASS";
+} finally {
+window.closeToolsGearMenu();
+window.closeDeckShowcaseModal();
+}
+}
+},
+{
+id: "T210", group: "v7.7.9 主介面與卡組視覺升級", name: "v7.7.9：全面改版「牌組組建」雙欄編輯（直入張數調整 ＋ 費用滑桿 ＋ 卡種統計 ＋ 右側「📝 添加描述」按鈕）",
+run: async () => {
+assertCond(typeof window.openUnifiedDeckBuilder === "function" && typeof window.openPoolBuilderDescriptions === "function", "openUnifiedDeckBuilder / openPoolBuilderDescriptions 未掛載");
+try {
+await openPoolDeckBuilder(true);
+const modal = document.getElementById("pool-deck-builder");
+assertCond(Boolean(modal && !modal.classList.contains("hidden")), "開啟牌組組建應顯示 #pool-deck-builder");
+const descBtn = document.getElementById("pool-builder-desc-btn");
+const costSlider = document.getElementById("pool-builder-cost-max");
+const typeStats = document.getElementById("pool-builder-type-stats");
+assertCond(Boolean(descBtn && descBtn.closest(".pool-builder-right")), "右側「目前牌組」區必須包含「📝 添加描述」按鈕 (#pool-builder-desc-btn)");
+assertCond(Boolean(costSlider && typeStats), "牌組組建必須包含費用滑桿 (#pool-builder-cost-max) 與卡種統計 (#pool-builder-type-stats)");
+const sampleCard = (Array.isArray(catalogEntries) ? catalogEntries : []).find(c => c && c.image);
+if (sampleCard) {
+addPoolBuilderCard(sampleCard);
+assertCond((document.getElementById("pool-builder-right-count")?.textContent || "") === "1", "點擊加入 1 張卡後，右側目前牌組計數應即時更新為 1");
+const qtyCircle = document.querySelector("#pool-builder-deck .bspb2-qty-circle");
+assertCond(Boolean(qtyCircle), "右欄卡牌必須渲染圓形張數徽章");
+}
+return "改版牌組組建雙欄＋費用滑桿＋卡種統計＋右側添加描述按鈕 PASS";
+} finally {
+closePoolDeckBuilder();
 }
 }
 }

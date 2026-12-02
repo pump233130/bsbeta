@@ -2228,6 +2228,7 @@ const e=document.getElementById("deck-vault-modal");
 e&&e.classList.add("hidden")
 }
 async function openDeckEditorModal(e) {
+if(typeof window.openUnifiedDeckBuilder==="function")return window.openUnifiedDeckBuilder(e);
 let t=await getDeckFromVaultDB(e);
 if(!t)return void showNotice("找不到要編輯的卡組！");
 window.globalCloudDecksCache?.[e]&&window.fetchGlobalDeckEntriesFromCloud&&(t=await window.fetchGlobalDeckEntriesFromCloud(e)||t),currentEditingDeckId=t.id,currentEditingEntries=await prepareTurnEntries(getDeckEntriesFromRecord(t)),currentEditingCoverImage=t.coverImage||currentEditingEntries[0]?.imgBase64||"";
@@ -2296,7 +2297,7 @@ o?o.count=(parseInt(o.count,10)||0)+1:currentEditingEntries.push( {
 imgBase64:t,count:1,name:e.name.replace(/\.[^.]+$/,""),catalogNumber:extractCardNumberFromFilename(e.name)
 })
 }
-renderDeckEditorGrid()
+if(document.getElementById("pool-deck-builder")&&!document.getElementById("pool-deck-builder").classList.contains("hidden")&&typeof window.syncExtraImagesIntoPoolBuilder==="function"){window.syncExtraImagesIntoPoolBuilder(currentEditingEntries);}else{renderDeckEditorGrid();}
 }
 catch(e) {
 console.error("Add extra card image failed:",e),showNotice("讀取新增卡圖失敗。")

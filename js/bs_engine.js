@@ -5526,7 +5526,7 @@ const bursts = evalQuery({ owner: "self", zones: ["burst"], families: node.query
 const picked = await promptCardPicker(bursts, { title: "選擇要立即發動的爆裂", max: 1, optional: node.optional, forceTray: true });
 if (!picked.length) return { ok: false };
 if (typeof window.activateReadyBurstCard === "function") {
-window.activateReadyBurstCard(picked[0].id, { syncTrigger: true, bypassCondition: true });
+await window.activateReadyBurstCard(picked[0].id, { syncTrigger: true, bypassCondition: true });
 }
 return { ok: true, cards: picked };
 }
@@ -7870,7 +7870,7 @@ return origSelectBlockerV61(blockerId);
 }
 const origActivateBurstV61 = window.activateReadyBurstCard;
 if (typeof origActivateBurstV61 === "function") {
-window.activateReadyBurstCard = async function (cardId) {
+window.activateReadyBurstCard = async function (cardId, opts = {}) {
 const bc = gameState.cards[cardId];
 if (bc && !isSyncing) {
 const trashTax = BSComputedState.getPlayerRestriction(bc.owner, "burstTaxEnemyTrashToDeck");
@@ -7893,7 +7893,7 @@ return;
 }
 }
 }
-return origActivateBurstV61(cardId);
+return origActivateBurstV61(cardId, opts);
 };
 }
 const GEMINI_KEY_STORAGE = "bs_gemini_api_key";

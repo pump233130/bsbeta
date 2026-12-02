@@ -503,6 +503,34 @@ schema: 28, customEdited: true, kind: "TRIGGERED", minLv: 1,
 events: ["AFTER_SUMMON"], header: "『召喚時』", script: null
 };
 }
+function updateValidationStatus() {
+const badge = document.getElementById("bsee-valid-badge");
+const saveBtn = document.getElementById("bsee-save-btn");
+if (!badge) return;
+if (activeTab === "json" && jsonParseErr) {
+badge.textContent = "❌ JSON 語法錯誤";
+badge.style.background = "rgba(127,29,29,0.85)";
+badge.style.borderColor = "#f87171";
+badge.style.color = "#fecaca";
+if (saveBtn) saveBtn.disabled = true;
+return;
+}
+const chk = window.BSRuleCompiler?.validate ? window.BSRuleCompiler.validate(draftEffects) : { ok: true, errors: [] };
+if (chk.ok) {
+badge.textContent = `✅ AST 驗證通過 (${draftEffects.length} 條)`;
+badge.style.background = "rgba(6,78,59,0.7)";
+badge.style.borderColor = "rgba(52,211,153,0.75)";
+badge.style.color = "#a7f3d0";
+if (saveBtn) saveBtn.disabled = !curCardNumber;
+} else {
+badge.textContent = `❌ 驗證失敗 (${chk.errors.length})`;
+badge.title = chk.errors.join("\n");
+badge.style.background = "rgba(127,29,29,0.85)";
+badge.style.borderColor = "#f87171";
+badge.style.color = "#fecaca";
+if (saveBtn) saveBtn.disabled = true;
+}
+}
 function renderTagChips() {
 const host = document.getElementById("bsee-tag-chips");
 if (!host) return;
@@ -888,7 +916,8 @@ window.__getBseeEditorMeta = () => ({
 events: EVENT_OPTIONS.map(x => x[0]),
 burstConditions: BURST_CONDITION_OPTIONS.map(x => x[0]),
 modifiers: MODIFIER_CATALOG.map(x => x[0]),
-flags: EFFECT_FLAG_DEFS.map(x => x[0])
+flags: EFFECT_FLAG_DEFS.map(x => x[0]),
+conditions: ["minCount", "maxCount", "maxOppCount", "ownCountLessThanOpp", "minLife", "maxLife", "maxOwnLife", "maxOppLife", "minTurnCount", "hasCardName", "hasFamily", "hasGodFamily", "onlyGodNexusName", "hasAdventSourceName", "hasAdventSourceColor", "minBraveCount", "minOwnSymbolColors", "minOwnFieldCount", "minOwnFieldCores", "maxOwnFieldCores", "minSelfCores", "maxSelfCores", "hasOwnMirage", "hasMirageColor", "soulCoreInTrash", "soulCoreInCount", "selfInOpenhand", "minHandCount", "maxHandCount", "minOpenhandCount", "maxEnemyTrashCount", "allTrashFamilies", "fromTrashUsed", "prevSucceeded", "prevZeroBpTriggered", "prevVanishedMin", "prevVanishedCount", "prevMovedCoresMin", "prevPlayedMinCost", "selfAttackingOnly", "ownAttackStep", "oppAttackStep", "anyAttackStep", "noOppBravedInBattle"]
 });
 const EFFECT_FLAG_DEFS = [
 ["isMirage", "🌌 僅幻境【設置中】生效", "🌌 幻境設置中"],
