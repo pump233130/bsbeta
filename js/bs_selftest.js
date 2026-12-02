@@ -7751,7 +7751,7 @@ window.stepDeckShowcase(1);
 const reused = beforeId ? document.querySelector(`#bs-ds-track .bsds-card[data-deck-id="${beforeId}"]`) : null;
 assertCond(reused === beforeCenter, "切換卡組時必須重用既有 DOM 卡組節點以觸發 CSS 左右滑動動畫");
 const infoAnim = document.getElementById("bs-ds-info-anim");
-assertCond(Boolean(infoAnim && (infoAnim.classList.contains("bsds-roll-up") || infoAnim.classList.contains("bsds-roll-down") || window.__bsSandboxSilent)), "切換卡組時下方名稱／資訊區塊必須觸發垂直上下滾動動畫");
+assertCond(Boolean(document.getElementById("bs-ds-name")?.classList.contains("bsds-reel-slot")), "下方牌組名稱必須為固定位置垂直滾筒槽 (.bsds-reel-slot)");
 }
 window.closeDeckShowcaseModal();
 
@@ -7802,6 +7802,38 @@ assertCond(pickList.firstElementChild === firstRowBefore, "快速滾動切換卡
 assertCond(typeof window.playDeckFlyToSlotAnimation === "function", "playDeckFlyToSlotAnimation 飛卡動畫函式未掛載");
 return "純淨卡圖＋金字P1/P2＋雙欄大預覽選單＋垂直滾動＋零重建流暢化＋飛卡過場 PASS";
 } finally {
+window.closeDeckShowcaseModal({ immediate: true });
+}
+}
+},
+{
+id: "T213", group: "v7.7.9 主介面與卡組視覺升級", name: "v7.8.2：iPad 卡片上直接左右拖動 ＋ 中央放大卡無裁切 ＋ 定點雙層垂直滾筒文字 ＋ 組牌點外空白退回卡組視窗",
+run: async () => {
+try {
+await window.openDeckShowcaseModal();
+const showcase = document.getElementById("bs-deck-showcase-modal");
+const track = document.getElementById("bs-ds-track");
+const stage = document.getElementById("bs-ds-stage");
+const trackCs = getComputedStyle(track);
+const stageCs = getComputedStyle(stage);
+assertCond(trackCs.overflow === "visible" && !String(trackCs.contain || "").includes("paint"), `卡組軌道不得使用 contain:paint 裁切中央放大卡（實得 overflow=${trackCs.overflow}, contain=${trackCs.contain}）`);
+assertCond(stageCs.touchAction === "none" && trackCs.touchAction === "none", `iPad 滑動軌道須設 touch-action:none（實得 stage=${stageCs.touchAction}, track=${trackCs.touchAction}）`);
+for (const sid of ["bs-ds-counter", "bs-ds-meta", "bs-ds-name", "bs-ds-tags"]) {
+assertCond(Boolean(document.getElementById(sid)?.classList.contains("bsds-reel-slot")), `#${sid} 應為固定槽位滾筒容器 (.bsds-reel-slot)`);
+}
+if (deckShowcaseDecks.length >= 1) {
+await window.editShowcaseActiveDeck();
+} else {
+await openPoolDeckBuilder(true);
+}
+const pb = document.getElementById("pool-deck-builder");
+assertCond(!pb.classList.contains("hidden") && !showcase.classList.contains("hidden"), "從卡組視窗進入牌組組建時，後方卡組視窗必須維持開啟");
+pb.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+pb.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+assertCond(pb.classList.contains("hidden") && !showcase.classList.contains("hidden"), "點擊牌組組建外部空白時應取消組牌視窗並停留在卡組預覽，不得退回主介面");
+return "iPad卡片拖動＋零裁切軌道＋定點滾筒文字＋組牌點外退回卡組視窗 PASS";
+} finally {
+closePoolDeckBuilder();
 window.closeDeckShowcaseModal({ immediate: true });
 }
 }
