@@ -37,7 +37,9 @@
   }
 
   function getShellState() {
-    return root.gameState || null;
+    if (root.gameState) return root.gameState;
+    try { if (typeof gameState !== "undefined" && gameState) return gameState; } catch (_e) {}
+    return null;
   }
 
   function getLocalViewerRole(shellState) {
@@ -324,8 +326,27 @@
       }
     }
 
-    // Cards
-    for (const [id, c] of Object.entries(st.cards || {})) {
+    // Cards — preserve p1Deck/p2Deck shuffled order before remaining cards
+    const orderedIds = [];
+    const seenIds = new Set();
+    for (const dk of ["p1Deck", "p2Deck"]) {
+      if (Array.isArray(st[dk])) {
+        for (const did of st[dk]) {
+          if (did && st.cards?.[did] && !seenIds.has(did)) {
+            seenIds.add(did);
+            orderedIds.push(did);
+          }
+        }
+      }
+    }
+    for (const id of Object.keys(st.cards || {})) {
+      if (!seenIds.has(id)) {
+        seenIds.add(id);
+        orderedIds.push(id);
+      }
+    }
+    for (const id of orderedIds) {
+      const c = st.cards?.[id];
       if (!c) continue;
       const owner = c.owner === "p2" ? "p2" : "p1";
       const { zone, zoneOwner } = parseShellZone(c.zone, c, st);
@@ -1012,6 +1033,13 @@
     if (outcome?.skippedTurnPlayer && typeof root.showNotice === "function") {
       root.showNotice(`⏭️ 效果生效：已跳過 ${outcome.skippedTurnPlayer.toUpperCase()} 的回合！`);
     }
+    if (!opts.skipAutoTurn && !opts.skipBanner && !root.__bsSandboxSilent && !isManualGateActive()) {
+      const nextOwner = st.activeTurnPlayer === "p2" ? "p2" : "p1";
+      const viewer = getLocalViewerRole(st);
+      if ((viewer === "spectator" || viewer === nextOwner) && typeof root.scheduleAutoTurnAfterEndTurn === "function") {
+        root.scheduleAutoTurnAfterEndTurn(nextOwner);
+      }
+    }
   }
 
   function dispatch(command, opts = {}) {
@@ -1118,6 +1146,9 @@
   function onManualModeChanged(enabled) {
     const st = getShellState();
     if (enabled) {
+      if (typeof root.cancelAutoTurnSequence === "function") {
+        root.cancelAutoTurnSequence();
+      }
       _authoritativeV2State = null;
       _activeRemotePrompt = null;
       _pendingOutboundPromptResponse = null;
@@ -3053,7 +3084,8 @@
       type: "SET_BURST",
       player,
       cardId,
-      replaceExisting: opts.replaceExisting !== false
+      replaceExisting: opts.replaceExisting !== false,
+      ...makeStep24TriggerOpts(opts)
     }, { ...opts, shellState: st, reuseAuthoritative: false });
 
     if (!root.__bsSandboxSilent && res.status === "FULL" && typeof root.playMirageOrbitEffect === "function") {
@@ -3207,9 +3239,10 @@
       const wrappedBuild = function () {
         const payload = baseBuildPayload.apply(this, arguments);
         if (payload && typeof payload === "object") {
-          if (Array.isArray(payload.cards) && root.gameState?.cards) {
+          const stNow = getShellState();
+          if (Array.isArray(payload.cards) && stNow?.cards) {
             payload.cards.forEach(c => {
-              const local = root.gameState.cards[c.id];
+              const local = stNow.cards[c.id];
               if (local) {
                 if (local.leftHostId) c.leftHostId = local.leftHostId;
                 if (local.rightHostId) c.rightHostId = local.rightHostId;
@@ -3217,7 +3250,7 @@
               }
             });
           }
-          const patch = buildOutboundSyncPatch(root.gameState);
+          const patch = buildOutboundSyncPatch(stNow);
           if (patch) Object.assign(payload, patch);
         }
         return payload;
@@ -3231,14 +3264,15 @@
     // 2. Hook window.applyGameState to unify remote FX replay, attachment metadata & v2 state sync
     const baseApply = typeof root.applyGameState === "function" ? root.applyGameState : null;
     root.applyGameState = function (state) {
-      const prevTs = root.gameState?.lastActionEffect?.timestamp;
-      if (typeof state?.turnCount === "number" && state.turnCount >= 1 && root.gameState) {
-        root.gameState.turnCount = state.turnCount;
+      const stNow = getShellState();
+      const prevTs = stNow?.lastActionEffect?.timestamp;
+      if (typeof state?.turnCount === "number" && state.turnCount >= 1 && stNow) {
+        stNow.turnCount = state.turnCount;
       }
       if (baseApply) baseApply.apply(this, arguments);
-      if (Array.isArray(state?.cards) && root.gameState?.cards) {
+      if (Array.isArray(state?.cards) && stNow?.cards) {
         state.cards.forEach(c => {
-          const local = root.gameState.cards[c.id];
+          const local = stNow.cards[c.id];
           if (local) {
             local.leftHostId = c.leftHostId || null;
             local.rightHostId = c.rightHostId || null;
@@ -3252,7 +3286,7 @@
       if (typeof root.updateTurnCounterUI === "function") root.updateTurnCounterUI();
       if (typeof root.refreshFieldStats === "function") root.refreshFieldStats();
       if (typeof root.replayRemoteActionEffects === "function") root.replayRemoteActionEffects(prevTs, state);
-      handleRemotePayload(state, root.gameState);
+      handleRemotePayload(state, stNow);
     };
 
     // 3. Hook setFullManualMode to guarantee clean single-gate purge when entering manual mode
@@ -3460,9 +3494,10 @@
     };
 
     const baseSetPhase = typeof root.setGamePhase === "function" ? root.setGamePhase : null;
-    root.setGamePhase = function (phaseKey) {
+    root.setGamePhase = function (phaseKey, opts) {
+      if (typeof root.cancelAutoTurnSequence === "function") root.cancelAutoTurnSequence();
       if (isManualGateActive()) return baseSetPhase ? baseSetPhase.apply(this, arguments) : { status: "BYPASSED", bypassed: true };
-      return setGamePhaseV2(phaseKey);
+      return setGamePhaseV2(phaseKey, opts || {});
     };
 
     const baseEndTurn = typeof root.endTurnPhase === "function" ? root.endTurnPhase : null;
@@ -3518,7 +3553,10 @@
           (dstParsed.zone === "mirage" || dstParsed.zone === "burst")
         ) {
           const playPayOn = typeof root.isPlayPaymentEnabled === "function" && root.isPlayPaymentEnabled();
-          const wantMirage = Boolean(options?.asMirage || (!card.isFaceDown && isCardMirageCandidate(card)));
+          const isMirageCand = isCardMirageCandidate(card);
+          const wantMirage = options?.asBurst
+            ? false
+            : Boolean(options?.asMirage || (!card.isFaceDown && isMirageCand));
           if (wantMirage && curZone.startsWith("hand-")) {
             const perm = validateBoardPlayEntry(id, st);
             if (!perm.allowed) {
@@ -3526,10 +3564,11 @@
               return false;
             }
           }
-          if (options?.asMirage || options?.asBurst || root.__bsBypassPlayPayment || !playPayOn) {
-            return wantMirage
-              ? setMirageV2(id, { paidCost: Number(options?.paidCost || 0) })
-              : setBurstV2(id);
+          if (!wantMirage) {
+            return setBurstV2(id);
+          }
+          if (options?.asMirage || root.__bsBypassPlayPayment || !playPayOn) {
+            return setMirageV2(id, { paidCost: Number(options?.paidCost || 0) });
           }
         }
 
@@ -3624,8 +3663,60 @@
       try { releaseBraves = wrappedReleaseBraves; } catch (_e) {}
     }
 
-    // 10. Clean up v2 runtime on game reset
+    // 10. Wire card:afterMove summon/deploy triggers (+ core placement before SBA) & clean up on reset
     if (root.BSHookRegistry && typeof root.BSHookRegistry.register === "function") {
+      root.BSHookRegistry.register("card:afterMove", ({ id, card, prevZone, targetZone, options }) => {
+        if (
+          isManualGateActive() ||
+          root.isSyncing ||
+          options?.__v2Direct ||
+          options?.skipSummonTrigger ||
+          options?.__braveCombineHostId ||
+          options?.__reviveSoulState ||
+          options?.fromAdvent ||
+          options?.fromManifest
+        ) {
+          return;
+        }
+        if (!card || card.zone !== targetZone || card.isFaceDown || card.isSoulState || card.braveHostId || card.adventHostId) {
+          return;
+        }
+        const prev = String(prevZone || "");
+        const dst = String(targetZone || "");
+        const fromBoard = prev.startsWith("field-") || prev.startsWith("zone-god-");
+        const toBoard = dst.startsWith("field-") || dst.startsWith("zone-god-");
+        if (fromBoard || !toBoard || !/^(hand-|zone-openhand-|zone-trash-|zone-burst-|reveal-|deck-)/.test(prev)) {
+          return;
+        }
+
+        const cat = root.catalogByNumber?.get(String(card.catalogNumber || "").trim().toUpperCase())
+          || (typeof root.lookupCatalog === "function" ? root.lookupCatalog(card) : null);
+        const cType = String(cat?.type || "").trim();
+        if (/^magic$/i.test(cType)) return;
+
+        const isNexusLike = dst.startsWith("zone-god-")
+          || /nexus|創界神|ネクサス/i.test(cType)
+          || (typeof root.isNexusCard === "function" && root.isNexusCard(card));
+
+        const fireSummon = () => {
+          const curSt = getShellState();
+          const curCard = curSt?.cards?.[id];
+          if (!curCard || !(curCard.zone?.startsWith("field-") || curCard.zone?.startsWith("zone-god-"))) return;
+          summonOrDeployCard(id, {
+            alreadyOnBoard: true,
+            fromZone: parseShellZone(prev, curCard, curSt).zone,
+            byEffect: Boolean(options?.byEffect),
+            force: true
+          });
+        };
+
+        if (!isNexusLike && dst.startsWith("field-") && typeof root.promptSummonCorePlacement === "function" && !root.__bsSandboxSilent) {
+          root.promptSummonCorePlacement(id, fireSummon);
+        } else {
+          fireSummon();
+        }
+      }, { id: "v2Bridge:afterMoveSummon", priority: 60 });
+
       root.BSHookRegistry.register("reset:before", () => {
         BSUIBridge.resetBridgeState();
       }, { id: "v2Bridge:beforeReset", priority: 20 });
@@ -3691,6 +3782,7 @@
     getAuthoritativeState: () => _authoritativeV2State,
     setAuthoritativeState: (st) => { _authoritativeV2State = st || null; },
     getActiveRemotePrompt: () => _activeRemotePrompt,
+    hasPendingPrompt: () => Boolean(_authoritativeV2State?.v2?.pendingPrompt || _activeRemotePrompt),
     resetBridgeState: () => {
       _authoritativeV2State = null;
       _activeRemotePrompt = null;

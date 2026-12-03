@@ -93,6 +93,7 @@ p1:null,p2:null
 p1:"",p2:""
 },viewMode:"SPECTATOR"
 };
+window.gameState=gameState;
 let controlMode="PC",deviceMode="PC",activePreviewCardId=null,activePreviewTargetEl=null,previewCardScale=1,isBottomHandPinned=!0;
 const FULL_MANUAL_STORAGE_KEY="bs_full_manual_mode_v1";
 let fullManualMode=(()=>{try{return localStorage.getItem(FULL_MANUAL_STORAGE_KEY)==="1"}catch(e){return !1}})();
@@ -146,6 +147,7 @@ function releaseCardImage(e,t=!1) {
 cardHighResCache[e]&&URL.revokeObjectURL(cardHighResCache[e]),delete cardHighResCache[e],t||delete cardImageCache[e]
 }
 let draggedCard=null,draggedSoulOwner=null,draggedGodCoreCardId=null,draggedZoneCoreInfo=null,isDraggingCenterCore=!1,zOrderCounter=1,isSyncing=!1,currentModalInfo=null,pendingDeckDrop=null,pendingGodDrop=null,lastSeenShuffleTime=Date.now(),lastSeenLotteryTime=Date.now(),lastSeenActionEffectTime=Date.now(),lastRenderedViewMode=null,isLotteryRunning=!1,lotteryStepTimer=null;
+Object.defineProperty(window,"isSyncing",{configurable:!0,get(){return isSyncing},set(e){isSyncing=Boolean(e)}});
 const shuffleFlashTimers= {
 p1:null,p2:null
 },zeroLifeTimers= {
@@ -1826,6 +1828,7 @@ URL.revokeObjectURL(s),r(new Error("圖片無法解碼，請使用 JPG、PNG 或
 })
 }
 let catalogEntries=[],catalogRevision=null,catalogImage="",catalogImageFile=null,catalogBusy=!1,catalogImageVersion=0;
+Object.defineProperty(window,"catalogEntries",{configurable:!0,get(){return catalogEntries},set(e){catalogEntries=Array.isArray(e)?e:[]}});
 const catalogStatus=e=> {
 document.getElementById("card-db-status").textContent=e
 };
@@ -2662,6 +2665,8 @@ function flipCardFace(e,t=!1) {
 const o=gameState.cards[e];
 if(!o||!o.zone)return;
 if(!(o.zone.startsWith("field-")||o.zone.startsWith("zone-god-")||o.zone.startsWith("hand-")||o.zone.startsWith("zone-burst-")))return;
+const r=Boolean(o.zone.startsWith("zone-burst-")&&o.isFaceDown&&!o.v2IsMirage&&!isSyncing&&!(window.isFullManualMode&&window.isFullManualMode()));
+if(r&&"function"==typeof window.BSUIBridge?.activateBurstCard){const e2=window.BSUIBridge.activateBurstCard(e);if(e2&&"NONE"!==e2.status&&"BYPASSED"!==e2.status)return e2}
 o.isFaceDown=!o.isFaceDown;
 const a=document.getElementById(e);
 playCardFlip3DAnimation(e,()=> {
@@ -3407,7 +3412,7 @@ window.cardKeyCache.set(e,Promise.resolve("fnv_"+(h1>>>0).toString(16).padStart(
 return window.cardKeyCache.get(e);
 }
 async function indexCatalogImages() {
-window.catalogByNumber=new Map(catalogEntries.map(e=>[e.number,e])),window.catalogByImage=new Map,window.catalogByKey=new Map,await Promise.all(catalogEntries.map(async e=> {
+window.catalogByNumber=new Map(catalogEntries.map(e=>[e.number,e])),window.catalogByImage=new Map,window.catalogByKey=new Map,window.BSUIBridge?.invalidateCatalogCard?.(),await Promise.all(catalogEntries.map(async e=> {
 e.image&&window.catalogByImage.set(e.image,e);const t=e.imageKey||await cardImageKey(e.image);t&&window.catalogByKey.set(t,e);for(const t of e.imageKeys||[])window.catalogByKey.set(t,e)
 })),await indexCatalogVisuals(),refreshTurnCounts(),refreshTurnImages(),refreshFieldStats(),descriptionDeck&&renderDeckDescriptions(),translationCard&&renderTranslation()
 }

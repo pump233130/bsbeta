@@ -813,6 +813,74 @@
   let phaseBannerClosing = false;
   root.__lastSeenPhaseBannerId = root.__lastSeenPhaseBannerId || "";
 
+  let autoTurnEnabled = true;
+  try {
+    if (typeof localStorage !== "undefined" && localStorage.getItem("bs_autoturn_enabled") === "0") {
+      autoTurnEnabled = false;
+    }
+  } catch (_e) {}
+  let autoTurnRunId = 0;
+  const activeBannerWaiters = new Set();
+  let pendingEndTurnAutoTimer = null;
+  let pendingEndTurnAutoFn = null;
+
+  root.isAutoTurnEnabled = function () {
+    return Boolean(autoTurnEnabled);
+  };
+
+  root.toggleAutoTurnEnabled = function () {
+    autoTurnEnabled = !autoTurnEnabled;
+    try {
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem("bs_autoturn_enabled", autoTurnEnabled ? "1" : "0");
+      }
+    } catch (_e) {}
+    ensurePhaseBarMounted();
+    return autoTurnEnabled;
+  };
+
+  function flushBannerWaiters() {
+    if (pendingEndTurnAutoTimer) {
+      clearTimeout(pendingEndTurnAutoTimer);
+      pendingEndTurnAutoTimer = null;
+      const fn = pendingEndTurnAutoFn;
+      pendingEndTurnAutoFn = null;
+      if (typeof fn === "function") fn();
+    }
+    const list = [...activeBannerWaiters];
+    activeBannerWaiters.clear();
+    list.forEach(done => { try { done(); } catch (_e) {} });
+  }
+
+  function bannerWait(ms) {
+    if (root.__bsSandboxSilent || ms <= 0) return Promise.resolve();
+    return new Promise(resolve => {
+      let settled = false;
+      let timer = null;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        activeBannerWaiters.delete(done);
+        resolve();
+      };
+      activeBannerWaiters.add(done);
+      timer = setTimeout(done, ms);
+    });
+  }
+
+  root.cancelAutoTurnSequence = function () {
+    autoTurnRunId++;
+    if (pendingEndTurnAutoTimer) {
+      clearTimeout(pendingEndTurnAutoTimer);
+      pendingEndTurnAutoTimer = null;
+    }
+    pendingEndTurnAutoFn = null;
+    const list = [...activeBannerWaiters];
+    activeBannerWaiters.clear();
+    list.forEach(done => { try { done(); } catch (_e) {} });
+  };
+
   function ensurePhaseBarMounted() {
     if (typeof document === "undefined") return;
     const st = safeState();
@@ -835,7 +903,9 @@
         btn.title = `切換至「${ph.label}階段」（雙方即時同步）`;
         btn.onclick = e => {
           e.stopPropagation();
-          root.setGamePhase?.(ph.key);
+          const stNow = safeState();
+          const prevPh = String(stNow?.currentPhase || "START").toUpperCase();
+          root.setGamePhase?.(ph.key, { applyPhaseStepActions: prevPh !== ph.key });
         };
         bar.appendChild(btn);
       });
@@ -853,6 +923,23 @@
         root.openTempBuffModal?.();
       };
       endBtn.insertAdjacentElement("beforebegin", buffBtn);
+    }
+    let autoBtn = document.getElementById("btn-toggle-autoturn");
+    if (!autoBtn && endBtn) {
+      autoBtn = document.createElement("button");
+      autoBtn.id = "btn-toggle-autoturn";
+      autoBtn.type = "button";
+      autoBtn.className = "bs-autoturn-btn";
+      autoBtn.title = "開啟後：結束回合會自動依序執行 開始 ➔ Core ➔ 抽牌 ➔ 回復 ➔ 主要階段，並於偵測到特別階段效果時詢問是否發動";
+      autoBtn.onclick = e => {
+        e.stopPropagation();
+        root.toggleAutoTurnEnabled();
+      };
+      endBtn.insertAdjacentElement("beforebegin", autoBtn);
+    }
+    if (autoBtn) {
+      autoBtn.textContent = autoTurnEnabled ? "🤖 自動回合: ON" : "🤖 自動回合: OFF";
+      autoBtn.classList.toggle("is-off", !autoTurnEnabled);
     }
     if (buffBtn) {
       const cnt = Array.isArray(st.tempBuffs) ? st.tempBuffs.length : 0;
@@ -893,7 +980,10 @@
   root.ensurePhaseBarMounted = ensurePhaseBarMounted;
 
   function accelerateCurrentPhaseBanner() {
-    if (!phaseBannerWrapEl || !phaseBannerWrapEl.isConnected) return false;
+    if (!phaseBannerWrapEl || !phaseBannerWrapEl.isConnected) {
+      if (activeBannerWaiters.size > 0 || pendingEndTurnAutoTimer) flushBannerWaiters();
+      return false;
+    }
     phaseBannerAnims.forEach(a => {
       try { a.playbackRate = 6; } catch (_e) { try { a.finish(); } catch (_) {} }
     });
@@ -925,13 +1015,14 @@
         phaseBannerAnims = [];
       }
     }
+    flushBannerWaiters();
     return true;
   }
   root.accelerateCurrentPhaseBanner = accelerateCurrentPhaseBanner;
 
   if (typeof document !== "undefined") {
     document.addEventListener("pointerdown", () => {
-      if (phaseBannerWrapEl && phaseBannerWrapEl.isConnected) {
+      if ((phaseBannerWrapEl && phaseBannerWrapEl.isConnected) || activeBannerWaiters.size > 0 || pendingEndTurnAutoTimer) {
         accelerateCurrentPhaseBanner();
       }
     }, true);
@@ -1105,6 +1196,96 @@
     }
   };
 
+  async function waitForNoPendingPrompt(myRun) {
+    while (myRun === autoTurnRunId && !isManualMode() && root.BSUIBridge?.hasPendingPrompt?.()) {
+      await new Promise(r => setTimeout(r, 80));
+    }
+    return myRun === autoTurnRunId && !isManualMode();
+  }
+
+  async function runAutoTurnSequence(owner, skipCore = false) {
+    const myRun = ++autoTurnRunId;
+    const ow = owner === "p2" ? "p2" : "p1";
+    const ownerTag = skipCore
+      ? `${ow.toUpperCase()} 先攻第一回合（無 Core／攻擊階段）`
+      : `${ow.toUpperCase()} 回合`;
+
+    const stepPhase = async (phaseKey, bannerKey, applyActions, skipDispatch = false) => {
+      if (myRun !== autoTurnRunId || isManualMode()) return null;
+      const stNow = safeState();
+      const preTrash = Number(stNow?.[`${ow}_trash_core`] || 0);
+      const preSoulInTrash = stNow?.soulCoreLocation?.[ow] === "trash";
+      let res = null;
+      let actualBannerKey = bannerKey || phaseKey;
+
+      if (!skipDispatch && root.BSUIBridge && typeof root.BSUIBridge.setGamePhaseV2 === "function") {
+        res = root.BSUIBridge.setGamePhaseV2(phaseKey, {
+          force: true,
+          applyPhaseStepActions: Boolean(applyActions),
+          skipBanner: true
+        });
+        if (res?.status === "CANCELLED") return null;
+        if (res?.skippedMainStep) actualBannerKey = "ATTACK";
+      } else if (!skipDispatch && stNow) {
+        stNow.currentPhase = phaseKey;
+        ensurePhaseBarMounted();
+        root.updateAllUI?.();
+        root.updateRoomState?.();
+      }
+
+      if (phaseKey === "REFRESH" && (preTrash > 0 || preSoulInTrash) && !root.__bsSandboxSilent) {
+        const totalRec = preTrash + (preSoulInTrash ? 1 : 0);
+        if (typeof root.triggerCounterKeyFlash === "function") {
+          root.triggerCounterKeyFlash(`${ow}_trash_core`, -totalRec);
+          root.triggerCounterKeyFlash(`${ow}_reserve`, totalRec);
+        }
+        if (typeof root.playCoreTransferAnimation === "function") {
+          root.playCoreTransferAnimation(`trash-core-box-${ow}`, `reserve-box-${ow}`, `⟳ 回復階段 (+${totalRec} RESERVE)`, "refresh", totalRec);
+        }
+      }
+
+      ensurePhaseBarMounted();
+      playPhaseBannerCutIn(actualBannerKey, ownerTag, true);
+      if (res?.status === "PENDING_PROMPT" || root.BSUIBridge?.hasPendingPrompt?.()) {
+        if (!await waitForNoPendingPrompt(myRun)) return null;
+      }
+      await bannerWait(980);
+      if (myRun !== autoTurnRunId || isManualMode()) return null;
+      return res || { status: "FULL", phase: String(safeState()?.currentPhase || phaseKey).toLowerCase() };
+    };
+
+    if (skipCore) {
+      if (!await stepPhase("START", "FIRST_OPEN", false, false)) return false;
+      if (!await stepPhase("DRAW", "DRAW", true, false)) return false;
+      if (!await stepPhase("REFRESH", "REFRESH", true, false)) return false;
+      await stepPhase("MAIN", "MAIN", false, false);
+      return true;
+    }
+
+    if (!await stepPhase("START", "START", false, true)) return false;
+    if (!await stepPhase("CORE", "CORE", true, false)) return false;
+    if (!await stepPhase("DRAW", "DRAW", true, false)) return false;
+    if (!await stepPhase("REFRESH", "REFRESH", true, false)) return false;
+    await stepPhase("MAIN", "MAIN", false, false);
+    return true;
+  }
+  root.runAutoTurnSequence = runAutoTurnSequence;
+
+  root.scheduleAutoTurnAfterEndTurn = function (nextOwner) {
+    if (!autoTurnEnabled || isManualMode() || root.__bsSandboxSilent) return false;
+    if (pendingEndTurnAutoTimer) clearTimeout(pendingEndTurnAutoTimer);
+    pendingEndTurnAutoFn = () => {
+      runAutoTurnSequence(nextOwner, false);
+    };
+    pendingEndTurnAutoTimer = setTimeout(() => {
+      pendingEndTurnAutoTimer = null;
+      const fn = pendingEndTurnAutoFn;
+      pendingEndTurnAutoFn = null;
+      if (typeof fn === "function") fn();
+    }, 1050);
+    return true;
+  };
+
   root.startFirstTurnOpening = function (owner) {
     const st = safeState();
     if (!st) return;
@@ -1113,6 +1294,10 @@
     st.turnCount = 1;
     st.isFirstTurn = true;
     st.currentPhase = "START";
+    if (!isManualMode() && autoTurnEnabled && !root.__bsSandboxSilent && root.BSUIBridge && typeof root.BSUIBridge.setGamePhaseV2 === "function") {
+      runAutoTurnSequence(firstOwner, true);
+      return;
+    }
     if (!isManualMode() && root.BSUIBridge && typeof root.BSUIBridge.setGamePhaseV2 === "function") {
       root.BSUIBridge.setGamePhaseV2("START", { force: true, interactivePrompts: false });
       playPhaseBannerCutIn("FIRST_OPEN", `${firstOwner.toUpperCase()} 先攻第一回合（無 Core／攻擊階段）`, true);
@@ -1593,7 +1778,7 @@
   };
 
   root.getCardHandAccelEffects = function (card) {
-    if (!card || !card.zone?.startsWith("hand-")) return [];
+    if (!card || !(card.zone?.startsWith("hand-") || card.zone?.startsWith("zone-openhand-"))) return [];
     const st = safeState() || {};
     const ph = st.currentPhase || "";
     if (ph !== "ATTACK" && ph !== "MAIN") return [];
@@ -1873,6 +2058,12 @@
         break;
     }
   };
+
+  if (root.BSHookRegistry && typeof root.BSHookRegistry.register === "function") {
+    root.BSHookRegistry.register("reset:before", () => {
+      root.cancelAutoTurnSequence?.();
+    }, { id: "autoTurn:beforeReset", priority: 50 });
+  }
 
   if (typeof document !== "undefined") {
     ensurePhaseBarMounted();

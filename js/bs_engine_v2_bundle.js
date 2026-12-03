@@ -2858,6 +2858,27 @@ function opMoveCards(state, catalog, node, execCtx, helpers) {
         returnedCount: inst.zone === "deck" ? affectedIds.length : undefined
       });
 
+      const companionPayload = {
+        cardId: target.id,
+        targetCardId: target.id,
+        owner: inst.owner,
+        fromZone,
+        destZone: inst.zone,
+        byOwner: execCtx.owner,
+        byOwnEffect: execCtx.owner === inst.owner,
+        sourceCardId: execCtx.sourceCardId
+      };
+      if (evType === "AFTER_SUMMON") {
+        helpers.emitEvent(state, catalog, { type: "AFTER_ALLY_SUMMON", ...companionPayload });
+        helpers.emitEvent(state, catalog, { type: "AFTER_ENEMY_SUMMON", ...companionPayload });
+        helpers.emitEvent(state, catalog, { type: "AFTER_ALLY_PLAY_OR_TURN", ...companionPayload });
+      } else if (evType === "AFTER_DEPLOY") {
+        helpers.emitEvent(state, catalog, { type: "AFTER_ALLY_DEPLOY", ...companionPayload });
+        helpers.emitEvent(state, catalog, { type: "AFTER_ALLY_PLAY_OR_TURN", ...companionPayload });
+      } else if (evType === "AFTER_BURST_SET") {
+        helpers.emitEvent(state, catalog, { type: "AFTER_OWN_BURST_SET", ...companionPayload });
+      }
+
       // Emit hand-increase event outside draw phase for opponent Burst / Triggers!
       if (inst.zone === "hand" && fromZone !== "hand" && state.phase !== "draw") {
         helpers.emitEvent(state, catalog, {
@@ -5057,6 +5078,18 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
         cause: "block",
         sourceCardId: command.blockerId
       });
+      helpers.emitEvent(state, catalog, {
+        type: "AFTER_ALLY_BLOCKED",
+        battleId: b.battleId,
+        cardId: b.attackerId,
+        attackerId: b.attackerId,
+        blockerId: command.blockerId,
+        owner: b.attackerPlayer,
+        byOwner: player,
+        byOwnEffect: false,
+        cause: "block",
+        sourceCardId: command.blockerId
+      });
 
       b.step = "BLOCK_TRIGGERS";
       helpers.runPostEffectSBA(state, catalog);
@@ -5997,10 +6030,27 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
       helpers.emitEvent(state, catalog, {
         type: "AFTER_BURST_SET",
         cardId: inst.id,
+        owner: player,
         byOwner: player,
         byOwnEffect: false,
         sourceCardId: inst.id
       });
+      helpers.emitEvent(state, catalog, {
+        type: "AFTER_OWN_BURST_SET",
+        cardId: inst.id,
+        owner: player,
+        byOwner: player,
+        byOwnEffect: false,
+        sourceCardId: inst.id
+      });
+
+      helpers.runPostEffectSBA(state, catalog);
+      helpers.commitStandby(state);
+
+      if (!command.holdTriggers) {
+        const drainOut = helpers.drainCurrentTriggerFrame(state, catalog, triggerOpts);
+        if (drainOut.status === "PENDING_PROMPT") return drainOut;
+      }
 
       return createActionOutcome({ status: "FULL", requestedCount: 1, actualCount: 1, affectedIds: [inst.id] });
     }
@@ -7189,6 +7239,23 @@ function requestCardLeaveField(state, catalog, req) {
     snapshot
   });
 
+  if (req.destZone === "deck" || req.destZone === "deck_bottom") {
+    emitEvent(state, catalog, {
+      eventId,
+      type: "AFTER_CARD_RETURNED_TO_DECK",
+      cardId: req.cardId,
+      targetCardId: req.cardId,
+      owner: inst.controller,
+      fromZone: inst.zone,
+      destZone: req.destZone,
+      byOwner: req.byOwner || inst.owner,
+      byOwnEffect,
+      sourceCardId: req.sourceCardId || null,
+      returnedCount: 1,
+      snapshot
+    });
+  }
+
   if (!byOwnEffect) {
     emitEvent(state, catalog, {
       eventId,
@@ -7284,8 +7351,8 @@ function runPostEffectSBA(state, catalog) {
         continue;
       }
 
-      // 2. 0 BP destruction (covers both continuous aura -BP and temporary modifier -BP)
-      if (comp.effectiveBp <= 0 && (comp.type === "Spirit" || comp.type === "ContractSpirit" || comp.type === "Ultimate")) {
+      // 2. 0 BP destruction (covers both continuous aura -BP and temporary modifier -BP; skip uncataloged 0-BP cards)
+      if ((comp.baseBp > 0 || comp.braveBpBonus > 0) && comp.effectiveBp <= 0 && (comp.type === "Spirit" || comp.type === "ContractSpirit" || comp.type === "Ultimate")) {
         const res = requestCardLeaveField(state, catalog, {
           cardId: comp.id,
           destZone: "trash",
