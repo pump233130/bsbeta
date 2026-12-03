@@ -74,7 +74,8 @@ const CONTROL_NODE_TYPES = Object.freeze([
   "CHOOSE",
   "DERIVED_BARRIER",
   "TRAILING_MOD",
-  "REPEAT"
+  "REPEAT",
+  "PARAM_OVERRIDE"
 ]);
 
 const OP_TYPES = Object.freeze([
@@ -221,6 +222,7 @@ function createCardInstance({
   cores = 0,
   hasSoulCore = false,
   exhausted = false,
+  heavyExhausted = false,
   faceDown = false,
   side = "A",
   isSoulState = false,
@@ -242,6 +244,7 @@ function createCardInstance({
     cores,
     hasSoulCore: Boolean(hasSoulCore),
     exhausted: Boolean(exhausted),
+    heavyExhausted: Boolean(heavyExhausted),
     faceDown: Boolean(faceDown),
     side: side === "B" ? "B" : "A",
     isSoulState: Boolean(isSoulState),
@@ -525,6 +528,7 @@ function normalizeLevels(rawLevels) {
     .map(l => ({
       level: Number(l.level ?? l.lv ?? 1),
       core: Number(l.core ?? l.cores ?? 0),
+      count: l.count != null ? Number(l.count) : null,
       bp: Number(l.bp ?? 0)
     }))
     .sort((a, b) => a.level - b.level);
@@ -537,9 +541,9 @@ function getBaseMinMaintainCore(type, levels, isTwinBrave = false) {
     return lv3 ? Math.max(1, lv3.core) : 1;
   }
   if (type === "Brave") {
-    if (isTwinBrave && levels.length === 0) return 0;
     const lv1 = levels.find(l => l.level === 1) || levels[0];
-    return lv1 ? Math.max(1, lv1.core) : (isTwinBrave ? 0 : 1);
+    if (isTwinBrave) return lv1 ? Math.max(0, lv1.core) : 0;
+    return lv1 ? Math.max(1, lv1.core) : 1;
   }
   if (isSpiritLikeType(type)) {
     const lv1 = levels.find(l => l.level === 1) || levels[0];
@@ -596,7 +600,50 @@ function matchesFilter(cardComp, filter, sourceOwner) {
   return true;
 }
 
-function checkContinuousConditions(ef, sourceInst, sourceBase, state) {
+function checkWhileAttackingCondition(waRaw, requireSelfAttacking, sourceInst, state, cards) {
+  const atkId = state.v2?.activeBattle?.attackerId;
+  if (!atkId) return false;
+  const selfHostId = sourceInst.adventHostId || sourceInst.id;
+  if (requireSelfAttacking && atkId !== sourceInst.id && atkId !== selfHostId) return false;
+  if (!waRaw) return true;
+  if (waRaw === true) return atkId === sourceInst.id || atkId === selfHostId;
+  if (typeof waRaw !== "object") return true;
+
+  const atkComp = cards?.[atkId];
+  if (!atkComp) return false;
+  if (waRaw.owner === "opponent") {
+    if (atkComp.controller === sourceInst.controller) return false;
+  } else if (waRaw.owner !== "any") {
+    if (atkComp.controller !== sourceInst.controller) return false;
+  }
+  if (waRaw.selfOnly && atkId !== sourceInst.id && atkId !== selfHostId) return false;
+  if (Array.isArray(waRaw.types) && waRaw.types.length > 0) {
+    const okT = waRaw.types.some(t => {
+      const tl = String(t).toLowerCase();
+      return tl === atkComp.type.toLowerCase() || (tl === "spirit" && isSpiritLikeType(atkComp.type));
+    });
+    if (!okT) return false;
+  }
+  if (Array.isArray(waRaw.families) && waRaw.families.length > 0) {
+    if (!waRaw.families.some(f => atkComp.families.includes(f))) return false;
+  }
+  if (Array.isArray(waRaw.nameIncludes) && waRaw.nameIncludes.length > 0) {
+    const names = [atkComp.name, ...atkComp.aliasNames].map(s => String(s || "").normalize("NFKC").toLowerCase());
+    if (!waRaw.nameIncludes.some(n => {
+      const needle = String(n || "").normalize("NFKC").toLowerCase();
+      return names.some(cn => cn.includes(needle));
+    })) return false;
+  }
+  if (waRaw.pureColor && !(atkComp.colors.length === 1 && atkComp.colors[0] === waRaw.pureColor)) return false;
+  if (Array.isArray(waRaw.colors) && waRaw.colors.length > 0) {
+    if (!waRaw.colors.some(c => atkComp.colors.includes(c))) return false;
+  }
+  if (typeof waRaw.minCost === "number" && atkComp.printedCost < waRaw.minCost) return false;
+  if (typeof waRaw.maxCost === "number" && atkComp.printedCost > waRaw.maxCost) return false;
+  return true;
+}
+
+function checkContinuousConditions(ef, sourceInst, sourceBase, state, cards) {
   const cond = ef.conditions || {};
   const ownerState = state.players[sourceInst.controller];
   if (typeof cond.minCount === "number" && (ownerState?.count ?? 0) < cond.minCount) return false;
@@ -604,7 +651,9 @@ function checkContinuousConditions(ef, sourceInst, sourceBase, state) {
   if (cond.requireAdvent && (!sourceInst.underCardIds || sourceInst.underCardIds.length === 0)) return false;
   if (cond.requireSoulCore && !sourceInst.hasSoulCore) return false;
   if (cond.whileAttacking || cond.requireSelfAttacking) {
-    if (state.v2?.activeBattle?.attackerId !== sourceInst.id) return false;
+    if (!checkWhileAttackingCondition(cond.whileAttacking, cond.requireSelfAttacking, sourceInst, state, cards)) {
+      return false;
+    }
   }
   if (ef.phaseOwner === "self" && state.activePlayer !== sourceInst.controller) return false;
   if (ef.phaseOwner === "opponent" && state.activePlayer === sourceInst.controller) return false;
@@ -623,13 +672,27 @@ function createEmptyPlayerRestrictions() {
     noDeckMill: false,
     noDraw: false,
     cantSummon: false,
+    skipNextMainStep: false,
+    skipNextTurn: false,
+    suppressEnemyDrawNexus: false,
+    noSummonEffect: false,
     noLeaveFieldReplace: false,
     opponentLifeLocked: false,
+    selfLifeLocked: false,
     lifeCannotHitZeroByEffect: false,
     handImmuneToOppEffects: false,
     openhandProtected: false,
     godCoresProtected: false,
-    maxLifeLossPerAttack: null
+    maxLifeLossPerAttack: null,
+    immuneLifeLossBelowCost: 0,
+    lifeGuardExceptCost3to6: false,
+    lifeGuardLowCore: 0,
+    lifeGuardAttackerQueries: [],
+    blockTaxReturnSpirit: 0,
+    doubleBlockRequired: false,
+    cost5AttackBurnOne: false,
+    sagittNovaClashBurn: 0,
+    bpClashCoresToTrashRules: []
   };
 }
 
@@ -734,7 +797,7 @@ function computeBoardState(state, catalog) {
         unpreventable: false
       },
 
-      // Layer 5: Card-level Cannot restrictions
+      // Layer 5: Card-level Cannot restrictions & combat abilities
       restrictions: {
         cantBlock: false,
         cantAttack: false,
@@ -742,7 +805,9 @@ function computeBoardState(state, catalog) {
         unblockable: false,
         cannotMoveCores: false,
         cannotBeUsed: false,
-        noLeaveFieldReplace: false
+        noLeaveFieldReplace: false,
+        canBlockExhausted: false,
+        doubleBlockRequired: false
       },
 
       // Accumulation scratch
@@ -783,7 +848,8 @@ function computeBoardState(state, catalog) {
 
   // Preliminary Lv calculation for checking continuous effect minLv
   for (const comp of Object.values(cards)) {
-    comp.effectiveLv = computeLvFromCores(comp, 0, false);
+    const pCnt = state.players?.[comp.controller]?.count ?? 0;
+    comp.effectiveLv = computeLvFromCores(comp, 0, false, pCnt);
   }
 
   // =========================================================================
@@ -820,7 +886,7 @@ function computeBoardState(state, catalog) {
       const effLvForCheck = comp.adventHostId ? (cards[comp.adventHostId]?.effectiveLv ?? 0) : comp.effectiveLv;
       if (inFieldOrGod && !comp.isSoulState && minLv > 0 && effLvForCheck < minLv) continue;
 
-      if (!checkContinuousConditions(ef, inst, comp, state)) continue;
+      if (!checkContinuousConditions(ef, inst, comp, state, cards)) continue;
 
       // noStack deduplication (e.g. two BS45-X07 Hermes -> only apply once!)
       if (ef.limit?.noStack) {
@@ -952,6 +1018,8 @@ function computeBoardState(state, catalog) {
       if (m.cannotMoveCores) target.restrictions.cannotMoveCores = true;
       if (m.cannotBeUsed) target.restrictions.cannotBeUsed = true;
       if (m.noLeaveFieldReplace) target.restrictions.noLeaveFieldReplace = true;
+      if (m.canBlockExhausted) target.restrictions.canBlockExhausted = true;
+      if (m.doubleBlockRequired) target.restrictions.doubleBlockRequired = true;
     }
   }
 
@@ -961,7 +1029,8 @@ function computeBoardState(state, catalog) {
   for (const comp of Object.values(cards)) {
     // 3a. Effective Lv & minMaintainCore
     comp.minMaintainCore = computeMinMaintainCore(comp);
-    comp.effectiveLv = computeLvFromCores(comp, comp.lvCoreDelta, comp.treatAsMaxLv);
+    const pCnt = state.players?.[comp.controller]?.count ?? 0;
+    comp.effectiveLv = computeLvFromCores(comp, comp.lvCoreDelta, comp.treatAsMaxLv, pCnt);
 
     // 3b. Effective BP (single clamp 0 at the end; lv changes never wipe bpDelta)
     const lvEntry = comp.levels.find(l => l.level === comp.effectiveLv);
@@ -1024,15 +1093,19 @@ function computeMinMaintainCore(comp) {
   return Math.max(1, comp.baseMinMaintainCore + comp.lvCoreDelta);
 }
 
-function computeLvFromCores(comp, lvCoreDelta, treatAsMaxLv) {
+function computeLvFromCores(comp, lvCoreDelta, treatAsMaxLv, playerCount = 0) {
   if (!comp.levels || comp.levels.length === 0) return 0;
   if (treatAsMaxLv) return comp.levels[comp.levels.length - 1].level;
   let best = 0;
   for (const l of comp.levels) {
-    const req = isNexusLikeType(comp.type) && l.level === 1 && l.core === 0
-      ? Math.max(0, l.core + lvCoreDelta)
-      : Math.max(1, l.core + lvCoreDelta);
-    if (comp.cores >= req) best = l.level;
+    if (l.count != null) {
+      if (playerCount >= l.count) best = l.level;
+    } else {
+      const req = isNexusLikeType(comp.type) && l.level === 1 && l.core === 0
+        ? Math.max(0, l.core + lvCoreDelta)
+        : Math.max(1, l.core + lvCoreDelta);
+      if (comp.cores >= req) best = l.level;
+    }
   }
   return best;
 }
@@ -1083,10 +1156,17 @@ function applyPlayerLevelModifiers(m, entry, players) {
     if (m.noDeckMill) oppR.noDeckMill = true;
     if (m.noDraw) oppR.noDraw = true;
     if (m.cantSummon) oppR.cantSummon = true;
+    if (m.skipNextMainStep) oppR.skipNextMainStep = true;
+    if (m.skipNextTurn) oppR.skipNextTurn = true;
+    if (m.suppressEnemyDrawNexus) oppR.suppressEnemyDrawNexus = true;
+    if (m.noSummonEffect) oppR.noSummonEffect = true;
     if (m.noEndAttackStep) oppR.noEndAttackStep = true;
     if (m.noEndTurn) oppR.noEndTurn = true;
     if (m.noLeaveFieldReplace) oppR.noLeaveFieldReplace = true;
     if (m.opponentLifeLocked) oppR.opponentLifeLocked = true;
+    if (m.blockTaxReturnSpirit) {
+      oppR.blockTaxReturnSpirit = Math.max(oppR.blockTaxReturnSpirit || 0, Number(m.blockTaxReturnSpirit));
+    }
   }
 
   const selfR = players[selfId]?.restrictions;
@@ -1095,6 +1175,20 @@ function applyPlayerLevelModifiers(m, entry, players) {
     if (m.openhandProtected) selfR.openhandProtected = true;
     if (m.godCoresProtected) selfR.godCoresProtected = true;
     if (m.lifeCannotHitZeroByEffect) selfR.lifeCannotHitZeroByEffect = true;
+    if (m.selfLifeLocked) selfR.selfLifeLocked = true;
+    if (m.immuneLifeLossBelowCost) {
+      selfR.immuneLifeLossBelowCost = Math.max(selfR.immuneLifeLossBelowCost || 0, Number(m.immuneLifeLossBelowCost));
+    }
+    if (m.lifeGuardExceptCost3to6) selfR.lifeGuardExceptCost3to6 = true;
+    if (m.lifeGuardLowCore) {
+      selfR.lifeGuardLowCore = Math.max(selfR.lifeGuardLowCore || 0, Number(m.lifeGuardLowCore));
+    }
+    if (m.lifeGuardAttackerQuery) selfR.lifeGuardAttackerQueries.push(m.lifeGuardAttackerQuery);
+    if (m.cost5AttackBurnOne) selfR.cost5AttackBurnOne = true;
+    if (m.sagittNovaClashBurn) {
+      selfR.sagittNovaClashBurn = Math.max(selfR.sagittNovaClashBurn || 0, Number(m.sagittNovaClashBurn));
+    }
+    if (m.bpClashCoresToTrash) selfR.bpClashCoresToTrashRules.push(m.bpClashCoresToTrash);
     if (typeof m.maxLifeLossPerAttack === "number") {
       selfR.maxLifeLossPerAttack = selfR.maxLifeLossPerAttack === null
         ? m.maxLifeLossPerAttack
@@ -1343,29 +1437,486 @@ function canBraveAttachToHost(computed, braveId, hostId, slot = null) {
   __modules["./interpreter.js"] = function (exports, __req) {
 /**
  * Battle Spirits Engine v2 — AST Interpreter.
- * Covers all 7 control nodes and all 14 atomic Ops.
- * Pure synchronous execution with JSON-serializable pendingPrompt continuations.
+ * Covers all 8 control nodes (SEQ, IF, PAY_THEN, CHOOSE, DERIVED_BARRIER, TRAILING_MOD, REPEAT, PARAM_OVERRIDE)
+ * and all 14 atomic Ops with full formula evaluator, query filters, reveal_deck, reorder_cards,
+ * strict Layer 4 immunity, Layer 5 "Cannot" precedence, and JSON-serializable pendingPrompt continuations.
  */
 
 const { createActionOutcome, isSpiritLikeType, isNexusLikeType, normalizeLifetime } = __req("./schema.js");
-const { computeBoardState, canEffectAffectTarget, checkActionPermission } = __req("./computed_state.js");
+const { computeBoardState, canEffectAffectTarget, checkActionPermission, lookupCatalogCard } = __req("./computed_state.js");
 
-function evalExpr(expr, state, execCtx) {
-  if (typeof expr === "number") return expr;
-  const s = String(expr || "").trim();
-  const owner = execCtx.owner || "p1";
-  if (s === "ownCount()") return state.players[owner]?.count ?? 0;
-  if (s === "oppCount()") return state.players[owner === "p1" ? "p2" : "p1"]?.count ?? 0;
-  if (s === "returnedDeckCount()") return execCtx.event?.returnedCount ?? execCtx.vars?.returnedCount ?? 1;
-  const n = Number(s);
-  return Number.isFinite(n) ? n : 0;
+function otherPlayer(p) {
+  return p === "p1" ? "p2" : "p1";
 }
 
-function queryCards(state, computed, query, execCtx) {
-  if (!query || typeof query !== "object") return [];
-  const owner = execCtx.owner || "p1";
+function getCardCatalog(inst, catalog) {
+  if (!inst) return null;
+  const num = inst.side === "B" && inst.bSideCatalogNumber ? inst.bSideCatalogNumber : inst.catalogNumber;
+  return lookupCatalogCard(catalog, num) || lookupCatalogCard(catalog, inst.catalogNumber);
+}
 
-  if (query.card === "$self") {
+function normalizeZoneKey(z) {
+  if (z === "exclude") return "removed";
+  if (z === "deck_top" || z === "deck_bottom") return "deck";
+  return z;
+}
+
+// ===========================================================================
+// Safe Recursive Formula Evaluator (Zero eval / Function, 100% deterministic)
+// ===========================================================================
+function resolveCtxRef(refStr, execCtx) {
+  const m = String(refStr || "").trim().match(/^\$ctx\.([A-Za-z0-9_]+)(?:\[(\d+)\])?$/);
+  if (!m) return null;
+  const val = execCtx?.vars?.[m[1]];
+  if (m[2] !== undefined) {
+    return Array.isArray(val) ? (val[Number(m[2])] ?? null) : null;
+  }
+  return val ?? null;
+}
+
+function getZoneCards(state, computed, ownerKey, zoneKey, filterObj, execCtx) {
+  const selfOwner = execCtx.owner || "p1";
+  const targetOwner = ownerKey === "opponent" ? otherPlayer(selfOwner) : (ownerKey === "any" ? "any" : selfOwner);
+  const normZone = normalizeZoneKey(zoneKey);
+  const q = {
+    ...(filterObj && typeof filterObj === "object" ? filterObj : {}),
+    owner: targetOwner === "any" ? "any" : (targetOwner === selfOwner ? "self" : "opponent"),
+    zones: [normZone]
+  };
+  return queryCards(state, computed, q, execCtx);
+}
+
+function evalBuiltinFunc(name, args, state, computed, execCtx) {
+  const owner = execCtx.owner || "p1";
+  const opp = otherPlayer(owner);
+  const srcComp = execCtx.sourceCardId ? computed?.cards?.[execCtx.sourceCardId] : null;
+
+  switch (name) {
+    case "ownCount": return state.players[owner]?.count ?? 0;
+    case "oppCount": return state.players[opp]?.count ?? 0;
+    case "ownLife": return state.players[owner]?.life ?? 0;
+    case "oppLife": return state.players[opp]?.life ?? 0;
+    case "ownHandCount":
+      return Object.values(state.cards).filter(c => c.owner === owner && c.zone === "hand").length;
+    case "enemyHandCount":
+      return Object.values(state.cards).filter(c => c.owner === opp && c.zone === "hand").length;
+    case "ownOpenhandCount":
+      return Object.values(state.cards).filter(c => c.owner === owner && c.zone === "openhand").length;
+    case "enemyOpenhandCount":
+      return Object.values(state.cards).filter(c => c.owner === opp && c.zone === "openhand").length;
+    case "enemyHandAndOpenhandCount":
+      return Object.values(state.cards).filter(c => c.owner === opp && (c.zone === "hand" || c.zone === "openhand")).length;
+    case "ownFieldCores":
+      return Object.values(state.cards)
+        .filter(c => c.controller === owner && (c.zone === "field" || c.zone === "god") && !c.adventHostId)
+        .reduce((s, c) => s + Number(c.cores || 0), 0);
+    case "ownSetCardCount":
+      return Object.values(state.cards).filter(c => c.owner === owner && (c.zone === "burst" || c.zone === "mirage")).length;
+    case "enemyGodCount":
+      return Object.values(computed?.cards || {}).filter(c => c.controller === opp && c.isGrandwalker && c.zone === "god" && !c.isStandbyLeaving).length;
+    case "enemyTrashSpiritUltCount":
+      return Object.values(computed?.cards || {}).filter(c => c.owner === opp && c.zone === "trash" && (isSpiritLikeType(c.type) || c.type === "Ultimate")).length;
+    case "selfLv": return srcComp?.effectiveLv ?? 0;
+    case "selfCost": return srcComp?.combinedCost ?? 0;
+    case "selfBraveCount": return srcComp?.attachedBraveIds?.length ?? 0;
+    case "selfSymbols": return srcComp?.symbols ?? 0;
+    case "blockerSymbols": {
+      const bid = state.v2?.activeBattle?.blockerId || execCtx.event?.blockerId;
+      return bid ? (computed?.cards?.[bid]?.symbols ?? 0) : 0;
+    }
+    case "selfNameIncludes": {
+      const needle = String(args[0] ?? "");
+      if (!srcComp || !needle) return 0;
+      return [srcComp.name, ...(srcComp.aliasNames || [])].some(n => n.includes(needle)) ? 1 : 0;
+    }
+    case "returnedDeckCount":
+      return execCtx.event?.returnedCount ?? execCtx.vars?.returnedCount ?? (Array.isArray(execCtx.vars?.ret) ? execCtx.vars.ret.length : 1);
+    case "destroyedCount":
+    case "totalDestroyedCount":
+      return Array.isArray(execCtx.vars?.destroyed) ? execCtx.vars.destroyed.length : (execCtx.lastOutcome?.actualCount ?? 0);
+    case "len": {
+      const v = args[0];
+      if (Array.isArray(v)) return v.length;
+      if (typeof v === "string") return v.length;
+      return Number(v ? 1 : 0);
+    }
+    case "cardCost": {
+      const cid = Array.isArray(args[0]) ? args[0][0] : args[0];
+      return cid && computed?.cards?.[cid] ? computed.cards[cid].combinedCost : 0;
+    }
+    case "sumCost": {
+      const arr = Array.isArray(args[0]) ? args[0] : (args[0] ? [args[0]] : []);
+      return arr.reduce((s, cid) => s + (computed?.cards?.[cid]?.combinedCost ?? 0), 0);
+    }
+    case "zoneCardCount": {
+      const [owKey, zKey, filterObj] = args;
+      return getZoneCards(state, computed, owKey, zKey, filterObj, execCtx).length;
+    }
+    case "floor": return Math.floor(Number(args[0] ?? 0));
+    case "ceil": return Math.ceil(Number(args[0] ?? 0));
+    case "min": return Math.min(...args.map(a => Number(a ?? 0)));
+    case "max": return Math.max(...args.map(a => Number(a ?? 0)));
+    case "abs": return Math.abs(Number(args[0] ?? 0));
+    default: return 0;
+  }
+}
+
+function tokenizeExpr(str) {
+  const tokens = [];
+  let i = 0;
+  while (i < str.length) {
+    const ch = str[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (ch === "'" || ch === '"') {
+      const q = ch;
+      let val = "";
+      i++;
+      while (i < str.length && str[i] !== q) {
+        if (str[i] === "\\" && i + 1 < str.length) { i++; val += str[i++]; }
+        else val += str[i++];
+      }
+      if (str[i] === q) i++;
+      tokens.push({ type: "str", value: val });
+      continue;
+    }
+    const two = str.slice(i, i + 2);
+    if (["==", "!=", ">=", "<=", "&&", "||"].includes(two)) {
+      tokens.push({ type: "op", value: two });
+      i += 2;
+      continue;
+    }
+    if ("+-*/()?:,><{}[]".includes(ch)) {
+      tokens.push({ type: "punc", value: ch });
+      i++;
+      continue;
+    }
+    if (/[0-9]/.test(ch)) {
+      let num = "";
+      while (i < str.length && /[0-9.]/.test(str[i])) num += str[i++];
+      tokens.push({ type: "num", value: Number(num) });
+      continue;
+    }
+    if (ch === "$" && str.slice(i, i + 5) === "$ctx.") {
+      let ref = "";
+      while (i < str.length && /[A-Za-z0-9_$.\[\]]/.test(str[i])) ref += str[i++];
+      tokens.push({ type: "ctx", value: ref });
+      continue;
+    }
+    if (/[A-Za-z_]/.test(ch)) {
+      let id = "";
+      while (i < str.length && /[A-Za-z0-9_]/.test(str[i])) id += str[i++];
+      tokens.push({ type: "id", value: id });
+      continue;
+    }
+    i++;
+  }
+  return tokens;
+}
+
+function evalExpr(expr, state, execCtx, computed = null) {
+  if (typeof expr === "number") return Number.isFinite(expr) ? expr : 0;
+  if (typeof expr === "boolean") return expr ? 1 : 0;
+  const s = String(expr || "").trim();
+  if (!s) return 0;
+  const simpleNum = Number(s);
+  if (Number.isFinite(simpleNum)) return simpleNum;
+
+  const tokens = tokenizeExpr(s);
+  let pos = 0;
+  const peek = () => tokens[pos] || null;
+  const next = () => tokens[pos++] || null;
+
+  function parseTernary() {
+    let cond = parseOr();
+    if (peek()?.type === "punc" && peek().value === "?") {
+      next();
+      const tVal = parseTernary();
+      if (peek()?.type === "punc" && peek().value === ":") next();
+      const fVal = parseTernary();
+      return cond ? tVal : fVal;
+    }
+    return cond;
+  }
+  function parseOr() {
+    let left = parseAnd();
+    while (peek()?.type === "op" && peek().value === "||") {
+      next();
+      const right = parseAnd();
+      left = (left || right) ? 1 : 0;
+    }
+    return left;
+  }
+  function parseAnd() {
+    let left = parseCmp();
+    while (peek()?.type === "op" && peek().value === "&&") {
+      next();
+      const right = parseCmp();
+      left = (left && right) ? 1 : 0;
+    }
+    return left;
+  }
+  function parseCmp() {
+    let left = parseAdd();
+    while (peek() && ((peek().type === "op" && ["==", "!=", ">=", "<="].includes(peek().value)) || (peek().type === "punc" && (peek().value === ">" || peek().value === "<")))) {
+      const op = next().value;
+      const right = parseAdd();
+      if (op === "==") left = left == right ? 1 : 0;
+      else if (op === "!=") left = left != right ? 1 : 0;
+      else if (op === ">=") left = Number(left) >= Number(right) ? 1 : 0;
+      else if (op === "<=") left = Number(left) <= Number(right) ? 1 : 0;
+      else if (op === ">") left = Number(left) > Number(right) ? 1 : 0;
+      else if (op === "<") left = Number(left) < Number(right) ? 1 : 0;
+    }
+    return left;
+  }
+  function parseAdd() {
+    let left = parseMul();
+    while (peek()?.type === "punc" && (peek().value === "+" || peek().value === "-")) {
+      const op = next().value;
+      const right = parseMul();
+      left = op === "+" ? Number(left) + Number(right) : Number(left) - Number(right);
+    }
+    return left;
+  }
+  function parseMul() {
+    let left = parseUnary();
+    while (peek()?.type === "punc" && (peek().value === "*" || peek().value === "/")) {
+      const op = next().value;
+      const right = parseUnary();
+      left = op === "*" ? Number(left) * Number(right) : (Number(right) === 0 ? 0 : Number(left) / Number(right));
+    }
+    return left;
+  }
+  function parseUnary() {
+    if (peek()?.type === "punc" && peek().value === "-") {
+      next();
+      return -Number(parseUnary());
+    }
+    return parsePrimary();
+  }
+  function parseArray() {
+    next(); // [
+    const arr = [];
+    while (peek() && !(peek().type === "punc" && peek().value === "]")) {
+      arr.push(parseTernary());
+      if (peek()?.type === "punc" && peek().value === ",") next();
+    }
+    if (peek()?.value === "]") next();
+    return arr;
+  }
+  function parseObject() {
+    next(); // {
+    const obj = {};
+    while (peek() && !(peek().type === "punc" && peek().value === "}")) {
+      const keyTok = next();
+      const key = keyTok?.value;
+      if (peek()?.type === "punc" && peek().value === ":") next();
+      const val = parseTernary();
+      if (key !== undefined) obj[key] = val;
+      if (peek()?.type === "punc" && peek().value === ",") next();
+    }
+    if (peek()?.value === "}") next();
+    return obj;
+  }
+  function parsePrimary() {
+    const t = peek();
+    if (!t) return 0;
+    if (t.type === "num") { next(); return t.value; }
+    if (t.type === "str") { next(); return t.value; }
+    if (t.type === "ctx") { next(); return resolveCtxRef(t.value, execCtx); }
+    if (t.type === "punc" && t.value === "(") {
+      next();
+      const val = parseTernary();
+      if (peek()?.value === ")") next();
+      return val;
+    }
+    if (t.type === "punc" && t.value === "[") return parseArray();
+    if (t.type === "punc" && t.value === "{") return parseObject();
+    if (t.type === "id") {
+      next();
+      if (t.value === "true") return 1;
+      if (t.value === "false") return 0;
+      if (peek()?.type === "punc" && peek().value === "(") {
+        next();
+        const args = [];
+        while (peek() && !(peek().type === "punc" && peek().value === ")")) {
+          args.push(parseTernary());
+          if (peek()?.type === "punc" && peek().value === ",") next();
+        }
+        if (peek()?.value === ")") next();
+        return evalBuiltinFunc(t.value, args, state, computed, execCtx);
+      }
+      return execCtx?.vars?.[t.value] ?? 0;
+    }
+    next();
+    return 0;
+  }
+
+  try {
+    const res = parseTernary();
+    if (typeof res === "number") return Number.isFinite(res) ? res : 0;
+    if (typeof res === "boolean") return res ? 1 : 0;
+    const n = Number(res);
+    return Number.isFinite(n) ? n : 0;
+  } catch (_e) {
+    return 0;
+  }
+}
+
+// ===========================================================================
+// Unified Card Query Engine (All 489-card filter attributes)
+// ===========================================================================
+function cardMatchesSingleQuery(state, computed, catalog, c, query, execCtx) {
+  const owner = execCtx.owner || "p1";
+  const inst = state.cards[c.id];
+  const cat = catalog ? getCardCatalog(inst, catalog) : null;
+
+  if (c.isStandbyLeaving) return false;
+
+  // Handle special pseudo-zones: soul_state / advent_source / exclude
+  const rawZones = Array.isArray(query.zones) ? query.zones : [];
+  const wantsAdventSource = rawZones.includes("advent_source") || Boolean(query.includeUnderCards);
+  const wantsSoulState = rawZones.includes("soul_state") || Boolean(query.includeSoulState);
+  if (c.adventHostId && !wantsAdventSource) return false;
+  if (c.isSoulState && !wantsSoulState && !query.allowSoulState) return false;
+
+  if (query.owner === "self" && c.controller !== owner && c.owner !== owner) return false;
+  if (query.owner === "self" && (c.zone === "field" || c.zone === "god") && c.controller !== owner) return false;
+  if (query.owner === "self" && c.zone !== "field" && c.zone !== "god" && c.owner !== owner) return false;
+  if (query.owner === "opponent") {
+    const isOpp = (c.zone === "field" || c.zone === "god") ? c.controller !== owner : c.owner !== owner;
+    if (!isOpp) return false;
+  }
+  if (query.excludeSelf && c.id === execCtx.sourceCardId) return false;
+
+  if (rawZones.length > 0) {
+    const zoneMatch = rawZones.some(z => {
+      if (z === "soul_state") return Boolean(c.isSoulState);
+      if (z === "advent_source") return Boolean(c.adventHostId);
+      return normalizeZoneKey(z) === c.zone;
+    });
+    if (!zoneMatch) return false;
+  }
+
+  if (Array.isArray(query.types) && query.types.length > 0) {
+    const ok = query.types.some(t => {
+      const tl = String(t).toLowerCase();
+      const cl = c.type.toLowerCase();
+      return (
+        tl === cl ||
+        (tl === "spirit" && isSpiritLikeType(c.type)) ||
+        (tl === "nexus" && isNexusLikeType(c.type)) ||
+        ((tl === "god" || tl === "grandwalker") && c.isGrandwalker) ||
+        (tl === "burst" && (c.zone === "burst" || Boolean(cat?.effects?.some(e => e.burstSpec || e.events?.includes("ON_BURST")))))
+      );
+    });
+    if (!ok) return false;
+  }
+
+  if (Array.isArray(query.colors) && query.colors.length > 0) {
+    if (!query.colors.some(col => c.colors.includes(col))) return false;
+  }
+  if (query.pureColor) {
+    if (!(c.colors.length === 1 && c.colors[0] === query.pureColor)) return false;
+  }
+  if (Array.isArray(query.families) && query.families.length > 0) {
+    if (!query.families.some(f => c.families.includes(f))) return false;
+  }
+  if (Array.isArray(query.familiesAll) && query.familiesAll.length > 0) {
+    if (!query.familiesAll.every(f => c.families.includes(f))) return false;
+  }
+  if (Array.isArray(query.excludeFamilies) && query.excludeFamilies.length > 0) {
+    if (query.excludeFamilies.some(f => c.families.includes(f))) return false;
+  }
+  if (query.sameFamilyAs) {
+    const refId = query.sameFamilyAs === "$self" ? execCtx.sourceCardId : resolveCtxRef(query.sameFamilyAs, execCtx);
+    const refCard = refId ? computed.cards[Array.isArray(refId) ? refId[0] : refId] : null;
+    if (!refCard || !refCard.families.some(f => c.families.includes(f))) return false;
+  }
+
+  const allNames = [c.name, ...(c.aliasNames || [])];
+  if (Array.isArray(query.nameIncludes) && query.nameIncludes.length > 0) {
+    if (!query.nameIncludes.some(n => allNames.some(cn => cn.includes(n)))) return false;
+  }
+  if (query.excludeNameExact) {
+    const ex = Array.isArray(query.excludeNameExact) ? query.excludeNameExact : [query.excludeNameExact];
+    if (ex.some(n => allNames.includes(n))) return false;
+  }
+  if (query.excludeNameContains) {
+    const ex = Array.isArray(query.excludeNameContains) ? query.excludeNameContains : [query.excludeNameContains];
+    if (ex.some(n => allNames.some(cn => cn.includes(n)))) return false;
+  }
+
+  const costVal = query.printedCostOnly
+    ? c.printedCost
+    : ((query.ignoreBraveCost || query.baseCostOnly) ? c.effectiveCostNoBrave : c.combinedCost);
+  if (typeof query.exactCost === "number" && costVal !== query.exactCost) return false;
+  if (Array.isArray(query.exactCosts) && query.exactCosts.length > 0 && !query.exactCosts.includes(costVal)) return false;
+  if (typeof query.minCost === "number" && costVal < query.minCost) return false;
+  if (typeof query.maxCost === "number" && costVal > query.maxCost) return false;
+  if (query.maxCostExpr) {
+    const lim = evalExpr(query.maxCostExpr, state, execCtx, computed);
+    if (costVal > lim) return false;
+  }
+
+  const maxBpVal = query.maxBp ?? query.maxBP;
+  const minBpVal = query.minBp ?? query.minBP;
+  if (typeof maxBpVal === "number" && c.effectiveBp > maxBpVal) return false;
+  if (typeof minBpVal === "number" && c.effectiveBp < minBpVal) return false;
+  if (query.maxBpExpr || query.maxBPExpr) {
+    const lim = evalExpr(query.maxBpExpr || query.maxBPExpr, state, execCtx, computed);
+    if (c.effectiveBp > lim) return false;
+  }
+
+  if (typeof query.exactLv === "number" && c.effectiveLv !== query.exactLv) return false;
+  if (typeof query.minLv === "number" && c.effectiveLv < query.minLv) return false;
+  if (typeof query.maxLv === "number" && c.effectiveLv > query.maxLv) return false;
+
+  if (typeof query.exactCores === "number" && c.cores !== query.exactCores) return false;
+  if (typeof query.minCores === "number" && c.cores < query.minCores) return false;
+  if (typeof query.maxCores === "number" && c.cores > query.maxCores) return false;
+
+  if (typeof query.exactSymbols === "number" && c.symbols !== query.exactSymbols) return false;
+  if (typeof query.minSymbols === "number" && c.symbols < query.minSymbols) return false;
+  if (typeof query.maxSymbols === "number" && c.symbols > query.maxSymbols) return false;
+  if (query.maxSymbolsExpr) {
+    const lim = evalExpr(query.maxSymbolsExpr, state, execCtx, computed);
+    if (c.symbols > lim) return false;
+  }
+
+  if ((query.isBraved === true || query.requireBraved === true) && !c.isBraved) return false;
+  if (query.isBraved === false && c.isBraved) return false;
+  if ((query.exhausted === true || query.exhaustedOnly === true) && !c.exhausted) return false;
+  if ((query.exhausted === false || query.refreshedOnly === true) && c.exhausted) return false;
+  if (query.spiritStateOnly && !isSpiritLikeType(c.type)) return false;
+  if (query.turnableOnly && !(inst?.side === "A" && inst?.bSideCatalogNumber)) return false;
+
+  const ab = state.v2?.activeBattle;
+  if (query.attackingOnly && ab?.attackerId !== c.id) return false;
+  if (query.blockingOnly && ab?.blockerId !== c.id) return false;
+  if (query.battleParticipant && ab?.attackerId !== c.id && ab?.blockerId !== c.id) return false;
+
+  if (query.hasBurst) {
+    const hasB = Boolean(cat?.effects?.some(e => e.burstSpec || e.events?.includes("ON_BURST")) || /【(?:S|Ｓ)?(?:爆裂|バースト)/.test(cat?.effect || ""));
+    if (!hasB) return false;
+  }
+  if (query.hasSoulBurst) {
+    const hasSB = Boolean(/【(?:S|Ｓ)(?:爆裂|バースト)/.test(cat?.effect || ""));
+    if (!hasSB) return false;
+  }
+  if (query.hasKeyword) {
+    const kw = String(query.hasKeyword);
+    const txt = String(cat?.effect || "") + " " + (cat?.effects || []).map(e => e.header || "").join(" ");
+    if (!txt.includes(kw)) return false;
+  }
+
+  return true;
+}
+
+function queryCards(state, computed, query, execCtx, catalog = null) {
+  if (!query || typeof query !== "object") return [];
+
+  if (query.card === "$self" || query.selfOnly) {
     const c = execCtx.sourceCardId ? computed.cards[execCtx.sourceCardId] : null;
     return c && !c.isStandbyLeaving ? [c] : [];
   }
@@ -1374,66 +1925,56 @@ function queryCards(state, computed, query, execCtx) {
     const c = tid ? computed.cards[tid] : null;
     return c && !c.isStandbyLeaving ? [c] : [];
   }
-
-  const out = [];
-  for (const c of Object.values(computed.cards)) {
-    if (c.isStandbyLeaving) continue;
-    if (c.adventHostId && !query.includeUnderCards) continue;
-    if (query.owner === "self" && c.controller !== owner) continue;
-    if (query.owner === "opponent" && c.controller === owner) continue;
-    if (query.excludeSelf && c.id === execCtx.sourceCardId) continue;
-
-    if (Array.isArray(query.zones) && query.zones.length > 0) {
-      if (!query.zones.includes(c.zone)) continue;
-    }
-    if (Array.isArray(query.types) && query.types.length > 0) {
-      const ok = query.types.some(t => {
-        const tl = String(t).toLowerCase();
-        const cl = c.type.toLowerCase();
-        return (
-          tl === cl ||
-          (tl === "spirit" && isSpiritLikeType(c.type)) ||
-          (tl === "nexus" && isNexusLikeType(c.type)) ||
-          ((tl === "god" || tl === "grandwalker") && c.isGrandwalker)
-        );
-      });
-      if (!ok) continue;
-    }
-    if (Array.isArray(query.colors) && query.colors.length > 0) {
-      if (!query.colors.some(col => c.colors.includes(col))) continue;
-    }
-    if (query.pureColor) {
-      if (!(c.colors.length === 1 && c.colors[0] === query.pureColor)) continue;
-    }
-    if (Array.isArray(query.families) && query.families.length > 0) {
-      if (!query.families.some(f => c.families.includes(f))) continue;
-    }
-    if (Array.isArray(query.nameIncludes) && query.nameIncludes.length > 0) {
-      const names = [c.name, ...c.aliasNames];
-      if (!query.nameIncludes.some(n => names.some(cn => cn.includes(n)))) continue;
-    }
-    const costVal = query.printedCostOnly
-      ? c.printedCost
-      : ((query.ignoreBraveCost || query.baseCostOnly) ? c.effectiveCostNoBrave : c.combinedCost);
-    if (typeof query.minCost === "number" && costVal < query.minCost) continue;
-    if (typeof query.maxCost === "number" && costVal > query.maxCost) continue;
-    if (query.maxCostExpr) {
-      const lim = evalExpr(query.maxCostExpr, state, execCtx);
-      if (costVal > lim) continue;
-    }
-    if (typeof query.maxBp === "number" && c.effectiveBp > query.maxBp) continue;
-    if (typeof query.minBp === "number" && c.effectiveBp < query.minBp) continue;
-    if (typeof query.minLv === "number" && c.effectiveLv < query.minLv) continue;
-    if (typeof query.maxLv === "number" && c.effectiveLv > query.maxLv) continue;
-    if (typeof query.minSymbols === "number" && c.symbols < query.minSymbols) continue;
-    if (typeof query.maxSymbols === "number" && c.symbols > query.maxSymbols) continue;
-    if (query.isBraved === true && !c.isBraved) continue;
-    if (query.isBraved === false && c.isBraved) continue;
-    if (query.exhausted === true && !c.exhausted) continue;
-    if (query.exhausted === false && c.exhausted) continue;
-
-    out.push(c);
+  if (typeof query.card === "string" && query.card.startsWith("$ctx.")) {
+    const ref = resolveCtxRef(query.card, execCtx);
+    const ids = Array.isArray(ref) ? ref : (ref ? [ref] : []);
+    return ids.map(id => computed.cards[id]).filter(c => c && !c.isStandbyLeaving);
   }
+  if (typeof query.ref === "string" && query.ref.startsWith("$ctx.")) {
+    const ref = resolveCtxRef(query.ref, execCtx);
+    const ids = Array.isArray(ref) ? ref : (ref ? [ref] : []);
+    return ids.map(id => computed.cards[id]).filter(c => c && !c.isStandbyLeaving);
+  }
+  if (Array.isArray(query.anyOf) && query.anyOf.length > 0) {
+    const seen = new Set();
+    const merged = [];
+    for (const subQ of query.anyOf) {
+      for (const c of queryCards(state, computed, subQ, execCtx, catalog)) {
+        if (!seen.has(c.id)) {
+          seen.add(c.id);
+          merged.push(c);
+        }
+      }
+    }
+    return merged;
+  }
+
+  let out = [];
+  for (const c of Object.values(computed.cards)) {
+    if (cardMatchesSingleQuery(state, computed, catalog, c, query, execCtx)) {
+      out.push(c);
+    }
+  }
+
+  // Filter highestBP / lowestBP
+  if (query.highestBP && out.length > 1) {
+    const maxBp = Math.max(...out.map(c => c.effectiveBp));
+    out = out.filter(c => c.effectiveBp === maxBp);
+  } else if (query.lowestBP && out.length > 1) {
+    const minBp = Math.min(...out.map(c => c.effectiveBp));
+    out = out.filter(c => c.effectiveBp === minBp);
+  }
+
+  // Distinct name filter (preserve first instance per name when auto-selecting)
+  if (query.distinctName && out.length > 1) {
+    const seenNames = new Set();
+    out = out.filter(c => {
+      if (seenNames.has(c.name)) return false;
+      seenNames.add(c.name);
+      return true;
+    });
+  }
+
   return out;
 }
 
@@ -1441,15 +1982,16 @@ function buildSourceCtx(state, computed, execCtx, node) {
   const src = execCtx.sourceCardId ? computed.cards[execCtx.sourceCardId] : null;
   const checkGodInQuery = q => Boolean(
     q?.types?.some(t => String(t).toLowerCase() === "god" || String(t).toLowerCase() === "grandwalker") ||
-    q?.families?.includes("創界神")
+    q?.families?.includes("創界神") ||
+    (Array.isArray(q?.zones) && q.zones.length === 1 && q.zones[0] === "god")
   );
   return {
     owner: execCtx.owner || src?.controller || "p1",
     sourceCardId: execCtx.sourceCardId || null,
     sourceType: execCtx.sourceType || src?.type || "Spirit",
     colors: execCtx.colors || src?.colors || [],
-    colorless: Boolean(execCtx.colorless || src?.colorless || node?.colorless),
-    unpreventable: Boolean(execCtx.unpreventable || src?.immunity?.unpreventable || node?.unpreventable),
+    colorless: Boolean(execCtx.colorless || src?.colorless || node?.colorless || node?.asColorless),
+    unpreventable: Boolean(execCtx.unpreventable || src?.immunity?.unpreventable || node?.unpreventable || node?.cannotBePrevented),
     isBurst: Boolean(execCtx.isBurst),
     canAffectGrandwalker: Boolean(
       node?.canAffectGrandwalker ||
@@ -1457,7 +1999,8 @@ function buildSourceCtx(state, computed, execCtx, node) {
       node?.modifier?.zeroGodSymbols ||
       checkGodInQuery(node?.query) ||
       checkGodInQuery(node?.targetQuery) ||
-      checkGodInQuery(node?.from?.query)
+      checkGodInQuery(node?.from?.query) ||
+      checkGodInQuery(node?.to?.query)
     )
   };
 }
@@ -1469,10 +2012,30 @@ function createPendingPrompt(state, spec) {
   return createActionOutcome({ status: "PENDING_PROMPT", prompt });
 }
 
-function evaluateCondition(cond, state, computed, execCtx) {
+// ===========================================================================
+// Condition Evaluator (IF / whenCond / TRAILING_MOD / PARAM_OVERRIDE)
+// ===========================================================================
+function evaluateCondition(cond, state, computed, execCtx, catalog = null) {
   if (!cond || typeof cond !== "object") return true;
+  const owner = execCtx.owner || "p1";
+  const opp = otherPlayer(owner);
   const last = execCtx.lastOutcome;
-  if (cond.prevSucceeded) {
+  const srcComp = execCtx.sourceCardId ? computed.cards[execCtx.sourceCardId] : null;
+
+  if (Array.isArray(cond.allOf)) {
+    if (!cond.allOf.every(sub => evaluateCondition(sub, state, computed, execCtx, catalog))) return false;
+  }
+  if (Array.isArray(cond.anyOf) && !cond.matchCard) {
+    if (!cond.anyOf.some(sub => evaluateCondition(sub, state, computed, execCtx, catalog))) return false;
+  }
+  if (cond.not && typeof cond.not === "object") {
+    if (evaluateCondition(cond.not, state, computed, execCtx, catalog)) return false;
+  }
+  if (cond.expr) {
+    if (!evalExpr(cond.expr, state, execCtx, computed)) return false;
+  }
+
+  if (cond.prevSucceeded || cond.didAction) {
     if (!last) return false;
     const ok = cond.allowPartial
       ? (last.status === "FULL" || last.status === "PARTIAL")
@@ -1480,20 +2043,190 @@ function evaluateCondition(cond, state, computed, execCtx) {
     if (!ok) return false;
   }
   if (cond.prevStatus && last?.status !== cond.prevStatus) return false;
-  if (typeof cond.prevMovedCoresMin === "number") {
-    if ((last?.actualCount ?? 0) < cond.prevMovedCoresMin) return false;
+  if (typeof cond.prevMovedCoresMin === "number" && (last?.actualCount ?? 0) < cond.prevMovedCoresMin) return false;
+  if (typeof cond.prevVanishedMin === "number" && (last?.actualCount ?? 0) < cond.prevVanishedMin) return false;
+  if (typeof cond.prevVanishedCount === "number" && (last?.actualCount ?? 0) !== cond.prevVanishedCount) return false;
+  if (cond.vanishedTarget && !(last && last.actualCount > 0)) return false;
+  if (cond.prevZeroBpTriggered && !execCtx.vars?.zeroBpTriggered) return false;
+  if (cond.prevSummonedAny && !(last?.affectedIds?.length > 0)) return false;
+  if (typeof cond.prevPlayedMinCost === "number") {
+    const playedIds = execCtx.vars?.played || last?.affectedIds || [];
+    const ok = playedIds.some(cid => (computed.cards[cid]?.combinedCost ?? 0) >= cond.prevPlayedMinCost);
+    if (!ok) return false;
   }
-  if (typeof cond.minCount === "number") {
-    if ((state.players[execCtx.owner]?.count ?? 0) < cond.minCount) return false;
+
+  const ownCount = state.players[owner]?.count ?? 0;
+  const oppCount = state.players[opp]?.count ?? 0;
+  const ownLife = state.players[owner]?.life ?? 5;
+  const oppLife = state.players[opp]?.life ?? 5;
+  if (typeof cond.minCount === "number" && ownCount < cond.minCount) return false;
+  if (typeof cond.maxCount === "number" && ownCount > cond.maxCount) return false;
+  if (typeof cond.maxOppCount === "number" && oppCount > cond.maxOppCount) return false;
+  if (cond.ownCountLessThanOpp && !(ownCount < oppCount)) return false;
+  if (typeof cond.minLife === "number" && ownLife < cond.minLife) return false;
+  if (typeof cond.maxLife === "number" && ownLife > cond.maxLife) return false;
+  if (typeof cond.maxOwnLife === "number" && ownLife > cond.maxOwnLife) return false;
+  if (typeof cond.maxOppLife === "number" && oppLife > cond.maxOppLife) return false;
+
+  if (cond.ownAttackStep && !(state.activePlayer === owner && state.phase === "attack")) return false;
+  if (cond.oppAttackStep && !(state.activePlayer === opp && state.phase === "attack")) return false;
+  if (cond.anyAttackStep && state.phase !== "attack") return false;
+  if (cond.selfAttackingOnly && state.v2?.activeBattle?.attackerId !== execCtx.sourceCardId) return false;
+
+  if (cond.soulCoreInTrash && state.players[owner]?.soulCoreZone !== "trash") return false;
+  if (cond.soulCoreInCount && state.players[owner]?.soulCoreZone !== "count") return false;
+  if (cond.selfInOpenhand && srcComp?.zone !== "openhand") return false;
+  if (cond.fromTrashUsed && execCtx.event?.fromZone !== "trash") return false;
+  if (cond.summonedByBurst && execCtx.event?.cause !== "burst") return false;
+  if (cond.summonedFromZone && execCtx.event?.fromZone !== cond.summonedFromZone) return false;
+  if (cond.onlyIfTargetNotSelf && execCtx.event?.cardId === execCtx.sourceCardId) return false;
+
+  if (cond.selfNameIncludes) {
+    const needles = Array.isArray(cond.selfNameIncludes) ? cond.selfNameIncludes : [cond.selfNameIncludes];
+    const names = srcComp ? [srcComp.name, ...(srcComp.aliasNames || [])] : [];
+    if (!needles.some(n => names.some(cn => cn.includes(n)))) return false;
   }
-  if (typeof cond.maxCount === "number") {
-    if ((state.players[execCtx.owner]?.count ?? 0) > cond.maxCount) return false;
+
+  const ownField = Object.values(computed.cards).filter(c => c.controller === owner && (c.zone === "field" || c.zone === "god") && !c.isStandbyLeaving && !c.adventHostId);
+  if (cond.hasCardName) {
+    const needles = Array.isArray(cond.hasCardName) ? cond.hasCardName : [cond.hasCardName];
+    if (!ownField.some(c => needles.some(n => [c.name, ...c.aliasNames].some(cn => cn.includes(n))))) return false;
   }
-  if (cond.hasTarget) {
-    const found = queryCards(state, computed, cond.hasTarget, execCtx);
+  if (cond.hasFamily) {
+    const fams = Array.isArray(cond.hasFamily) ? cond.hasFamily : [cond.hasFamily];
+    if (!ownField.some(c => fams.some(f => c.families.includes(f)))) return false;
+  }
+  if (cond.hasGodFamily) {
+    const fams = Array.isArray(cond.hasGodFamily) ? cond.hasGodFamily : [cond.hasGodFamily];
+    if (!ownField.some(c => c.isGrandwalker && fams.some(f => c.families.includes(f)))) return false;
+  }
+  if (cond.onlyGodNexusName) {
+    const gods = ownField.filter(c => c.isGrandwalker);
+    if (gods.length === 0 || !gods.every(g => g.name.includes(cond.onlyGodNexusName))) return false;
+  }
+  if (cond.hasOwnMirage) {
+    if (!state.players[owner]?.mirageCardId) return false;
+  }
+  if (cond.hasMirageColor) {
+    const mid = state.players[owner]?.mirageCardId;
+    const mComp = mid ? computed.cards[mid] : null;
+    const reqCols = Array.isArray(cond.hasMirageColor) ? cond.hasMirageColor : [cond.hasMirageColor];
+    if (!mComp || !reqCols.some(col => mComp.colors.includes(col))) return false;
+  }
+  if (cond.hasAdventSourceName || cond.hasAdventSourceColor) {
+    const underIds = srcComp?.underCardIds || [];
+    const unders = underIds.map(id => computed.cards[id]).filter(Boolean);
+    if (cond.hasAdventSourceName) {
+      const needles = Array.isArray(cond.hasAdventSourceName) ? cond.hasAdventSourceName : [cond.hasAdventSourceName];
+      if (!unders.some(u => needles.some(n => u.name.includes(n)))) return false;
+    }
+    if (cond.hasAdventSourceColor) {
+      const cols = Array.isArray(cond.hasAdventSourceColor) ? cond.hasAdventSourceColor : [cond.hasAdventSourceColor];
+      if (!unders.some(u => cols.some(col => u.colors.includes(col)))) return false;
+    }
+  }
+  if (typeof cond.minOpenhandCount === "number") {
+    const cnt = Object.values(state.cards).filter(c => c.owner === owner && c.zone === "openhand").length;
+    if (cnt < cond.minOpenhandCount) return false;
+  }
+  if (typeof cond.maxEnemyTrashCount === "number") {
+    const cnt = Object.values(state.cards).filter(c => c.owner === opp && c.zone === "trash").length;
+    if (cnt > cond.maxEnemyTrashCount) return false;
+  }
+  if (cond.enemyOpenhandHas) {
+    const found = queryCards(state, computed, { ...cond.enemyOpenhandHas, owner: "opponent", zones: ["openhand"] }, execCtx, catalog);
     if (found.length === 0) return false;
   }
+  if (cond.hasOwnCard) {
+    const found = queryCards(state, computed, { ...cond.hasOwnCard, owner: "self" }, execCtx, catalog);
+    if (found.length === 0) return false;
+  }
+  if (cond.hasTarget) {
+    const found = queryCards(state, computed, cond.hasTarget, execCtx, catalog);
+    if (found.length === 0) return false;
+  }
+  if (cond.milledAnyMatch || cond.trashedAnyMatch) {
+    const q = cond.milledAnyMatch || cond.trashedAnyMatch;
+    const ids = execCtx.vars?.milled || execCtx.vars?.trashed || last?.affectedIds || [];
+    const ok = ids.some(cid => computed.cards[cid] && cardMatchesSingleQuery(state, computed, catalog, computed.cards[cid], q, execCtx));
+    if (!ok) return false;
+  }
+  if (typeof cond.cardCostMin === "number" || typeof cond.cardCostMax === "number") {
+    const cid = execCtx.event?.cardId || last?.affectedIds?.[0];
+    const c = cid ? computed.cards[cid] : null;
+    if (!c) return false;
+    if (typeof cond.cardCostMin === "number" && c.combinedCost < cond.cardCostMin) return false;
+    if (typeof cond.cardCostMax === "number" && c.combinedCost > cond.cardCostMax) return false;
+  }
   return true;
+}
+
+// ===========================================================================
+// Node-level Prompt Helper: Enforce confirmation even for sole target!
+// ===========================================================================
+function shouldPromptForCardSelection(node, query, candidates, choosingPlayer, execCtx) {
+  if (query.all) return false;
+  if (query.card === "$self" || query.selfOnly || query.card === "$eventTarget" || query.card === "$target") {
+    return false;
+  }
+  const isBlindDeckDraw =
+    Array.isArray(query.zones) &&
+    query.zones.length === 1 &&
+    normalizeZoneKey(query.zones[0]) === "deck" &&
+    !node.mode &&
+    !node.peekAndPick;
+  if (isBlindDeckDraw) return false;
+
+  const isOpponentPickingHiddenHand =
+    Array.isArray(query.zones) &&
+    query.zones.includes("hand") &&
+    candidates.some(c => c.controller !== choosingPlayer);
+
+  const mustPromptForOtherChooser = choosingPlayer !== execCtx.owner;
+
+  if (isOpponentPickingHiddenHand || mustPromptForOtherChooser || node.requirePrompt) {
+    return true;
+  }
+  // Requirement 1: Under interactivePrompts, ALWAYS prompt even for a sole target (candidates.length === 1)
+  // AND even for mandatory effects (optional: false), so player confirms target before resolution!
+  if (execCtx.interactivePrompts && candidates.length > 0) {
+    return true;
+  }
+  return false;
+}
+
+function resolveRequestedCount(node, query, candidates, state, computed, execCtx) {
+  if (query.all) return candidates.length;
+  if (query.countExpr) {
+    return Math.max(0, evalExpr(query.countExpr, state, execCtx, computed));
+  }
+  if (node.countExpr) {
+    return Math.max(0, evalExpr(node.countExpr, state, execCtx, computed));
+  }
+  if (query.sumLimit) {
+    return candidates.length;
+  }
+  return Math.max(1, Number(query.count ?? 1));
+}
+
+function filterBySumLimit(chosen, sumLimit, state, computed, execCtx) {
+  if (!sumLimit || typeof sumLimit !== "object") return chosen;
+  const maxVal = sumLimit.maxExpr
+    ? evalExpr(sumLimit.maxExpr, state, execCtx, computed)
+    : Number(sumLimit.max ?? Infinity);
+  const field = sumLimit.field || "cost";
+  const out = [];
+  let sum = 0;
+  for (const c of chosen) {
+    const v = field === "bp"
+      ? c.effectiveBp
+      : (sumLimit.ignoreBraveCost ? c.effectiveCostNoBrave : c.combinedCost);
+    if (sum + v <= maxVal) {
+      out.push(c);
+      sum += v;
+    }
+  }
+  return out;
 }
 
 /**
@@ -1505,8 +2238,16 @@ function executeNode(state, catalog, node, execCtx, helpers) {
     return createActionOutcome({ status: "NONE" });
   }
 
+  // Node-level `whenCond` guard
+  if (node.whenCond && !execCtx.resumeAnswer) {
+    const computed = computeBoardState(state, catalog);
+    if (!evaluateCondition(node.whenCond, state, computed, execCtx, catalog)) {
+      return createActionOutcome({ status: "NONE" });
+    }
+  }
+
   // =========================================================================
-  // CONTROL NODES (7 types)
+  // CONTROL NODES (8 types)
   // =========================================================================
   if (node.type === "SEQ") {
     const nodes = Array.isArray(node.nodes) ? node.nodes : [];
@@ -1518,7 +2259,6 @@ function executeNode(state, catalog, node, execCtx, helpers) {
       const sub = nodes[i];
       const out = executeNode(state, catalog, sub, execCtx, helpers);
       if (out.status === "PENDING_PROMPT") {
-        // Attach remaining SEQ nodes onto the prompt's continuation stack
         const p = state.v2.pendingPrompt;
         if (p) {
           p.continuation = p.continuation || {};
@@ -1562,7 +2302,7 @@ function executeNode(state, catalog, node, execCtx, helpers) {
 
   if (node.type === "IF") {
     const computed = computeBoardState(state, catalog);
-    const ok = evaluateCondition(node.cond, state, computed, execCtx);
+    const ok = evaluateCondition(node.cond || node.condition, state, computed, execCtx, catalog);
     if (ok) return executeNode(state, catalog, node.then, execCtx, helpers);
     if (node.else) return executeNode(state, catalog, node.else, execCtx, helpers);
     return createActionOutcome({ status: "NONE" });
@@ -1573,6 +2313,10 @@ function executeNode(state, catalog, node, execCtx, helpers) {
     if (options.length === 0) return createActionOutcome({ status: "NONE" });
     let chosenIdx = null;
     if (execCtx.resumeAnswer && execCtx.resumeAnswer.type === "CHOOSE_OPTION") {
+      if (execCtx.resumeAnswer.cancelled) {
+        execCtx.resumeAnswer = null;
+        return createActionOutcome({ status: "CANCELLED" });
+      }
       chosenIdx = execCtx.resumeAnswer.optionIndex;
       execCtx.resumeAnswer = null;
     } else if (Array.isArray(execCtx.selections) && execCtx.selections.length > 0) {
@@ -1600,12 +2344,10 @@ function executeNode(state, catalog, node, execCtx, helpers) {
   }
 
   if (node.type === "DERIVED_BARRIER") {
-    // 1. Run pre-barrier nodes inside an isolated child TriggerFrame so outer triggers are never prematurely drained
     if (node.before) {
       if (helpers.pushChildTriggerFrame) helpers.pushChildTriggerFrame(state);
       const preOut = executeNode(state, catalog, node.before, execCtx, helpers);
       if (preOut.status === "PENDING_PROMPT") {
-        // Preserve barrier + after clause on the prompt's continuation stack!
         const p = state.v2.pendingPrompt;
         if (p) {
           p.continuation = p.continuation || {};
@@ -1619,7 +2361,6 @@ function executeNode(state, catalog, node, execCtx, helpers) {
       }
       execCtx.lastOutcome = preOut;
     }
-    // 2. Execute barrier boundary: Post-Effect SBA + Commit Standby + strip TRAILING_MOD + drain child TriggerFrame
     const barrierOut = helpers.runDerivedBarrier(state, catalog, execCtx, node);
     if (barrierOut && barrierOut.status === "PENDING_PROMPT") {
       const p = state.v2.pendingPrompt;
@@ -1633,7 +2374,6 @@ function executeNode(state, catalog, node, execCtx, helpers) {
       }
       return barrierOut;
     }
-    // 3. Continue with post-barrier `after` node if present
     if (node.after) {
       return executeNode(state, catalog, node.after, execCtx, helpers);
     }
@@ -1641,6 +2381,19 @@ function executeNode(state, catalog, node, execCtx, helpers) {
   }
 
   if (node.type === "TRAILING_MOD") {
+    const computed = computeBoardState(state, catalog);
+    if (node.cond && !evaluateCondition(node.cond, state, computed, execCtx, catalog)) {
+      return node.body ? executeNode(state, catalog, node.body, execCtx, helpers) : createActionOutcome({ status: "NONE" });
+    }
+    const modPayload = node.modifier ? { ...node.modifier } : {};
+    if (node.modKind === "unpreventable" || node.modKind === "cannotBePrevented") {
+      modPayload.unpreventable = true;
+      execCtx.unpreventable = true;
+    }
+    if (node.modKind === "colorless") {
+      modPayload.colorless = true;
+      execCtx.colorless = true;
+    }
     const modId = `mod_trail_${state.v2.nextModId++}`;
     state.v2.modifiers.push({
       id: modId,
@@ -1648,7 +2401,7 @@ function executeNode(state, catalog, node, execCtx, helpers) {
       sourceOwner: execCtx.owner || "p1",
       targetCardId: node.targetCardId || null,
       targetQuery: node.targetQuery || null,
-      modifier: node.modifier || {},
+      modifier: modPayload,
       lifetime: "event",
       createdTurn: state.turn,
       createdBy: execCtx.owner || "p1",
@@ -1658,20 +2411,64 @@ function executeNode(state, catalog, node, execCtx, helpers) {
       ? executeNode(state, catalog, node.body, execCtx, helpers)
       : createActionOutcome({ status: "FULL" });
     if (out.status !== "PENDING_PROMPT" && node.body) {
-      // Strip trailing modifier immediately when scoped body finishes
       state.v2.modifiers = state.v2.modifiers.filter(m => m.id !== modId);
     }
     return out;
   }
 
   if (node.type === "REPEAT") {
-    const times = Math.min(20, Math.max(0, Number(node.times ?? evalExpr(node.timesExpr, state, execCtx) ?? 1)));
+    const computed = computeBoardState(state, catalog);
+    const totalTimes = Math.min(
+      20,
+      Math.max(0, Number(node.timesExpr ? evalExpr(node.timesExpr, state, execCtx, computed) : (node.times ?? 1)))
+    );
     let last = createActionOutcome({ status: "NONE" });
-    for (let i = 0; i < times; i++) {
+    for (let i = 0; i < totalTimes; i++) {
       last = executeNode(state, catalog, node.body, execCtx, helpers);
-      if (last.status === "PENDING_PROMPT" || last.status === "CANCELLED") return last;
+      if (last.status === "PENDING_PROMPT") {
+        const remaining = totalTimes - i - 1;
+        if (remaining > 0 && state.v2.pendingPrompt) {
+          const p = state.v2.pendingPrompt;
+          p.continuation = p.continuation || {};
+          p.continuation.afterSeq = p.continuation.afterSeq || [];
+          p.continuation.afterSeq.push({
+            remainingNodes: [{ type: "REPEAT", times: remaining, body: node.body }],
+            execCtx: serializeExecCtx(execCtx)
+          });
+        }
+        return last;
+      }
+      if (last.status === "CANCELLED") return last;
     }
     return last;
+  }
+
+  if (node.type === "PARAM_OVERRIDE") {
+    const computed = computeBoardState(state, catalog);
+    let shouldOverride = true;
+    if (node.cond) {
+      shouldOverride = evaluateCondition(node.cond, state, computed, execCtx, catalog);
+    }
+    if (shouldOverride && node.cost) {
+      const costOut = executeNode(state, catalog, node.cost, execCtx, helpers);
+      if (costOut.status === "PENDING_PROMPT") {
+        const p = state.v2.pendingPrompt;
+        if (p) {
+          p.continuation = p.continuation || {};
+          p.continuation.payThen = {
+            thenNode: applyParamOverrides(node.body, node.overrides || node.overrideParams),
+            allowPartial: false,
+            execCtx: serializeExecCtx(execCtx)
+          };
+        }
+        return costOut;
+      }
+      shouldOverride = costOut.status === "FULL";
+    }
+    const targetBody = shouldOverride
+      ? applyParamOverrides(node.body, node.overrides || node.overrideParams)
+      : node.body;
+    return executeNode(state, catalog, targetBody, execCtx, helpers);
   }
 
   // =========================================================================
@@ -1685,7 +2482,7 @@ function executeNode(state, catalog, node, execCtx, helpers) {
     case "SET_CARD_STATE":
       return opSetCardState(state, catalog, node, execCtx, helpers);
     case "ADD_MODIFIER":
-      return opAddModifier(state, catalog, node, execCtx, helpers);
+      return opAddModifier(state, catalog, node, execCtx);
     case "MODIFY_COUNTER":
       return opModifyCounter(state, catalog, node, execCtx, helpers);
     case "MOVE_SOUL_CORE":
@@ -1701,14 +2498,35 @@ function executeNode(state, catalog, node, execCtx, helpers) {
     case "INVOKE_CARD_EFFECT":
       return opInvokeCardEffect(state, catalog, node, execCtx, helpers);
     case "CONTROL_FLOW_PHASE":
-      return opControlFlowPhase(state, catalog, node, execCtx, helpers);
+      return opControlFlowPhase(state, catalog, node, execCtx);
     case "CHANGE_SWAP":
       return opChangeSwap(state, catalog, node, execCtx, helpers);
     case "REORDER_CARDS":
-      return createActionOutcome({ status: "FULL" });
+      return opReorderCards(state, catalog, node, execCtx);
     default:
       return createActionOutcome({ status: "NONE" });
   }
+}
+
+function applyParamOverrides(body, overrides) {
+  if (!body || !overrides || typeof overrides !== "object") return body;
+  const cloned = JSON.parse(JSON.stringify(body));
+  for (const [k, v] of Object.entries(overrides)) {
+    if (k.includes(".")) {
+      const parts = k.split(".");
+      let cur = cloned;
+      for (let i = 0; i < parts.length - 1; i++) {
+        if (!cur[parts[i]] || typeof cur[parts[i]] !== "object") cur[parts[i]] = {};
+        cur = cur[parts[i]];
+      }
+      cur[parts[parts.length - 1]] = v;
+    } else if (cloned.query && k in cloned.query) {
+      cloned.query[k] = v;
+    } else {
+      cloned[k] = v;
+    }
+  }
+  return cloned;
 }
 
 function serializeExecCtx(execCtx) {
@@ -1725,20 +2543,150 @@ function serializeExecCtx(execCtx) {
     usageCommit: execCtx.usageCommit || null,
     event: execCtx.event || null,
     vars: execCtx.vars || {},
-    lastOutcome: execCtx.lastOutcome || null
+    lifeReduceDelta: Number(execCtx.lifeReduceDelta || 0),
+    lastOutcome: execCtx.lastOutcome || null,
+    interactiveOrder: Boolean(execCtx.interactiveOrder),
+    interactivePrompts: Boolean(execCtx.interactivePrompts),
+    interactiveBurst: Boolean(execCtx.interactiveBurst),
+    interactiveConfirm: Boolean(execCtx.interactiveConfirm)
   };
 }
 
+// ===========================================================================
+// OP 1: MOVE_CARDS (including reveal_deck, sumLimit, card_owner, single-target confirm)
+// ===========================================================================
+function opMoveCardsRevealDeck(state, catalog, node, execCtx, helpers) {
+  const owner = execCtx.owner || "p1";
+  const computed = computeBoardState(state, catalog);
+  const revealCount = Math.max(1, Number(node.revealCount ?? 3));
+
+  let revealedIds = execCtx.vars?._revealedIds || null;
+  if (!revealedIds) {
+    const deckCards = Object.values(computed.cards).filter(c => c.owner === owner && c.zone === "deck" && !c.isStandbyLeaving);
+    revealedIds = deckCards.slice(0, revealCount).map(c => c.id);
+    if (revealedIds.length === 0) {
+      return createActionOutcome({ status: "NONE", requestedCount: revealCount, actualCount: 0 });
+    }
+    execCtx.vars._revealedIds = revealedIds.slice();
+    // Emit ON_REVEALED_FROM_DECK for each revealed card
+    for (const rid of revealedIds) {
+      helpers.emitEvent(state, catalog, {
+        type: "ON_REVEALED_FROM_DECK",
+        cardId: rid,
+        targetCardId: rid,
+        owner,
+        byOwner: owner,
+        byOwnEffect: true,
+        sourceCardId: execCtx.sourceCardId
+      });
+    }
+  }
+
+  const pickQuery = { ...(node.pickQuery || {}), owner: node.pickQuery?.owner || "self", zones: ["deck"] };
+  const pickCandidates = revealedIds
+    .map(id => computed.cards[id])
+    .filter(c => c && cardMatchesSingleQuery(state, computed, catalog, c, pickQuery, execCtx));
+
+  const maxPick = Math.max(1, Number(pickQuery.count ?? 1));
+  let picked = [];
+
+  if (execCtx.resumeAnswer && execCtx.resumeAnswer.type === "SELECT_CARDS") {
+    const selIds = execCtx.resumeAnswer.cancelled ? [] : (execCtx.resumeAnswer.cardIds || []);
+    execCtx.resumeAnswer = null;
+    picked = pickCandidates.filter(c => selIds.includes(c.id)).slice(0, maxPick);
+  } else if (pickCandidates.length > 0 && execCtx.interactivePrompts) {
+    return createPendingPrompt(state, {
+      type: "SELECT_CARDS",
+      player: owner,
+      visibility: "public",
+      optional: Boolean(node.optional || pickQuery.upTo),
+      minSelect: (node.optional || pickQuery.upTo) ? 0 : Math.min(maxPick, pickCandidates.length),
+      maxSelect: Math.min(maxPick, pickCandidates.length),
+      count: Math.min(maxPick, pickCandidates.length),
+      text: node.text || `公開卡組頂 ${revealedIds.length} 張：請選擇要加入的對象`,
+      candidates: pickCandidates.map(c => ({ cardId: c.id, name: c.name, zone: "reveal", owner: c.owner })),
+      continuation: {
+        resumeNode: node,
+        execCtx: serializeExecCtx(execCtx)
+      }
+    });
+  } else {
+    picked = pickCandidates.slice(0, maxPick);
+  }
+
+  const pickedIdSet = new Set(picked.map(c => c.id));
+  const pickToZone = normalizeZoneKey(node.pickTo?.zone || "hand");
+  const restToRaw = typeof node.restTo === "string" ? node.restTo : (node.restTo?.zone || "bottom");
+  const restZone = restToRaw === "trash" ? "trash" : (restToRaw === "hand" ? "hand" : "deck");
+
+  for (const c of picked) {
+    const inst = state.cards[c.id];
+    if (!inst) continue;
+    inst.zone = pickToZone;
+    if (pickToZone === "field") {
+      inst.faceDown = false;
+      inst.exhausted = false;
+      if (inst.cores === 0 && state.players[owner].reserve > 0) {
+        state.players[owner].reserve -= 1;
+        inst.cores = 1;
+      }
+    }
+    helpers.emitEvent(state, catalog, {
+      type: inferMoveEventType("deck", pickToZone, pickToZone === "field" ? "summon" : "move"),
+      cardId: c.id,
+      targetCardId: c.id,
+      fromZone: "deck",
+      destZone: pickToZone,
+      byOwner: owner,
+      byOwnEffect: true,
+      sourceCardId: execCtx.sourceCardId
+    });
+  }
+
+  const restIds = revealedIds.filter(id => !pickedIdSet.has(id));
+  for (const rid of restIds) {
+    const inst = state.cards[rid];
+    if (!inst) continue;
+    inst.zone = restZone;
+    if (restZone === "trash") {
+      helpers.emitEvent(state, catalog, {
+        type: "ON_MILLED_FROM_DECK",
+        cardId: rid,
+        targetCardId: rid,
+        fromZone: "deck",
+        destZone: "trash",
+        byOwner: owner,
+        byOwnEffect: true,
+        sourceCardId: execCtx.sourceCardId
+      });
+    }
+  }
+
+  delete execCtx.vars._revealedIds;
+  if (node.saveAs) execCtx.vars[node.saveAs] = [...pickedIdSet];
+  return createActionOutcome({
+    status: pickedIdSet.size > 0 ? "FULL" : "NONE",
+    requestedCount: Math.min(maxPick, pickCandidates.length || maxPick),
+    actualCount: pickedIdSet.size,
+    affectedIds: [...pickedIdSet]
+  });
+}
+
 function opMoveCards(state, catalog, node, execCtx, helpers) {
+  if (node.mode === "reveal_deck") {
+    return opMoveCardsRevealDeck(state, catalog, node, execCtx, helpers);
+  }
+
   const computed = computeBoardState(state, catalog);
   const srcCtx = buildSourceCtx(state, computed, execCtx, node);
   const query = node.query || {};
   const to = node.to || {};
-  const destZone = to.zone || "trash";
-  const reason = to.reason || (destZone === "trash" ? "destroy" : (destZone === "hand" ? "bounce" : "move"));
-  const category = reason === "destroy" ? "destroy" : (destZone === "hand" || destZone === "deck_bottom" || destZone === "deck" ? "bounce" : "general");
+  const rawDestZone = to.zone || "trash";
+  const destZone = normalizeZoneKey(rawDestZone);
+  const reason = to.reason || (destZone === "trash" ? "destroy" : (destZone === "hand" ? "bounce" : (destZone === "field" ? "summon" : "move")));
+  const category = reason === "destroy" ? "destroy" : (destZone === "hand" || rawDestZone === "deck_bottom" || destZone === "deck" ? "bounce" : "general");
 
-  const oppOwner = execCtx.owner === "p1" ? "p2" : "p1";
+  const oppOwner = otherPlayer(execCtx.owner);
   const destOwner = to.owner === "opponent" ? oppOwner : execCtx.owner;
 
   // Layer 5 "Cannot" checks: DRAW / MILL_DECK / SUMMON / USE_FROM_HAND
@@ -1751,7 +2699,7 @@ function opMoveCards(state, catalog, node, execCtx, helpers) {
     const millPerm = checkActionPermission(state, computed, { type: "MILL_DECK", player: millTargetPlayer });
     if (!millPerm.allowed) return createActionOutcome({ status: "CANCELLED" });
   }
-  if (destZone === "field" && reason === "summon") {
+  if (destZone === "field" && (reason === "summon" || to.freePlay || to.payCost)) {
     const sumPerm = checkActionPermission(state, computed, { type: "SUMMON", player: destOwner });
     if (!sumPerm.allowed) return createActionOutcome({ status: "CANCELLED" });
     if (query.zones?.includes("hand") && query.owner !== "opponent") {
@@ -1760,27 +2708,22 @@ function opMoveCards(state, catalog, node, execCtx, helpers) {
     }
   }
 
-  let candidates = queryCards(state, computed, query, execCtx);
-  // Filter through Layer 4 immunity
+  let candidates = queryCards(state, computed, query, execCtx, catalog);
   candidates = candidates.filter(c => canEffectAffectTarget(computed, srcCtx, c.id, category).allowed);
 
-  const requestedCount = query.all ? candidates.length : Math.max(1, Number(query.count ?? 1));
-  if (candidates.length === 0) {
+  const requestedCount = resolveRequestedCount(node, query, candidates, state, computed, execCtx);
+  if (candidates.length === 0 || requestedCount === 0) {
+    return createActionOutcome({ status: "NONE", requestedCount, actualCount: 0 });
+  }
+  if (query.exactRequired && candidates.length < requestedCount) {
     return createActionOutcome({ status: "NONE", requestedCount, actualCount: 0 });
   }
 
-  // Determine who is choosing: caster (default) or opponent (e.g. "對手選擇自己1張手牌破棄")
-  const choosingPlayer = node.chooser === "opponent"
-    ? (execCtx.owner === "p1" ? "p2" : "p1")
-    : execCtx.owner;
-
-  // Picking from a player's hidden hand who is NOT the choosingPlayer -> blind_shuffled pendingPrompt!
+  const choosingPlayer = node.chooser === "opponent" ? oppOwner : execCtx.owner;
   const isOpponentPickingHiddenHand =
     query.zones?.includes("hand") &&
     candidates.some(c => c.controller !== choosingPlayer) &&
     !query.all;
-
-  const mustPromptForOtherChooser = choosingPlayer !== execCtx.owner && !query.all;
 
   let chosen = null;
   if (execCtx.resumeAnswer && execCtx.resumeAnswer.type === "SELECT_CARDS") {
@@ -1792,31 +2735,38 @@ function opMoveCards(state, catalog, node, execCtx, helpers) {
     const selSlots = execCtx.resumeAnswer.slotIndices || [];
     execCtx.resumeAnswer = null;
     if (isOpponentPickingHiddenHand) {
-      // Strictly require slotIndices for blind_shuffled privacy (never allow raw cardIds bypass!)
       chosen = selSlots.map(idx => candidates[idx]).filter(Boolean);
     } else {
       chosen = candidates.filter(c => selIds.includes(c.id));
+    }
+    if (query.sumLimit) {
+      chosen = filterBySumLimit(chosen, query.sumLimit, state, computed, execCtx);
     }
   } else if (Array.isArray(execCtx.selections) && execCtx.selections.length > 0 && typeof execCtx.selections[0] !== "number") {
     const sel = execCtx.selections.shift();
     const selIds = Array.isArray(sel) ? sel : [sel];
     chosen = candidates.filter(c => selIds.includes(c.id));
-  } else if (isOpponentPickingHiddenHand || mustPromptForOtherChooser || node.requirePrompt || (node.optional && !query.all && candidates.length > 0 && execCtx.interactivePrompts)) {
+  } else if (shouldPromptForCardSelection(node, query, candidates, choosingPlayer, execCtx)) {
     const visibility = isOpponentPickingHiddenHand
       ? "blind_shuffled"
       : (query.zones?.includes("hand") ? "owner_only" : "public");
     const maskedCandidates = visibility === "blind_shuffled"
       ? candidates.map((c, idx) => ({ slotIndex: idx, owner: c.controller, hidden: true }))
-      : candidates.map(c => ({ cardId: c.id, name: c.name, zone: c.zone, owner: c.controller }));
+      : candidates.map(c => ({ cardId: c.id, name: c.name, zone: c.zone, owner: c.controller, cost: c.combinedCost, bp: c.effectiveBp }));
+    const maxSel = Math.min(requestedCount, candidates.length);
+    const isUpToOrOpt = Boolean(node.optional || query.upTo);
 
     return createPendingPrompt(state, {
       type: "SELECT_CARDS",
       player: choosingPlayer,
       visibility,
-      optional: Boolean(node.optional),
-      minSelect: node.optional ? 0 : Math.min(requestedCount, candidates.length),
-      maxSelect: Math.min(requestedCount, candidates.length),
-      text: node.text || "選擇目標卡牌",
+      optional: isUpToOrOpt,
+      minSelect: isUpToOrOpt ? 0 : (query.exactRequired ? requestedCount : Math.min(maxSel, 1)),
+      maxSelect: maxSel,
+      count: maxSel,
+      soleTarget: candidates.length === 1,
+      mandatory: !isUpToOrOpt,
+      text: node.text || (candidates.length === 1 ? "確認目標卡牌" : "選擇目標卡牌"),
       candidates: maskedCandidates,
       continuation: {
         resumeNode: node,
@@ -1825,9 +2775,15 @@ function opMoveCards(state, catalog, node, execCtx, helpers) {
     });
   } else {
     chosen = query.all ? candidates : candidates.slice(0, requestedCount);
+    if (query.sumLimit) {
+      chosen = filterBySumLimit(chosen, query.sumLimit, state, computed, execCtx);
+    }
   }
 
   if (!chosen || chosen.length === 0) {
+    return createActionOutcome({ status: "CANCELLED", requestedCount });
+  }
+  if (query.exactRequired && chosen.length < requestedCount) {
     return createActionOutcome({ status: "CANCELLED", requestedCount });
   }
 
@@ -1841,7 +2797,7 @@ function opMoveCards(state, catalog, node, execCtx, helpers) {
     if (leavingField && destZone !== "field" && destZone !== "god") {
       const res = helpers.requestCardLeaveField(state, catalog, {
         cardId: target.id,
-        destZone,
+        destZone: rawDestZone,
         reason,
         cause: node.cause || execCtx.cause || "effect",
         byOwner: execCtx.owner,
@@ -1854,33 +2810,83 @@ function opMoveCards(state, catalog, node, execCtx, helpers) {
       }
     } else {
       const fromZone = inst.zone;
-      inst.zone = destZone === "deck_bottom" ? "deck" : destZone;
-      if (inst.zone !== "field" && inst.zone !== "god") {
+      inst.zone = destZone;
+      if (fromZone === "mirage" && destZone !== "mirage") {
+        const pO = state.players[inst.owner];
+        if (pO && pO.mirageCardId === inst.id) pO.mirageCardId = null;
+      }
+      if (fromZone === "burst" && destZone !== "burst") {
+        const pO = state.players[inst.owner];
+        if (pO && pO.burstCardId === inst.id) pO.burstCardId = null;
+      }
+      if (destZone === "burst") {
+        inst.faceDown = to.faceDown !== false;
+        const pO = state.players[inst.owner];
+        if (pO) pO.burstCardId = inst.id;
+      } else if (destZone === "mirage" || to.asMirage) {
+        inst.zone = "mirage";
+        inst.faceDown = false;
+        const pO = state.players[inst.owner];
+        if (pO) pO.mirageCardId = inst.id;
+      } else if (inst.zone !== "field" && inst.zone !== "god") {
         inst.side = "A";
         inst.exhausted = false;
+        inst.heavyExhausted = false;
+        inst.faceDown = Boolean(to.faceDown);
+      } else {
+        inst.faceDown = false;
+        inst.exhausted = false;
+        inst.isSoulState = false;
       }
       affectedIds.push(target.id);
+
+      const evType = (destZone === "field" && to.suppressOnSummon)
+        ? "AFTER_CARD_MOVED"
+        : inferMoveEventType(fromZone, inst.zone, reason);
       helpers.emitEvent(state, catalog, {
-        type: inferMoveEventType(fromZone, inst.zone, reason),
+        type: evType,
         cardId: target.id,
         targetCardId: target.id,
+        owner: inst.owner,
         fromZone,
         destZone: inst.zone,
         reason,
         cause: node.cause || execCtx.cause || "effect",
         byOwner: execCtx.owner,
         byOwnEffect: execCtx.owner === inst.owner,
-        sourceCardId: execCtx.sourceCardId
+        sourceCardId: execCtx.sourceCardId,
+        returnedCount: inst.zone === "deck" ? affectedIds.length : undefined
       });
+
+      // Emit hand-increase event outside draw phase for opponent Burst / Triggers!
+      if (inst.zone === "hand" && fromZone !== "hand" && state.phase !== "draw") {
+        helpers.emitEvent(state, catalog, {
+          type: "AFTER_ENEMY_HAND_INCREASED",
+          cardId: target.id,
+          owner: inst.owner,
+          byOwner: execCtx.owner,
+          byOwnEffect: execCtx.owner === inst.owner,
+          sourceCardId: execCtx.sourceCardId
+        });
+      }
     }
   }
 
+  if (destZone === "deck") {
+    execCtx.vars.returnedCount = affectedIds.length;
+  }
   if (node.saveAs) {
     execCtx.vars[node.saveAs] = affectedIds.slice();
   }
+  if (reason === "destroy" && affectedIds.length > 0) {
+    execCtx.vars.destroyed = [...(execCtx.vars.destroyed || []), ...affectedIds];
+  }
+  if (destZone === "trash" && query.zones?.includes("deck") && affectedIds.length > 0) {
+    execCtx.vars.milled = [...(execCtx.vars.milled || []), ...affectedIds];
+  }
 
   let status = "NONE";
-  if (affectedIds.length >= requestedCount && replacedIds.length === 0) {
+  if ((affectedIds.length >= requestedCount || query.upTo) && affectedIds.length > 0 && replacedIds.length === 0) {
     status = "FULL";
   } else if (affectedIds.length > 0) {
     status = "PARTIAL";
@@ -1898,101 +2904,302 @@ function inferMoveEventType(fromZone, toZone, reason) {
   if (fromZone === "hand" && toZone === "trash") return "ON_DISCARDED_FROM_HAND";
   if (toZone === "field" && reason === "summon") return "AFTER_SUMMON";
   if (toZone === "field" && reason === "deploy") return "AFTER_DEPLOY";
+  if (toZone === "burst") return "AFTER_BURST_SET";
+  if (toZone === "mirage") return "AFTER_MIRAGE_SET";
   return "AFTER_CARD_MOVED";
 }
 
+// ===========================================================================
+// OP 2: MOVE_CORES (space/reserve/trash/life/field -> card/reserve/trash/space/life)
+// ===========================================================================
 function opMoveCores(state, catalog, node, execCtx, helpers) {
   const computed = computeBoardState(state, catalog);
   const srcCtx = buildSourceCtx(state, computed, execCtx, node);
-  const amount = node.amountExpr
-    ? evalExpr(node.amountExpr, state, execCtx)
-    : Math.max(1, Number(node.amount ?? 1));
 
+  let amount = 1;
+  if (node.amountBy && typeof node.amountBy === "object") {
+    const matched = queryCards(state, computed, node.amountBy, execCtx, catalog);
+    const per = Number(node.amountBy.perCardBonus ?? 1);
+    const cap = typeof node.amountBy.maxCount === "number" ? node.amountBy.maxCount : Infinity;
+    amount = Math.min(cap, matched.length * per);
+  } else if (node.amountExpr) {
+    amount = Math.max(0, evalExpr(node.amountExpr, state, execCtx, computed));
+  } else {
+    amount = Math.max(1, Number(node.amount ?? 1));
+  }
+
+  if (amount <= 0 && !node.all) {
+    return createActionOutcome({ status: "NONE", requestedCount: 0, actualCount: 0 });
+  }
+
+  const fromZone = node.from?.zone || null;
+  const toZone = node.to?.zone || "trash";
+  const oppOwner = otherPlayer(execCtx.owner);
+
+  // Case A: Source is player LIFE (e.g. opponent life -> space/reserve/trash)
+  if (fromZone === "life") {
+    const lifeOwner = node.from.owner === "opponent" ? oppOwner : execCtx.owner;
+    const res = helpers.reduceLife(state, catalog, {
+      player: lifeOwner,
+      amount,
+      byOwner: execCtx.owner,
+      sourceCardId: execCtx.sourceCardId,
+      cause: execCtx.cause || "effect",
+      destZone: toZone
+    });
+    // Adjust if reduceLife moved to reserve but toZone was space or trash
+    if (res.actual > 0 && toZone === "space") {
+      state.players[lifeOwner].reserve = Math.max(0, state.players[lifeOwner].reserve - res.actual);
+    } else if (res.actual > 0 && toZone === "trash") {
+      state.players[lifeOwner].reserve = Math.max(0, state.players[lifeOwner].reserve - res.actual);
+      state.players[lifeOwner].trashCores += res.actual;
+    }
+    return createActionOutcome({
+      status: res.replaced ? "REPLACED" : (res.actual > 0 ? "FULL" : "NONE"),
+      requestedCount: amount,
+      actualCount: res.actual
+    });
+  }
+
+  // Case B: Source is a player core pool (space / reserve / trash)
+  if (fromZone === "space" || fromZone === "reserve" || fromZone === "trash") {
+    const poolOwner = node.from.owner === "opponent" ? oppOwner : execCtx.owner;
+    const pState = state.players[poolOwner];
+    const avail = fromZone === "space" ? amount : (fromZone === "reserve" ? pState.reserve : pState.trashCores);
+    const take = Math.min(amount, avail);
+
+    // Resolve destination card if `to.query` or `to.card === "$self"`
+    let destCards = [];
+    if (node.to?.card === "$self" && execCtx.sourceCardId && state.cards[execCtx.sourceCardId]) {
+      destCards = [computed.cards[execCtx.sourceCardId]].filter(Boolean);
+    } else if (node.to?.query) {
+      const cands = queryCards(state, computed, node.to.query, execCtx, catalog)
+        .filter(c => canEffectAffectTarget(computed, srcCtx, c.id, "core_move").allowed);
+      if (execCtx.resumeAnswer && execCtx.resumeAnswer.type === "SELECT_CARDS") {
+        if (execCtx.resumeAnswer.cancelled) {
+          execCtx.resumeAnswer = null;
+          return createActionOutcome({ status: "CANCELLED", requestedCount: amount });
+        }
+        const ids = execCtx.resumeAnswer.cardIds || [];
+        execCtx.resumeAnswer = null;
+        destCards = cands.filter(c => ids.includes(c.id));
+      } else if (shouldPromptForCardSelection(node, node.to.query, cands, execCtx.owner, execCtx)) {
+        const maxSel = node.to.query.all ? cands.length : Math.min(Number(node.to.query.count ?? 1), cands.length);
+        return createPendingPrompt(state, {
+          type: "SELECT_CARDS",
+          player: execCtx.owner,
+          visibility: "public",
+          optional: Boolean(node.optional),
+          minSelect: node.optional ? 0 : Math.min(maxSel, 1),
+          maxSelect: maxSel,
+          count: maxSel,
+          soleTarget: cands.length === 1,
+          mandatory: !node.optional,
+          text: node.text || "選擇放置 Core 的對象",
+          candidates: cands.map(c => ({ cardId: c.id, name: c.name, zone: c.zone, owner: c.controller, cores: c.cores })),
+          continuation: { resumeNode: node, execCtx: serializeExecCtx(execCtx) }
+        });
+      } else {
+        const cnt = node.to.query.all ? cands.length : Math.max(1, Number(node.to.query.count ?? 1));
+        destCards = cands.slice(0, cnt);
+      }
+    }
+
+    const affectedIds = [];
+    let movedTotal = 0;
+    if (take > 0) {
+      if (fromZone === "reserve") pState.reserve -= take;
+      if (fromZone === "trash") pState.trashCores -= take;
+
+      if (destCards.length > 0) {
+        const target = state.cards[destCards[0].id];
+        if (target) {
+          target.cores += take;
+          affectedIds.push(target.id);
+          if (fromZone === "trash" && isSpiritLikeType(destCards[0].type)) {
+            helpers.emitEvent(state, catalog, {
+              type: "AFTER_TRASH_CORE_TO_SPIRIT",
+              cardId: target.id,
+              targetCardId: target.id,
+              amount: take,
+              owner: target.controller,
+              byOwner: execCtx.owner,
+              byOwnEffect: true,
+              sourceCardId: execCtx.sourceCardId
+            });
+          }
+        }
+      } else if (toZone === "life") {
+        const lifeTarget = node.to?.owner === "opponent" ? oppOwner : poolOwner;
+        state.players[lifeTarget].life += take;
+      } else if (toZone === "reserve") {
+        const resTarget = node.to?.owner === "opponent" ? oppOwner : poolOwner;
+        state.players[resTarget].reserve += take;
+      } else if (toZone === "trash") {
+        const trTarget = node.to?.owner === "opponent" ? oppOwner : poolOwner;
+        state.players[trTarget].trashCores += take;
+      }
+      movedTotal = take;
+
+      if (fromZone === "space") {
+        helpers.emitEvent(state, catalog, {
+          type: "AFTER_ENEMY_GAIN_CORE_FROM_SPACE",
+          owner: poolOwner,
+          amount: take,
+          byOwner: execCtx.owner,
+          byOwnEffect: true,
+          sourceCardId: execCtx.sourceCardId
+        });
+      }
+    }
+
+    const status = movedTotal >= amount ? "FULL" : (movedTotal > 0 ? "PARTIAL" : "NONE");
+    return createActionOutcome({ status, requestedCount: amount, actualCount: movedTotal, affectedIds });
+  }
+
+  // Case C: Source is one or more cards
   let fromCards = [];
+  const fromQuery = node.from?.query || (node.from?.card === "$self" ? { card: "$self" } : null);
   if (node.from?.card === "$self" && execCtx.sourceCardId) {
     const c = computed.cards[execCtx.sourceCardId];
     if (c && !c.isStandbyLeaving) fromCards = [c];
   } else if (node.from?.query) {
-    fromCards = queryCards(state, computed, node.from.query, execCtx)
+    fromCards = queryCards(state, computed, node.from.query, execCtx, catalog)
       .filter(c => canEffectAffectTarget(computed, srcCtx, c.id, "core_move").allowed);
   }
 
-  const toZone = node.to?.zone || "trash";
+  let chosen = [];
+  if (execCtx.resumeAnswer && execCtx.resumeAnswer.type === "SELECT_CARDS") {
+    if (execCtx.resumeAnswer.cancelled) {
+      execCtx.resumeAnswer = null;
+      return createActionOutcome({ status: "CANCELLED", requestedCount: amount });
+    }
+    const ids = execCtx.resumeAnswer.cardIds || [];
+    execCtx.resumeAnswer = null;
+    chosen = fromCards.filter(c => ids.includes(c.id));
+  } else if (fromQuery && shouldPromptForCardSelection(node, fromQuery, fromCards, execCtx.owner, execCtx)) {
+    const maxSel = fromQuery.all ? fromCards.length : Math.min(Number(fromQuery.count ?? 1), fromCards.length);
+    return createPendingPrompt(state, {
+      type: "SELECT_CARDS",
+      player: execCtx.owner,
+      visibility: "public",
+      optional: Boolean(node.optional || node.upTo),
+      minSelect: (node.optional || node.upTo) ? 0 : Math.min(maxSel, 1),
+      maxSelect: maxSel,
+      count: maxSel,
+      soleTarget: fromCards.length === 1,
+      mandatory: !(node.optional || node.upTo),
+      text: node.text || (fromCards.length === 1 ? "確認移走 Core 的目標" : "選擇要移走 Core 的對象"),
+      candidates: fromCards.map(c => ({ cardId: c.id, name: c.name, zone: c.zone, owner: c.controller, cores: c.cores })),
+      continuation: { resumeNode: node, execCtx: serializeExecCtx(execCtx) }
+    });
+  } else {
+    const count = fromQuery?.all ? fromCards.length : Math.max(1, Number(fromQuery?.count ?? 1));
+    chosen = fromCards.slice(0, count);
+  }
+
+  const leaveCores = Math.max(0, Number(node.from?.leaveCores ?? 0));
   const affectedIds = [];
   let movedTotal = 0;
 
-  if (node.from?.zone === "space" || node.from?.zone === "reserve" || node.from?.zone === "trash") {
-    // Source is a player pool
-    const poolOwner = node.from.owner === "opponent"
-      ? (execCtx.owner === "p1" ? "p2" : "p1")
-      : execCtx.owner;
-    const pState = state.players[poolOwner];
-    let avail = node.from.zone === "space" ? amount : (node.from.zone === "reserve" ? pState.reserve : pState.trashCores);
-    const take = Math.min(amount, avail);
-    if (take > 0) {
-      if (node.from.zone === "reserve") pState.reserve -= take;
-      if (node.from.zone === "trash") pState.trashCores -= take;
-      if (node.to?.card === "$self" && execCtx.sourceCardId && state.cards[execCtx.sourceCardId]) {
-        state.cards[execCtx.sourceCardId].cores += take;
-        affectedIds.push(execCtx.sourceCardId);
-      } else if (toZone === "reserve") {
-        pState.reserve += take;
-      } else if (toZone === "trash") {
-        pState.trashCores += take;
-      }
-      movedTotal = take;
+  for (const c of chosen) {
+    const perm = checkActionPermission(state, computed, { type: "MOVE_CORES_FROM_CARD", cardId: c.id, player: execCtx.owner });
+    if (!perm.allowed) continue;
+    const inst = state.cards[c.id];
+    const removable = Math.max(0, inst.cores - leaveCores);
+    const take = node.all ? removable : Math.min(amount, removable);
+    if (take <= 0) continue;
+    inst.cores -= take;
+    movedTotal += take;
+    affectedIds.push(c.id);
+    const destOwner = state.players[inst.owner];
+    if (node.to?.card === "$self" && execCtx.sourceCardId && state.cards[execCtx.sourceCardId]) {
+      state.cards[execCtx.sourceCardId].cores += take;
+    } else if (toZone === "reserve") {
+      destOwner.reserve += take;
+    } else if (toZone === "trash") {
+      destOwner.trashCores += take;
+    } else if (toZone === "life") {
+      destOwner.life += take;
     }
-  } else {
-    // Source is one or more cards
-    const count = node.from?.query?.all ? fromCards.length : Math.max(1, Number(node.from?.query?.count ?? 1));
-    const chosen = fromCards.slice(0, count);
-    for (const c of chosen) {
-      const perm = checkActionPermission(state, computed, { type: "MOVE_CORES_FROM_CARD", cardId: c.id, player: execCtx.owner });
-      if (!perm.allowed) continue;
-      const inst = state.cards[c.id];
-      const take = node.all ? inst.cores : Math.min(amount, inst.cores);
-      if (take <= 0) continue;
-      inst.cores -= take;
-      movedTotal += take;
-      affectedIds.push(c.id);
-      const destOwner = state.players[inst.owner];
-      if (toZone === "reserve") destOwner.reserve += take;
-      else if (toZone === "trash") destOwner.trashCores += take;
-      // Note: Do NOT run 0-core annihilation here! Post-Effect SBA runs once after entire effect completes.
-    }
+    // Note: Do NOT run 0-core annihilation here! Post-Effect SBA runs once after entire effect completes.
   }
 
+  if (node.saveAs) execCtx.vars[node.saveAs] = affectedIds.slice();
   const status = movedTotal >= amount ? "FULL" : (movedTotal > 0 ? "PARTIAL" : "NONE");
   return createActionOutcome({ status, requestedCount: amount, actualCount: movedTotal, affectedIds });
 }
 
+// ===========================================================================
+// OP 3: SET_CARD_STATE (refresh / exhaust / heavy_exhaust / flip_turn / zero_turn / revert_turn / detach_and_flip)
+// ===========================================================================
 function opSetCardState(state, catalog, node, execCtx, helpers) {
   const computed = computeBoardState(state, catalog);
   const srcCtx = buildSourceCtx(state, computed, execCtx, node);
-  const targets = queryCards(state, computed, node.query || { card: "$self" }, execCtx)
+  const query = node.query || { card: "$self" };
+  const targets = queryCards(state, computed, query, execCtx, catalog)
     .filter(c => canEffectAffectTarget(computed, srcCtx, c.id, "state_change").allowed);
 
-  const requestedCount = node.query?.all ? targets.length : Math.max(1, Number(node.query?.count ?? 1));
-  const chosen = node.query?.all ? targets : targets.slice(0, requestedCount);
+  const requestedCount = resolveRequestedCount(node, query, targets, state, computed, execCtx);
+  if (targets.length === 0) {
+    return createActionOutcome({ status: "NONE", requestedCount, actualCount: 0 });
+  }
+
+  let chosen = [];
+  if (execCtx.resumeAnswer && execCtx.resumeAnswer.type === "SELECT_CARDS") {
+    if (execCtx.resumeAnswer.cancelled) {
+      execCtx.resumeAnswer = null;
+      return createActionOutcome({ status: "CANCELLED", requestedCount });
+    }
+    const ids = execCtx.resumeAnswer.cardIds || [];
+    execCtx.resumeAnswer = null;
+    chosen = targets.filter(c => ids.includes(c.id));
+  } else if (shouldPromptForCardSelection(node, query, targets, execCtx.owner, execCtx)) {
+    const maxSel = Math.min(requestedCount, targets.length);
+    return createPendingPrompt(state, {
+      type: "SELECT_CARDS",
+      player: execCtx.owner,
+      visibility: "public",
+      optional: Boolean(node.optional || query.upTo),
+      minSelect: (node.optional || query.upTo) ? 0 : Math.min(maxSel, 1),
+      maxSelect: maxSel,
+      count: maxSel,
+      soleTarget: targets.length === 1,
+      mandatory: !(node.optional || query.upTo),
+      text: node.text || (targets.length === 1 ? "確認目標狀態變更" : "選擇狀態變更目標"),
+      candidates: targets.map(c => ({ cardId: c.id, name: c.name, zone: c.zone, owner: c.controller, exhausted: c.exhausted })),
+      continuation: { resumeNode: node, execCtx: serializeExecCtx(execCtx) }
+    });
+  } else {
+    chosen = query.all ? targets : targets.slice(0, requestedCount);
+  }
+
+  const targetState = node.state || node.action || "refresh";
   const affectedIds = [];
 
   for (const c of chosen) {
     const inst = state.cards[c.id];
     if (!inst) continue;
-    if (node.state === "exhaust") {
+    if (targetState === "exhaust" || targetState === "heavy_exhaust") {
       inst.exhausted = true;
+      if (targetState === "heavy_exhaust") inst.heavyExhausted = true;
       affectedIds.push(c.id);
       helpers.emitEvent(state, catalog, {
         type: "AFTER_CARD_EXHAUSTED",
         cardId: c.id,
         targetCardId: c.id,
+        heavy: targetState === "heavy_exhaust",
         byOwner: execCtx.owner,
         byOwnEffect: execCtx.owner === inst.controller,
         cause: execCtx.cause || "effect",
         sourceCardId: execCtx.sourceCardId
       });
-    } else if (node.state === "refresh") {
-      inst.exhausted = false;
+    } else if (targetState === "refresh") {
+      if (inst.heavyExhausted) {
+        inst.heavyExhausted = false;
+      } else {
+        inst.exhausted = false;
+      }
       affectedIds.push(c.id);
       helpers.emitEvent(state, catalog, {
         type: "AFTER_CARD_REFRESHED",
@@ -2003,13 +3210,43 @@ function opSetCardState(state, catalog, node, execCtx, helpers) {
         cause: execCtx.cause || "effect",
         sourceCardId: execCtx.sourceCardId
       });
+    } else if (targetState === "flip_turn" || targetState === "zero_turn" || targetState === "detach_and_flip") {
+      if (targetState === "detach_and_flip") {
+        for (const br of Object.values(state.cards)) {
+          if (br.braveHostId === inst.id) br.braveHostId = null;
+          if (br.leftHostId === inst.id) br.leftHostId = null;
+          if (br.rightHostId === inst.id) br.rightHostId = null;
+        }
+      }
+      if (inst.side === "A" && inst.bSideCatalogNumber) {
+        inst.side = "B";
+        if (inst.zone === "god") inst.zone = "field";
+        affectedIds.push(c.id);
+        helpers.emitEvent(state, catalog, {
+          type: "AFTER_TENSEI",
+          cardId: c.id,
+          targetCardId: c.id,
+          byOwner: execCtx.owner,
+          byOwnEffect: true,
+          sourceCardId: execCtx.sourceCardId
+        });
+      }
+    } else if (targetState === "revert_turn") {
+      if (inst.side === "B") {
+        inst.side = "A";
+        affectedIds.push(c.id);
+      }
     }
   }
 
+  if (node.saveAs) execCtx.vars[node.saveAs] = affectedIds.slice();
   const status = affectedIds.length >= requestedCount && requestedCount > 0 ? "FULL" : (affectedIds.length > 0 ? "PARTIAL" : "NONE");
   return createActionOutcome({ status, requestedCount, actualCount: affectedIds.length, affectedIds });
 }
 
+// ===========================================================================
+// OP 4: ADD_MODIFIER (with Layer 4 immunity & single-target confirmation)
+// ===========================================================================
 function opAddModifier(state, catalog, node, execCtx) {
   const computed = computeBoardState(state, catalog);
   const srcCtx = buildSourceCtx(state, computed, execCtx, node);
@@ -2035,12 +3272,43 @@ function opAddModifier(state, catalog, node, execCtx) {
   const query = node.query || node.targetQuery || (node.targetCardId ? null : { card: "$self" });
   const rawTargets = node.targetCardId
     ? [computed.cards[node.targetCardId]].filter(Boolean)
-    : queryCards(state, computed, query, execCtx);
+    : queryCards(state, computed, query, execCtx, catalog);
 
   // CRITICAL: ADD_MODIFIER enforces Layer 4 immunity check!
   const eligible = rawTargets.filter(c => canEffectAffectTarget(computed, srcCtx, c.id, "modifier").allowed);
-  const requestedCount = query?.all ? eligible.length : Math.max(1, Number(query?.count ?? 1));
-  const chosen = query?.all ? eligible : eligible.slice(0, requestedCount);
+  const requestedCount = query ? resolveRequestedCount(node, query, eligible, state, computed, execCtx) : 1;
+  if (eligible.length === 0) {
+    return createActionOutcome({ status: "NONE", requestedCount, actualCount: 0 });
+  }
+
+  let chosen = [];
+  if (execCtx.resumeAnswer && execCtx.resumeAnswer.type === "SELECT_CARDS") {
+    if (execCtx.resumeAnswer.cancelled) {
+      execCtx.resumeAnswer = null;
+      return createActionOutcome({ status: "CANCELLED", requestedCount });
+    }
+    const ids = execCtx.resumeAnswer.cardIds || [];
+    execCtx.resumeAnswer = null;
+    chosen = eligible.filter(c => ids.includes(c.id));
+  } else if (query && !node.targetCardId && shouldPromptForCardSelection(node, query, eligible, execCtx.owner, execCtx)) {
+    const maxSel = Math.min(requestedCount, eligible.length);
+    return createPendingPrompt(state, {
+      type: "SELECT_CARDS",
+      player: execCtx.owner,
+      visibility: "public",
+      optional: Boolean(node.optional || query.upTo),
+      minSelect: (node.optional || query.upTo) ? 0 : Math.min(maxSel, 1),
+      maxSelect: maxSel,
+      count: maxSel,
+      soleTarget: eligible.length === 1,
+      mandatory: !(node.optional || query.upTo),
+      text: node.text || (eligible.length === 1 ? "確認施加效果的目標" : "選擇施加效果的目標"),
+      candidates: eligible.map(c => ({ cardId: c.id, name: c.name, zone: c.zone, owner: c.controller, bp: c.effectiveBp })),
+      continuation: { resumeNode: node, execCtx: serializeExecCtx(execCtx) }
+    });
+  } else {
+    chosen = query?.all ? eligible : eligible.slice(0, requestedCount);
+  }
 
   if (chosen.length === 0) {
     return createActionOutcome({ status: "NONE", requestedCount, actualCount: 0 });
@@ -2062,53 +3330,73 @@ function opAddModifier(state, catalog, node, execCtx) {
     affectedIds.push(c.id);
   }
 
+  if (node.saveAs) execCtx.vars[node.saveAs] = affectedIds.slice();
   const status = affectedIds.length >= requestedCount ? "FULL" : "PARTIAL";
   return createActionOutcome({ status, requestedCount, actualCount: affectedIds.length, affectedIds });
 }
 
+// ===========================================================================
+// OP 5: MODIFY_COUNTER (supports both `stat` & `counter`, `deltaExpr`, `maxCap`)
+// ===========================================================================
 function opModifyCounter(state, catalog, node, execCtx, helpers) {
-  const targetOwner = node.owner === "opponent"
-    ? (execCtx.owner === "p1" ? "p2" : "p1")
-    : execCtx.owner;
+  const targetOwner = node.owner === "opponent" ? otherPlayer(execCtx.owner) : execCtx.owner;
   const p = state.players[targetOwner];
   if (!p) return createActionOutcome({ status: "NONE" });
-  const delta = Number(node.delta ?? 0);
 
-  if (node.stat === "count") {
-    p.count = Math.max(0, p.count + delta);
-    if (delta > 0) {
+  const stat = node.stat || node.counter || "count";
+  const computed = node.deltaExpr ? computeBoardState(state, catalog) : null;
+  let delta = node.deltaExpr ? evalExpr(node.deltaExpr, state, execCtx, computed) : Number(node.delta ?? 0);
+
+  if (stat === "count") {
+    const prev = p.count;
+    let next = Math.max(0, prev + delta);
+    if (typeof node.maxCap === "number") next = Math.min(node.maxCap, next);
+    const actualDelta = next - prev;
+    p.count = next;
+    if (actualDelta > 0) {
       helpers.emitEvent(state, catalog, {
         type: "AFTER_OWN_COUNT_INCREASED",
         owner: targetOwner,
-        delta,
+        delta: actualDelta,
         byOwner: execCtx.owner,
         byOwnEffect: execCtx.owner === targetOwner,
         sourceCardId: execCtx.sourceCardId
       });
     }
-    return createActionOutcome({ status: "FULL", requestedCount: Math.abs(delta), actualCount: Math.abs(delta) });
+    return createActionOutcome({ status: "FULL", requestedCount: Math.abs(delta), actualCount: Math.abs(actualDelta) });
   }
 
-  if (node.stat === "life") {
-    if (delta < 0) {
+  if (stat === "lifeReduceDelta") {
+    const reduction = delta < 0 ? delta : -Math.abs(delta);
+    execCtx.lifeReduceDelta = (execCtx.lifeReduceDelta || 0) + reduction;
+    return createActionOutcome({
+      status: "FULL",
+      requestedCount: Math.abs(delta),
+      actualCount: Math.abs(delta)
+    });
+  }
+
+  if (stat === "life") {
+    const effectiveDelta = delta;
+    if (effectiveDelta < 0) {
       const res = helpers.reduceLife(state, catalog, {
         player: targetOwner,
-        amount: Math.abs(delta),
+        amount: Math.abs(effectiveDelta),
         byOwner: execCtx.owner,
         sourceCardId: execCtx.sourceCardId,
         cause: execCtx.cause || "effect"
       });
       return createActionOutcome({
         status: res.replaced ? "REPLACED" : (res.actual > 0 ? "FULL" : "NONE"),
-        requestedCount: Math.abs(delta),
+        requestedCount: Math.abs(effectiveDelta),
         actualCount: res.actual
       });
     }
-    p.life += delta;
-    return createActionOutcome({ status: "FULL", requestedCount: delta, actualCount: delta });
+    p.life += effectiveDelta;
+    return createActionOutcome({ status: "FULL", requestedCount: effectiveDelta, actualCount: effectiveDelta });
   }
 
-  if (node.stat === "reserve") {
+  if (stat === "reserve") {
     p.reserve = Math.max(0, p.reserve + delta);
     return createActionOutcome({ status: "FULL", requestedCount: Math.abs(delta), actualCount: Math.abs(delta) });
   }
@@ -2116,36 +3404,126 @@ function opModifyCounter(state, catalog, node, execCtx, helpers) {
   return createActionOutcome({ status: "NONE" });
 }
 
-function opMoveSoulCore(state, catalog, node, execCtx) {
-  const p = state.players[execCtx.owner];
+// ===========================================================================
+// OP 6: MOVE_SOUL_CORE (supports toZone, fromZones, count zone, events)
+// ===========================================================================
+function opMoveSoulCore(state, catalog, node, execCtx, helpers) {
+  const targetOwner = node.owner === "opponent" ? otherPlayer(execCtx.owner) : execCtx.owner;
+  const p = state.players[targetOwner];
   if (!p) return createActionOutcome({ status: "NONE" });
-  const toZone = node.to?.zone || "trash";
-  if (p.soulCoreZone.startsWith("card:")) {
-    const cid = p.soulCoreZone.slice(5);
-    if (state.cards[cid]) state.cards[cid].hasSoulCore = false;
+
+  const prevZone = p.soulCoreZone || "reserve";
+  if (Array.isArray(node.fromZones) && node.fromZones.length > 0) {
+    const normPrev = prevZone.startsWith("card:") ? "field" : prevZone;
+    if (!node.fromZones.includes(normPrev) && !node.fromZones.includes(prevZone)) {
+      return createActionOutcome({ status: "NONE" });
+    }
   }
-  p.soulCoreZone = toZone;
+
+  const rawTo = node.toZone || node.to?.zone || "trash";
+  const wasOnCardId = prevZone.startsWith("card:") ? prevZone.slice(5) : null;
+  if (wasOnCardId && state.cards[wasOnCardId]) {
+    state.cards[wasOnCardId].hasSoulCore = false;
+    if (state.cards[wasOnCardId].cores > 0) state.cards[wasOnCardId].cores -= 1;
+  } else if (prevZone === "reserve" && p.reserve > 0) {
+    p.reserve -= 1;
+  } else if (prevZone === "trash" && p.trashCores > 0) {
+    p.trashCores -= 1;
+  }
+
+  if (rawTo === "self" || rawTo === "$self") {
+    if (execCtx.sourceCardId && state.cards[execCtx.sourceCardId]) {
+      state.cards[execCtx.sourceCardId].hasSoulCore = true;
+      state.cards[execCtx.sourceCardId].cores += 1;
+      p.soulCoreZone = `card:${execCtx.sourceCardId}`;
+    }
+  } else {
+    p.soulCoreZone = rawTo;
+    if (rawTo === "reserve") p.reserve += 1;
+    else if (rawTo === "trash") p.trashCores += 1;
+  }
+
+  if (wasOnCardId && rawTo === "trash") {
+    helpers.emitEvent(state, catalog, {
+      type: "AFTER_OWN_SOUL_CORE_TO_TRASH",
+      cardId: wasOnCardId,
+      owner: targetOwner,
+      byOwner: execCtx.owner,
+      byOwnEffect: true,
+      sourceCardId: execCtx.sourceCardId
+    });
+  }
+
   return createActionOutcome({ status: "FULL", requestedCount: 1, actualCount: 1 });
 }
 
-function opAttachCard(state, catalog, node, execCtx) {
+// ===========================================================================
+// OP 7: ATTACH_CARD (add_advent_source / free_advent_onto_self / contract_advent / brave)
+// ===========================================================================
+function opAttachCard(state, catalog, node, execCtx, helpers) {
   const computed = computeBoardState(state, catalog);
-  const hosts = queryCards(state, computed, node.hostQuery || {}, execCtx);
-  const braves = queryCards(state, computed, node.query || { card: "$self" }, execCtx);
-  if (hosts.length === 0 || braves.length === 0) return createActionOutcome({ status: "NONE" });
-  const braveInst = state.cards[braves[0].id];
+  const hostQuery = node.host === "$self" ? { card: "$self" } : (node.hostQuery || { card: "$self" });
+  const hosts = queryCards(state, computed, hostQuery, execCtx, catalog);
+  const sources = queryCards(state, computed, node.query || { card: "$self" }, execCtx, catalog);
+  if (hosts.length === 0 || sources.length === 0) return createActionOutcome({ status: "NONE" });
+
   const hostInst = state.cards[hosts[0].id];
-  if (node.slot === "left") braveInst.leftHostId = hostInst.id;
-  else if (node.slot === "right") braveInst.rightHostId = hostInst.id;
-  else braveInst.braveHostId = hostInst.id;
-  return createActionOutcome({ status: "FULL", requestedCount: 1, actualCount: 1, affectedIds: [braveInst.id] });
+  const srcInst = state.cards[sources[0].id];
+  if (!hostInst || !srcInst || hostInst.id === srcInst.id) return createActionOutcome({ status: "NONE" });
+
+  if (node.mode === "add_advent_source") {
+    srcInst.zone = hostInst.zone;
+    srcInst.adventHostId = hostInst.id;
+    srcInst.isSoulState = false;
+    hostInst.underCardIds = hostInst.underCardIds || [];
+    if (!hostInst.underCardIds.includes(srcInst.id)) {
+      hostInst.underCardIds.push(srcInst.id);
+    }
+    return createActionOutcome({ status: "FULL", requestedCount: 1, actualCount: 1, affectedIds: [srcInst.id] });
+  }
+
+  if (node.mode === "free_advent_onto_self" || node.mode === "contract_advent") {
+    const prevUnder = Array.isArray(hostInst.underCardIds) ? hostInst.underCardIds.slice() : [];
+    srcInst.zone = "field";
+    srcInst.faceDown = false;
+    srcInst.isSoulState = false;
+    srcInst.cores += hostInst.cores;
+    srcInst.exhausted = hostInst.isSoulState ? false : hostInst.exhausted;
+    srcInst.underCardIds = [hostInst.id, ...prevUnder];
+    hostInst.cores = 0;
+    hostInst.isSoulState = false;
+    hostInst.adventHostId = srcInst.id;
+    hostInst.underCardIds = [];
+    for (const uid of prevUnder) {
+      if (state.cards[uid]) state.cards[uid].adventHostId = srcInst.id;
+    }
+    helpers.emitEvent(state, catalog, {
+      type: node.mode === "contract_advent" ? "AFTER_CONTRACT_ADVENT" : "AFTER_ADVENT",
+      cardId: srcInst.id,
+      targetCardId: srcInst.id,
+      hostCardId: hostInst.id,
+      byOwner: execCtx.owner,
+      byOwnEffect: true,
+      sourceCardId: srcInst.id
+    });
+    return createActionOutcome({ status: "FULL", requestedCount: 1, actualCount: 1, affectedIds: [srcInst.id] });
+  }
+
+  // Default: Brave attachment
+  if (node.slot === "left") srcInst.leftHostId = hostInst.id;
+  else if (node.slot === "right") srcInst.rightHostId = hostInst.id;
+  else srcInst.braveHostId = hostInst.id;
+  return createActionOutcome({ status: "FULL", requestedCount: 1, actualCount: 1, affectedIds: [srcInst.id] });
 }
 
+// ===========================================================================
+// OP 8: GRAN_RELEASE
+// ===========================================================================
 function opGranRelease(state, catalog, node, execCtx, helpers) {
   const computed = computeBoardState(state, catalog);
   const amount = Math.max(1, Number(node.amount ?? 1));
   const godQuery = node.godQuery || {};
-  const reqColors = godQuery.colors || node.colors || null;
+  const reqColors = godQuery.colors || node.colors || (node.color ? [node.color] : null);
   const reqFamilies = godQuery.families || node.families || null;
   const reqNames = godQuery.nameIncludes || node.nameIncludes || null;
 
@@ -2169,7 +3547,6 @@ function opGranRelease(state, catalog, node, execCtx, helpers) {
     return createActionOutcome({ status: "NONE", requestedCount: amount, actualCount: 0 });
   }
 
-  // Validate explicit donorPlan atomically before any mutation
   const donorPlan = execCtx.donorPlan || node.donorPlan || null;
   const pulls = [];
   if (Array.isArray(donorPlan) && donorPlan.length > 0) {
@@ -2202,7 +3579,6 @@ function opGranRelease(state, catalog, node, execCtx, helpers) {
     }
   }
 
-  // Atomic apply
   const affectedIds = [];
   for (const { cardId, take } of pulls) {
     state.cards[cardId].cores -= take;
@@ -2229,78 +3605,291 @@ function opGranRelease(state, catalog, node, execCtx, helpers) {
   return createActionOutcome({ status: "FULL", requestedCount: amount, actualCount: amount, affectedIds });
 }
 
+// ===========================================================================
+// OP 9: ACTIVATE_BURST (respects noBurst "Cannot" rule, reveals & executes Burst!)
+// ===========================================================================
 function opActivateBurst(state, catalog, node, execCtx, helpers) {
   const owner = execCtx.owner || "p1";
+  const computed = computeBoardState(state, catalog);
+  if (!node.ignoreBurstLock) {
+    const perm = checkActionPermission(state, computed, { type: "ACTIVATE_BURST", player: owner });
+    if (!perm.allowed) return createActionOutcome({ status: "CANCELLED" });
+  }
+
   const burstId = state.players[owner]?.burstCardId;
-  if (!burstId || !state.cards[burstId]) return createActionOutcome({ status: "NONE" });
+  const burstInst = burstId ? state.cards[burstId] : null;
+  if (!burstInst || burstInst.zone !== "burst") return createActionOutcome({ status: "NONE" });
+
+  burstInst.faceDown = false;
   helpers.emitEvent(state, catalog, {
-    type: "AFTER_OWN_BURST_ACTIVATED",
+    type: "AFTER_BURST_DECLARED",
     cardId: burstId,
+    owner,
     byOwner: owner,
     byOwnEffect: true,
     sourceCardId: burstId
   });
+
+  const cat = getCardCatalog(burstInst, catalog);
+  const burstEf = (cat?.effects || []).find(e => e.kind === "TRIGGERED" && (e.burstSpec || e.events?.includes("ON_BURST")));
+  if (burstEf?.script) {
+    const res = executeNode(state, catalog, burstEf.script, {
+      ...execCtx,
+      execId: `burst_op_${helpers.nextEventId(state)}`,
+      sourceCardId: burstId,
+      isBurst: true,
+      cause: "burst"
+    }, helpers);
+    if (res.status === "PENDING_PROMPT") return res;
+  }
+
+  helpers.emitEvent(state, catalog, {
+    type: "AFTER_OWN_BURST_ACTIVATED",
+    cardId: burstId,
+    owner,
+    byOwner: owner,
+    byOwnEffect: true,
+    sourceCardId: burstId
+  });
+
   return createActionOutcome({ status: "FULL", requestedCount: 1, actualCount: 1, affectedIds: [burstId] });
 }
 
+// ===========================================================================
+// OP 10: BP_COMPARE (supports ownQuery + oppQuery, Layer 4 immunity, tie destroys both)
+// ===========================================================================
 function opBpCompare(state, catalog, node, execCtx, helpers) {
   const computed = computeBoardState(state, catalog);
-  const src = execCtx.sourceCardId ? computed.cards[execCtx.sourceCardId] : null;
-  const targets = queryCards(state, computed, node.query || {}, execCtx);
-  if (!src || targets.length === 0) return createActionOutcome({ status: "NONE" });
-  const tgt = targets[0];
-  const loserId = src.effectiveBp >= tgt.effectiveBp ? tgt.id : src.id;
-  helpers.requestCardLeaveField(state, catalog, {
-    cardId: loserId,
-    destZone: "trash",
-    reason: "destroy",
-    cause: "battle",
-    byOwner: execCtx.owner,
-    sourceCardId: execCtx.sourceCardId
-  });
-  return createActionOutcome({ status: "FULL", requestedCount: 1, actualCount: 1, affectedIds: [loserId] });
-}
+  const srcCtx = buildSourceCtx(state, computed, execCtx, node);
+  const ownList = node.ownQuery
+    ? queryCards(state, computed, node.ownQuery, execCtx, catalog)
+    : (execCtx.sourceCardId ? [computed.cards[execCtx.sourceCardId]].filter(Boolean) : []);
+  const oppList = queryCards(state, computed, node.oppQuery || node.query || {}, execCtx, catalog)
+    .filter(c => canEffectAffectTarget(computed, srcCtx, c.id, "destroy").allowed);
+  if (ownList.length === 0 || oppList.length === 0) return createActionOutcome({ status: "NONE" });
 
-function opInvokeCardEffect(state, catalog, node, execCtx, helpers) {
-  const vars = execCtx.vars || {};
-  const list = vars.copiedSrc || [];
-  const targetId = Array.isArray(list) ? list[0] : null;
-  if (!targetId) return createActionOutcome({ status: "NONE" });
-  return helpers.invokeCardTrigger(state, catalog, targetId, node.trigger || "AFTER_ATTACK_DECLARE", execCtx);
-}
+  const ownCard = ownList[0];
+  const oppCard = oppList[0];
+  const affectedIds = [];
 
-function opControlFlowPhase(state, catalog, node, execCtx) {
-  if (node.action === "end_attack_step") {
-    const computed = computeBoardState(state, catalog);
-    const perm = checkActionPermission(state, computed, {
-      type: "END_ATTACK_STEP",
-      player: execCtx?.owner || state.activePlayer
+  if (ownCard.effectiveBp >= oppCard.effectiveBp && !oppCard.immunity?.immuneBattleDestroy) {
+    const r = helpers.requestCardLeaveField(state, catalog, {
+      cardId: oppCard.id, destZone: "trash", reason: "destroy", cause: "battle", byOwner: execCtx.owner, sourceCardId: ownCard.id
     });
-    if (!perm.allowed) {
-      return createActionOutcome({ status: "CANCELLED", requestedCount: 1, actualCount: 0 });
-    }
-    state.v2.activeBattle = null;
-    state.phase = "end";
-    return createActionOutcome({ status: "FULL", requestedCount: 1, actualCount: 1 });
+    if (r.enteredStandby) affectedIds.push(oppCard.id);
   }
-  return createActionOutcome({ status: "FULL" });
+  if (oppCard.effectiveBp >= ownCard.effectiveBp && !ownCard.immunity?.immuneBattleDestroy) {
+    const r = helpers.requestCardLeaveField(state, catalog, {
+      cardId: ownCard.id, destZone: "trash", reason: "destroy", cause: "battle", byOwner: otherPlayer(execCtx.owner), sourceCardId: oppCard.id
+    });
+    if (r.enteredStandby) affectedIds.push(ownCard.id);
+  }
+  return createActionOutcome({ status: affectedIds.length > 0 ? "FULL" : "NONE", requestedCount: 1, actualCount: affectedIds.length, affectedIds });
 }
 
+// ===========================================================================
+// OP 11: INVOKE_CARD_EFFECT
+// ===========================================================================
+function opInvokeCardEffect(state, catalog, node, execCtx, helpers) {
+  let targetId = null;
+  if (typeof node.source === "string" && node.source.startsWith("$ctx.")) {
+    const resolved = resolveCtxRef(node.source, execCtx);
+    targetId = Array.isArray(resolved) ? resolved[0] : resolved;
+  } else if (node.sourceQuery) {
+    const computed = computeBoardState(state, catalog);
+    const found = queryCards(state, computed, node.sourceQuery, execCtx, catalog);
+    targetId = found[0]?.id || null;
+  } else {
+    const list = execCtx.vars?.copiedSrc || [];
+    targetId = Array.isArray(list) ? list[0] : null;
+  }
+  if (!targetId) return createActionOutcome({ status: "NONE" });
+  const subCtx = {
+    ...execCtx,
+    colorless: Boolean(execCtx.colorless || node.asColorless),
+    ignoreRequireBrave: Boolean(node.ignoreRequireBrave || node.ignoreBraveCondition)
+  };
+  return helpers.invokeCardTrigger(state, catalog, targetId, node.trigger || "AFTER_ATTACK_DECLARE", subCtx);
+}
+
+// ===========================================================================
+// OP 12: CONTROL_FLOW_PHASE (all 6 phase/battle actions + Layer 5 "Cannot")
+// ===========================================================================
+function opControlFlowPhase(state, catalog, node, execCtx) {
+  const computed = computeBoardState(state, catalog);
+  const actor = execCtx?.owner || state.activePlayer;
+
+  switch (node.action) {
+    case "end_attack_step": {
+      const perm = checkActionPermission(state, computed, { type: "END_ATTACK_STEP", player: actor });
+      if (!perm.allowed) return createActionOutcome({ status: "CANCELLED", requestedCount: 1, actualCount: 0 });
+      state.v2.activeBattle = null;
+      state.phase = "end";
+      return createActionOutcome({ status: "FULL", requestedCount: 1, actualCount: 1 });
+    }
+    case "end_attack_step_after_battle": {
+      const perm = checkActionPermission(state, computed, { type: "END_ATTACK_STEP", player: actor });
+      if (!perm.allowed) return createActionOutcome({ status: "CANCELLED", requestedCount: 1, actualCount: 0 });
+      state.v2.modifiers.push({
+        id: `mod_${state.v2.nextModId++}`,
+        sourceCardId: execCtx.sourceCardId || null,
+        sourceOwner: actor,
+        targetOwner: "both",
+        modifier: { endAttackStepAfterBattle: true },
+        lifetime: "battle",
+        createdTurn: state.turn,
+        createdBy: actor
+      });
+      return createActionOutcome({ status: "FULL", requestedCount: 1, actualCount: 1 });
+    }
+    case "end_battle_now": {
+      state.v2.activeBattle = null;
+      return createActionOutcome({ status: "FULL", requestedCount: 1, actualCount: 1 });
+    }
+    case "end_current_step": {
+      const order = ["start", "core", "draw", "refresh", "main", "attack", "end"];
+      const idx = order.indexOf(state.phase);
+      if (state.phase === "attack") {
+        const perm = checkActionPermission(state, computed, { type: "END_ATTACK_STEP", player: actor });
+        if (!perm.allowed) return createActionOutcome({ status: "CANCELLED", requestedCount: 1, actualCount: 0 });
+        state.v2.activeBattle = null;
+      }
+      if (idx >= 0 && idx < order.length - 1) state.phase = order[idx + 1];
+      return createActionOutcome({ status: "FULL", requestedCount: 1, actualCount: 1 });
+    }
+    case "end_turn_now": {
+      const perm = checkActionPermission(state, computed, { type: "END_TURN", player: actor });
+      if (!perm.allowed) return createActionOutcome({ status: "CANCELLED", requestedCount: 1, actualCount: 0 });
+      state.v2.activeBattle = null;
+      state.phase = "end";
+      return createActionOutcome({ status: "FULL", requestedCount: 1, actualCount: 1 });
+    }
+    case "skip_next_opponent_turn": {
+      state.v2.modifiers.push({
+        id: `mod_${state.v2.nextModId++}`,
+        sourceCardId: execCtx.sourceCardId || null,
+        sourceOwner: actor,
+        targetOwner: "opponent",
+        modifier: { skipNextTurn: true },
+        lifetime: "opp_turn_end",
+        createdTurn: state.turn,
+        createdBy: actor
+      });
+      return createActionOutcome({ status: "FULL", requestedCount: 1, actualCount: 1 });
+    }
+    default:
+      return createActionOutcome({ status: "FULL" });
+  }
+}
+
+// ===========================================================================
+// OP 13: CHANGE_SWAP (full BS 【變換】: swap zone, cores, battle, brave, refreshNew)
+// ===========================================================================
 function opChangeSwap(state, catalog, node, execCtx) {
   const computed = computeBoardState(state, catalog);
-  const targets = queryCards(state, computed, node.query || {}, execCtx);
+  const query = node.targetQuery || node.query || {};
+  const targets = queryCards(state, computed, query, execCtx, catalog);
   if (targets.length === 0 || !execCtx.sourceCardId || !state.cards[execCtx.sourceCardId]) {
     return createActionOutcome({ status: "NONE" });
   }
+
+  let chosen = targets[0];
+  if (execCtx.resumeAnswer && execCtx.resumeAnswer.type === "SELECT_CARDS") {
+    if (execCtx.resumeAnswer.cancelled) {
+      execCtx.resumeAnswer = null;
+      return createActionOutcome({ status: "CANCELLED", requestedCount: 1 });
+    }
+    const id = execCtx.resumeAnswer.cardIds?.[0];
+    execCtx.resumeAnswer = null;
+    chosen = targets.find(c => c.id === id) || null;
+    if (!chosen) return createActionOutcome({ status: "CANCELLED", requestedCount: 1 });
+  } else if (shouldPromptForCardSelection(node, query, targets, execCtx.owner, execCtx)) {
+    return createPendingPrompt(state, {
+      type: "SELECT_CARDS",
+      player: execCtx.owner,
+      visibility: "public",
+      optional: Boolean(node.optional),
+      minSelect: node.optional ? 0 : 1,
+      maxSelect: 1,
+      count: 1,
+      soleTarget: targets.length === 1,
+      mandatory: !node.optional,
+      text: node.text || "選擇要【變換】互換的場上對象",
+      candidates: targets.map(c => ({ cardId: c.id, name: c.name, zone: c.zone, owner: c.controller, cores: c.cores })),
+      continuation: { resumeNode: node, execCtx: serializeExecCtx(execCtx) }
+    });
+  }
+
   const src = state.cards[execCtx.sourceCardId];
-  const tgt = state.cards[targets[0].id];
+  const tgt = state.cards[chosen.id];
   const tmpZone = src.zone;
   src.zone = tgt.zone;
   tgt.zone = tmpZone;
+
+  // Transfer cores, soulCore, exhausted/refreshNew, activeBattle, and Brave attachments!
+  src.cores = tgt.cores;
+  tgt.cores = 0;
+  if (tgt.hasSoulCore) {
+    src.hasSoulCore = true;
+    tgt.hasSoulCore = false;
+    state.players[src.owner].soulCoreZone = `card:${src.id}`;
+  }
+  src.exhausted = node.refreshNew ? false : tgt.exhausted;
+  tgt.exhausted = false;
+  src.faceDown = false;
+  tgt.side = "A";
+
+  if (state.v2.activeBattle) {
+    if (state.v2.activeBattle.attackerId === tgt.id) state.v2.activeBattle.attackerId = src.id;
+    if (state.v2.activeBattle.blockerId === tgt.id) state.v2.activeBattle.blockerId = src.id;
+  }
+  for (const c of Object.values(state.cards)) {
+    if (c.braveHostId === tgt.id) c.braveHostId = src.id;
+    if (c.leftHostId === tgt.id) c.leftHostId = src.id;
+    if (c.rightHostId === tgt.id) c.rightHostId = src.id;
+  }
+
   return createActionOutcome({ status: "FULL", requestedCount: 1, actualCount: 1, affectedIds: [src.id, tgt.id] });
 }
 
-  Object.assign(exports, { queryCards, executeNode });
+// ===========================================================================
+// OP 14: REORDER_CARDS (inspect top N deck cards, owner_only prompt, reorder top/bottom)
+// ===========================================================================
+function opReorderCards(state, catalog, node, execCtx) {
+  const targetOwner = node.owner === "opponent" ? otherPlayer(execCtx.owner) : execCtx.owner;
+  const computed = computeBoardState(state, catalog);
+  const count = Math.max(1, Math.min(20, Number(node.count ?? 3)));
+  const deckCards = Object.values(computed.cards).filter(c => c.owner === targetOwner && c.zone === "deck" && !c.isStandbyLeaving);
+  const topCards = deckCards.slice(0, count);
+  if (topCards.length === 0) return createActionOutcome({ status: "NONE" });
+
+  if (execCtx.resumeAnswer && execCtx.resumeAnswer.type === "REORDER_CARDS") {
+    const order = Array.isArray(execCtx.resumeAnswer.order) ? execCtx.resumeAnswer.order : topCards.map(c => c.id);
+    const placeAtBottom = Boolean(execCtx.resumeAnswer.placeAtBottom && node.allowBottom);
+    execCtx.resumeAnswer = null;
+    state.v2.deckTopOrder = state.v2.deckTopOrder || {};
+    state.v2.deckTopOrder[targetOwner] = { order, placeAtBottom };
+    return createActionOutcome({ status: "FULL", requestedCount: topCards.length, actualCount: order.length, affectedIds: order });
+  }
+
+  if (execCtx.interactivePrompts) {
+    return createPendingPrompt(state, {
+      type: "REORDER_CARDS",
+      player: execCtx.owner,
+      visibility: "owner_only",
+      optional: false,
+      allowBottom: Boolean(node.allowBottom),
+      text: node.text || `查看牌組頂 ${topCards.length} 張並排序放回`,
+      cards: topCards.map(c => ({ cardId: c.id, name: c.name, owner: c.owner })),
+      candidates: topCards.map(c => ({ cardId: c.id, name: c.name, owner: c.owner })),
+      continuation: { resumeNode: node, execCtx: serializeExecCtx(execCtx) }
+    });
+  }
+
+  return createActionOutcome({ status: "FULL", requestedCount: topCards.length, actualCount: topCards.length, affectedIds: topCards.map(c => c.id) });
+}
+
+  Object.assign(exports, { evalExpr, queryCards, evaluateCondition, executeNode });
   };
 
   __modules["./mechanics.js"] = function (exports, __req) {
@@ -2374,6 +3963,32 @@ function advanceFlashAfterAction(state, actor) {
   b.flashPriority = otherPlayer(actor);
 }
 
+function isAdventTimingValid(state, player, timing) {
+  if (!timing) return true;
+  if (timing === "own_turn") return state.activePlayer === player;
+  if (timing === "both_attack") return state.phase === "attack";
+  if (timing === "own_attack") return state.phase === "attack" && state.activePlayer === player;
+  if (timing === "opp_attack") return state.phase === "attack" && state.activePlayer !== player;
+  return true;
+}
+
+function scriptPaysSelfCoresToSpace(node) {
+  if (!node || typeof node !== "object") return false;
+  if (Array.isArray(node)) return node.some(scriptPaysSelfCoresToSpace);
+  if (
+    node.op === "MOVE_CORES" &&
+    (node.from?.card === "$self" || node.from === "$self") &&
+    node.to?.zone === "space"
+  ) {
+    return true;
+  }
+  if (node.cost && scriptPaysSelfCoresToSpace(node.cost)) return true;
+  if (Array.isArray(node.nodes) && node.nodes.length > 0 && scriptPaysSelfCoresToSpace(node.nodes[0])) {
+    return true;
+  }
+  return false;
+}
+
 function matchesTargetQueryBasic(comp, query, controller) {
   if (!query || typeof query !== "object") return true;
   if (query.owner === "self" && comp.controller !== controller) return false;
@@ -2404,6 +4019,10 @@ function matchesTargetQueryBasic(comp, query, controller) {
   const costVal = query.ignoreBraveCost ? comp.effectiveCostNoBrave : comp.combinedCost;
   if (typeof query.minCost === "number" && costVal < query.minCost) return false;
   if (typeof query.maxCost === "number" && costVal > query.maxCost) return false;
+  if (typeof query.minCores === "number" && comp.cores < query.minCores) return false;
+  if (typeof query.maxCores === "number" && comp.cores > query.maxCores) return false;
+  if (typeof query.minBP === "number" && comp.effectiveBp < query.minBP) return false;
+  if (typeof query.maxBP === "number" && comp.effectiveBp > query.maxBP) return false;
   return true;
 }
 
@@ -2507,6 +4126,69 @@ function applyCoreDonorPlan(state, computed, player, destCardId, donorPlan, minR
 // 1. STRICT ATTACK STEP STATE MACHINE
 // ===========================================================================
 
+function computeUnblockedBattleDamage(state, computed, b) {
+  if (!b || !b.attackerId) return { damage: 0, blockedReason: "no_attacker" };
+  const attackerInst = state.cards[b.attackerId];
+  const attackerComp = computed.cards[b.attackerId];
+  if (!attackerComp) return { damage: 0, blockedReason: "no_attacker" };
+
+  const rawDamage = b.lifeDamageOverride != null ? Number(b.lifeDamageOverride) : attackerComp.symbols;
+  const defR = computed.players[b.defenderPlayer]?.restrictions || {};
+
+  if (defR.selfLifeLocked || defR.opponentLifeLocked) {
+    return { damage: 0, blockedReason: "life_locked" };
+  }
+  if (defR.immuneLifeLossBelowCost > 0 && attackerComp.combinedCost < defR.immuneLifeLossBelowCost) {
+    return { damage: 0, blockedReason: "immuneLifeLossBelowCost" };
+  }
+  if (defR.lifeGuardExceptCost3to6 && (attackerComp.combinedCost < 3 || attackerComp.combinedCost > 6)) {
+    return { damage: 0, blockedReason: "lifeGuardExceptCost3to6" };
+  }
+  if (defR.lifeGuardLowCore > 0) {
+    const hasMai = Object.values(computed.cards).some(x =>
+      x.controller === b.defenderPlayer &&
+      !x.isStandbyLeaving &&
+      !x.faceDown &&
+      (x.zone === "field" || x.zone === "god") &&
+      x.name.includes("ヴィオレ魔")
+    );
+    if ((attackerInst?.cores ?? 0) <= defR.lifeGuardLowCore || (hasMai && attackerComp.isBraved)) {
+      return { damage: 0, blockedReason: "lifeGuardLowCore" };
+    }
+  }
+  if (Array.isArray(defR.lifeGuardAttackerQueries) && defR.lifeGuardAttackerQueries.length > 0) {
+    if (defR.lifeGuardAttackerQueries.some(q => matchesTargetQueryBasic(attackerComp, q, b.defenderPlayer))) {
+      return { damage: 0, blockedReason: "lifeGuardAttackerQuery" };
+    }
+  }
+
+  const capped = typeof defR.maxLifeLossPerAttack === "number"
+    ? Math.min(rawDamage, defR.maxLifeLossPerAttack)
+    : rawDamage;
+  return { damage: Math.max(0, capped), blockedReason: null };
+}
+
+function shouldSendBpClashCoresToTrash(computed, winnerComp, winnerPlayer) {
+  const rules = computed.players[winnerPlayer]?.restrictions?.bpClashCoresToTrashRules || [];
+  for (const rule of rules) {
+    if (rule === true) return true;
+    if (rule && typeof rule === "object") {
+      if (rule.winnerMonoColor) {
+        if (
+          winnerComp.colors.length === 1 &&
+          winnerComp.colors[0] === rule.winnerMonoColor &&
+          isSpiritLikeType(winnerComp.type)
+        ) {
+          return true;
+        }
+      } else {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 function finishBattleEnd(state, catalog, helpers, opts = {}) {
   const b = state.v2.activeBattle;
   if (!b) return createActionOutcome({ status: "NONE" });
@@ -2538,8 +4220,14 @@ function finishBattleEnd(state, catalog, helpers, opts = {}) {
     return drainOut;
   }
 
+  const endAttackAfter = (state.v2.modifiers || []).some(
+    m => m.lifetime === "battle" && m.modifier?.endAttackStepAfterBattle
+  );
   state.v2.activeBattle = null;
   helpers.expireModifiers(state, "battle_end", state.activePlayer);
+  if (endAttackAfter && state.phase === "attack") {
+    state.phase = "end";
+  }
   return createActionOutcome({ status: "FULL", actualCount: 1 });
 }
 
@@ -2548,6 +4236,7 @@ function resolveBpCompareAndLife(state, catalog, helpers, opts = {}) {
   if (!b) return createActionOutcome({ status: "NONE" });
 
   b.step = "BP_COMPARE";
+  b.pendingClashResolve = false;
   const computed = computeBoardState(state, catalog);
   const attackerActive = isCardActiveOnField(state, b.attackerId);
 
@@ -2562,34 +4251,91 @@ function resolveBpCompareAndLife(state, catalog, helpers, opts = {}) {
     // the attack is STILL considered blocked -> NO life damage!
     const blockerActive = b.blockerId && isCardActiveOnField(state, b.blockerId);
     if (blockerActive) {
+      if (b.noDestroyOverride || opts.noDestroyOverride) {
+        b.lastClashOutcome = "NO_DESTROY";
+        return finishBattleEnd(state, catalog, helpers, opts);
+      }
+
       const blockerComp = computed.cards[b.blockerId];
       const atkBp = attackerComp.effectiveBp;
       const blkBp = blockerComp.effectiveBp;
+      b.lastClashOutcome = atkBp > blkBp ? "ATTACKER_WIN" : (blkBp > atkBp ? "BLOCKER_WIN" : "TIE");
 
       const destroyBlocker = atkBp >= blkBp && !blockerComp.immunity.immuneBattleDestroy;
       const destroyAttacker = blkBp >= atkBp && !attackerComp.immunity.immuneBattleDestroy;
 
+      const leaveReqs = [];
       if (destroyBlocker) {
-        const res = helpers.requestCardLeaveField(state, catalog, {
+        leaveReqs.push({
           cardId: b.blockerId,
           destZone: "trash",
           reason: "destroy",
           cause: "battle",
           byOwner: b.attackerPlayer,
-          sourceCardId: b.attackerId
+          sourceCardId: b.attackerId,
+          coresToTrash: shouldSendBpClashCoresToTrash(computed, attackerComp, b.attackerPlayer),
+          interactiveConfirm: Boolean(opts.interactiveConfirm),
+          interactivePrompts: Boolean(opts.interactivePrompts),
+          interactiveOrder: Boolean(opts.interactiveOrder),
+          interactiveBurst: Boolean(opts.interactiveBurst)
         });
-        if (res.enteredStandby) b.battleDestroyedIds.push(b.blockerId);
       }
       if (destroyAttacker) {
-        const res = helpers.requestCardLeaveField(state, catalog, {
+        leaveReqs.push({
           cardId: b.attackerId,
           destZone: "trash",
           reason: "destroy",
           cause: "battle",
           byOwner: b.defenderPlayer,
-          sourceCardId: b.blockerId
+          sourceCardId: b.blockerId,
+          coresToTrash: shouldSendBpClashCoresToTrash(computed, blockerComp, b.defenderPlayer),
+          interactiveConfirm: Boolean(opts.interactiveConfirm),
+          interactivePrompts: Boolean(opts.interactivePrompts),
+          interactiveOrder: Boolean(opts.interactiveOrder),
+          interactiveBurst: Boolean(opts.interactiveBurst)
         });
-        if (res.enteredStandby) b.battleDestroyedIds.push(b.attackerId);
+      }
+
+      for (let i = 0; i < leaveReqs.length; i++) {
+        const res = helpers.requestCardLeaveField(state, catalog, leaveReqs[i]);
+        if (res.pendingPrompt) {
+          const p = state.v2.pendingPrompt;
+          if (p) {
+            p.continuation = p.continuation || {};
+            if (i + 1 < leaveReqs.length) {
+              p.continuation.pendingBattleTieDestroys = leaveReqs.slice(i + 1);
+            }
+            p.continuation.resumeBattleStep = "BATTLE_END";
+          }
+          return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
+        }
+        if (res.enteredStandby) {
+          b.battleDestroyedIds.push(leaveReqs[i].cardId);
+          b.hasBoardMutation = true;
+        }
+      }
+
+      const burnAmt = computed.players[b.attackerPlayer]?.restrictions?.sagittNovaClashBurn || 0;
+      if (atkBp > blkBp && destroyBlocker && burnAmt > 0 && attackerComp.name.includes("超龍騎神グラン・サジット・ノヴァ")) {
+        const burnRes = helpers.reduceLife(state, catalog, {
+          player: b.defenderPlayer,
+          amount: burnAmt,
+          byOwner: b.attackerPlayer,
+          sourceCardId: b.attackerId,
+          cause: "effect",
+          interactivePrompts: Boolean(opts.interactivePrompts),
+          interactiveConfirm: Boolean(opts.interactiveConfirm),
+          interactiveOrder: Boolean(opts.interactiveOrder),
+          interactiveBurst: Boolean(opts.interactiveBurst)
+        });
+        if (burnRes.pendingPrompt) {
+          const p = state.v2.pendingPrompt;
+          if (p) {
+            p.continuation = p.continuation || {};
+            p.continuation.resumeBattleStep = "BATTLE_END";
+          }
+          return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
+        }
       }
 
       helpers.runPostEffectSBA(state, catalog);
@@ -2605,12 +4351,22 @@ function resolveBpCompareAndLife(state, catalog, helpers, opts = {}) {
       }
     }
   } else {
-    // Unblocked -> Life Reduction equal to attacker's symbols (respecting maxLifeLossPerAttack!)
-    const rawDamage = attackerComp.symbols;
-    const defRestrictions = computed.players[b.defenderPlayer]?.restrictions;
-    const cappedDamage = typeof defRestrictions?.maxLifeLossPerAttack === "number"
-      ? Math.min(rawDamage, defRestrictions.maxLifeLossPerAttack)
-      : rawDamage;
+    // Unblocked -> Life Reduction equal to attacker's symbols (respecting shields & maxLifeLossPerAttack!)
+    const { damage: cappedDamage } = computeUnblockedBattleDamage(state, computed, b);
+    const atkR = computed.players[b.attackerPlayer]?.restrictions || {};
+    const extraBurnReq = (atkR.cost5AttackBurnOne && attackerComp.combinedCost >= 5)
+      ? {
+          player: b.defenderPlayer,
+          amount: 1,
+          byOwner: b.attackerPlayer,
+          sourceCardId: b.attackerId,
+          cause: "effect",
+          interactivePrompts: Boolean(opts.interactivePrompts),
+          interactiveConfirm: Boolean(opts.interactiveConfirm),
+          interactiveOrder: Boolean(opts.interactiveOrder),
+          interactiveBurst: Boolean(opts.interactiveBurst)
+        }
+      : null;
 
     if (cappedDamage > 0) {
       const lifeRes = helpers.reduceLife(state, catalog, {
@@ -2618,9 +4374,36 @@ function resolveBpCompareAndLife(state, catalog, helpers, opts = {}) {
         amount: cappedDamage,
         byOwner: b.attackerPlayer,
         sourceCardId: b.attackerId,
-        cause: "battle"
+        cause: "battle",
+        interactivePrompts: Boolean(opts.interactivePrompts),
+        interactiveConfirm: Boolean(opts.interactiveConfirm),
+        interactiveOrder: Boolean(opts.interactiveOrder),
+        interactiveBurst: Boolean(opts.interactiveBurst)
       });
-      if (lifeRes.actual > 0) b.lifeDamaged = true;
+      if (lifeRes.pendingPrompt) {
+        const p = state.v2.pendingPrompt;
+        if (p) {
+          p.continuation = p.continuation || {};
+          if (extraBurnReq) p.continuation.onAfterLifeReducedBattleBurn = extraBurnReq;
+          p.continuation.resumeBattleStep = "BATTLE_END";
+        }
+        return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
+      }
+      if (lifeRes.actual > 0) {
+        b.lifeDamaged = true;
+        b.hasBoardMutation = true;
+        if (extraBurnReq) {
+          const burnRes = helpers.reduceLife(state, catalog, extraBurnReq);
+          if (burnRes.pendingPrompt) {
+            const p = state.v2.pendingPrompt;
+            if (p) {
+              p.continuation = p.continuation || {};
+              p.continuation.resumeBattleStep = "BATTLE_END";
+            }
+            return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
+          }
+        }
+      }
       helpers.runPostEffectSBA(state, catalog);
       helpers.commitStandby(state);
       const drainOut = helpers.drainCurrentTriggerFrame(state, catalog, opts);
@@ -2720,7 +4503,8 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
   const triggerOpts = {
     interactiveOrder: Boolean(command.interactiveOrder),
     interactivePrompts: Boolean(command.interactivePrompts),
-    interactiveBurst: Boolean(command.interactiveBurst)
+    interactiveBurst: Boolean(command.interactiveBurst),
+    interactiveConfirm: Boolean(command.interactiveConfirm)
   };
 
   switch (command.type) {
@@ -2761,11 +4545,18 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
         defenderPlayer: defender,
         attackerId: command.attackerId,
         blockerId: null,
+        secondaryBlockerId: null,
         wasBlocked: false,
         flashPriority: null,
         consecutivePasses: 0,
         battleDestroyedIds: [],
-        lifeDamaged: false
+        lifeDamaged: false,
+        hasBoardMutation: false,
+        hadBattleTriggers: false,
+        lifeDamageOverride: null,
+        noDestroyOverride: false,
+        lastClashOutcome: null,
+        pendingClashResolve: false
       };
 
       helpers.emitEvent(state, catalog, {
@@ -2778,6 +4569,12 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
         cause: "attack",
         sourceCardId: command.attackerId
       });
+
+      const topFrame = state.v2.triggerFrames?.[state.v2.triggerFrames.length - 1];
+      if (topFrame && (topFrame.tier1Burst.length || topFrame.tier2Immediate.length || topFrame.tier3Normal.length)) {
+        state.v2.activeBattle.hadBattleTriggers = true;
+        state.v2.activeBattle.hasBoardMutation = true;
+      }
 
       state.v2.activeBattle.step = "ATTACK_TRIGGERS";
       helpers.runPostEffectSBA(state, catalog);
@@ -2835,29 +4632,253 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
         return createActionOutcome({ status: "FULL", actualCount: 1 });
       }
 
-      // FLASH_2 complete -> BP Compare & Battle End
+      // FLASH_2 complete -> BP Compare & Battle End (or deferred animation preview)
+      if (command.deferResolve && b.wasBlocked && b.blockerId && isCardActiveOnField(state, b.blockerId)) {
+        const computed = computeBoardState(state, catalog);
+        const atkBp = computed.cards[b.attackerId]?.effectiveBp ?? 0;
+        const blkBp = computed.cards[b.blockerId]?.effectiveBp ?? 0;
+        const outcome = command.noDestroyOverride
+          ? "NO_DESTROY"
+          : (atkBp > blkBp ? "ATTACKER_WIN" : (blkBp > atkBp ? "BLOCKER_WIN" : "TIE"));
+        b.step = "BP_COMPARE";
+        b.lastClashOutcome = outcome;
+        b.pendingClashResolve = true;
+        return {
+          ...createActionOutcome({ status: "FULL", actualCount: 1 }),
+          pendingAnimation: "battleClash",
+          outcome,
+          attackerId: b.attackerId,
+          blockerId: b.blockerId
+        };
+      }
       return resolveBpCompareAndLife(state, catalog, helpers, triggerOpts);
     }
 
-    case "USE_FLASH": {
-      const player = command.player;
-      const flashCheck = validateFlashPriorityIfInAttack(state, player);
-      if (!flashCheck.ok || !flashCheck.inFlash) {
+    case "SKIP_FLASH": {
+      const b = state.v2.activeBattle;
+      if (!b || (b.step !== "FLASH_1" && b.step !== "FLASH_2")) {
         return createActionOutcome({ status: "CANCELLED" });
+      }
+      b.flashPriority = null;
+      b.consecutivePasses = 0;
+      if (b.step === "FLASH_1") {
+        if (!isCardActiveOnField(state, b.attackerId)) {
+          return finishBattleEnd(state, catalog, helpers, triggerOpts);
+        }
+        b.step = "BLOCK_DECLARE";
+        return createActionOutcome({ status: "FULL", actualCount: 1 });
+      }
+      if (command.deferResolve && b.wasBlocked && b.blockerId && isCardActiveOnField(state, b.blockerId)) {
+        const computed = computeBoardState(state, catalog);
+        const atkBp = computed.cards[b.attackerId]?.effectiveBp ?? 0;
+        const blkBp = computed.cards[b.blockerId]?.effectiveBp ?? 0;
+        const outcome = command.noDestroyOverride
+          ? "NO_DESTROY"
+          : (atkBp > blkBp ? "ATTACKER_WIN" : (blkBp > atkBp ? "BLOCKER_WIN" : "TIE"));
+        b.step = "BP_COMPARE";
+        b.lastClashOutcome = outcome;
+        b.pendingClashResolve = true;
+        return {
+          ...createActionOutcome({ status: "FULL", actualCount: 1 }),
+          pendingAnimation: "battleClash",
+          outcome,
+          attackerId: b.attackerId,
+          blockerId: b.blockerId
+        };
+      }
+      return resolveBpCompareAndLife(state, catalog, helpers, triggerOpts);
+    }
+
+    case "RESOLVE_BATTLE_CLASH": {
+      const b = state.v2.activeBattle;
+      if (!b || !b.wasBlocked) {
+        return createActionOutcome({ status: "CANCELLED" });
+      }
+      if (command.noDestroyOverride) b.noDestroyOverride = true;
+      return resolveBpCompareAndLife(state, catalog, helpers, {
+        ...triggerOpts,
+        noDestroyOverride: Boolean(command.noDestroyOverride || b.noDestroyOverride)
+      });
+    }
+
+    case "ADJUST_BATTLE_DAMAGE": {
+      const b = state.v2.activeBattle;
+      if (!b) return createActionOutcome({ status: "CANCELLED" });
+      b.lifeDamageOverride = Math.max(0, Math.min(20, Number(command.amount ?? 0)));
+      return createActionOutcome({ status: "FULL", actualCount: 1 });
+    }
+
+    case "CANCEL_BATTLE": {
+      const b = state.v2.activeBattle;
+      if (!b) return createActionOutcome({ status: "NONE" });
+      const atkInst = state.cards[b.attackerId];
+      const canRevertUpright = !b.hasBoardMutation && !b.wasBlocked && !b.hadBattleTriggers;
+      if (atkInst && (canRevertUpright || command.forceRevert)) {
+        atkInst.exhausted = false;
+      }
+      state.v2.activeBattle = null;
+      helpers.expireModifiers(state, "battle_end", state.activePlayer);
+      return createActionOutcome({ status: "FULL", actualCount: 1 });
+    }
+
+    case "USE_FLASH": {
+      const player = command.player || state.activePlayer;
+      const flashCheck = validateFlashPriorityIfInAttack(state, player);
+      if (!flashCheck.ok) {
+        return createActionOutcome({ status: "CANCELLED" });
+      }
+      if (!flashCheck.inFlash && !(state.phase === "main" && state.activePlayer === player)) {
+        return createActionOutcome({ status: "CANCELLED" });
+      }
+
+      // Direct inline effect (used in unit tests)
+      if (command.effect) {
+        const out = helpers.executeEffectCommand(state, {
+          ...command,
+          type: "EXECUTE_EFFECT",
+          owner: player,
+          cause: "flash"
+        }, catalog);
+        if (out.status === "CANCELLED" || out.status === "NONE") return out;
+        if (out.status === "PENDING_PROMPT") {
+          if (state.v2.pendingPrompt) {
+            state.v2.pendingPrompt.continuation = state.v2.pendingPrompt.continuation || {};
+            state.v2.pendingPrompt.continuation.finalizeFlash = { player };
+          }
+          return out;
+        }
+        if (state.v2.activeBattle) state.v2.activeBattle.hasBoardMutation = true;
+        advanceFlashAfterAction(state, player);
+        return out;
+      }
+
+      const cardId = command.sourceCardId || command.cardId;
+      const inst = cardId ? state.cards[cardId] : null;
+      if (!inst || (inst.controller !== player && inst.owner !== player)) {
+        return createActionOutcome({ status: "CANCELLED" });
+      }
+
+      const computed = computeBoardState(state, catalog);
+      const comp = computed.cards[cardId];
+      const sourceZone = command.sourceZone || inst.zone;
+
+      if (sourceZone === "hand") {
+        const handPerm = checkActionPermission(state, computed, { type: "USE_FROM_HAND", player });
+        if (!handPerm.allowed) return createActionOutcome({ status: "CANCELLED" });
+      }
+      if (comp?.restrictions?.cannotBeUsed) {
+        return createActionOutcome({ status: "CANCELLED" });
+      }
+
+      const cat = getCardCatalog(inst, catalog);
+      const cardEffects = Array.isArray(cat?.effects) ? cat.effects : [];
+      const inFieldOrGod = sourceZone === "field" || sourceZone === "god";
+      const effLvForCheck = inst.adventHostId ? (computed.cards[inst.adventHostId]?.effectiveLv ?? 0) : (comp?.effectiveLv ?? 0);
+
+      let chosenEffect = null;
+      let chosenEffectIndex = command.effectIndex ?? null;
+
+      if (chosenEffectIndex == null) {
+        const eligible = [];
+        cardEffects.forEach((ef, idx) => {
+          if (ef.kind !== "TRIGGERED" || !ef.script) return;
+          if (!Array.isArray(ef.events) || !ef.events.includes("FLASH_WINDOW")) return;
+          const act = ef.activation || {};
+          if (sourceZone === "hand") {
+            if (!act.fromHandAccel && !act.fromHandChange && !act.fromHandFlash) return;
+            if (act.fromHandAccel) {
+              const mPerm = checkActionPermission(state, computed, { type: "USE_MAGIC", player, cardId, fromZone: "hand" });
+              if (!mPerm.allowed) return;
+            }
+          } else if (sourceZone === "openhand") {
+            if (!act.fromOpenhand && !act.fromOpenhandMagic) return;
+          } else if (sourceZone === "trash") {
+            if (!act.fromTrashFlash && !act.fromTrash) return;
+          } else if (inFieldOrGod) {
+            if (act.fromHandAccel || act.fromHandChange || act.fromHandFlash || act.fromTrashFlash) return;
+            if (inst.faceDown) return;
+            if (inst.isSoulState && !act.fromSoulState) return;
+            if (inst.adventHostId && !act.fromAdventSource) return;
+            if (!inst.isSoulState && Number(ef.minLv ?? 0) > 0 && effLvForCheck < Number(ef.minLv)) return;
+            if (ef.conditions?.requireBrave && !comp?.isBraved) return;
+          } else {
+            return;
+          }
+          if (ef.phaseOwner === "self" && state.activePlayer !== player) return;
+          if (ef.phaseOwner === "opponent" && state.activePlayer === player) return;
+          eligible.push({ ef, idx });
+        });
+
+        if (eligible.length === 0) return createActionOutcome({ status: "CANCELLED" });
+
+        if (eligible.length > 1 && (command.interactivePrompts || command.interactiveConfirm)) {
+          state.v2.pendingPrompt = {
+            promptId: `prompt_${state.v2.nextPromptId++}`,
+            type: "CHOOSE_OPTION",
+            player,
+            visibility: sourceZone === "hand" ? "owner_only" : "public",
+            optional: true,
+            text: `「${cat?.name || inst.catalogNumber}」選擇發動 Flash 效果`,
+            options: eligible.map((item, i) => ({
+              index: i,
+              effectIndex: item.idx,
+              text: `${item.ef.header || "Flash"}：${item.ef.text || ""}`
+            })),
+            continuation: {
+              mode: "FLASH_EFFECT_CHOICE",
+              flashCommand: { ...command, sourceCardId: cardId, sourceZone }
+            }
+          };
+          return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
+        }
+
+        chosenEffect = eligible[0].ef;
+        chosenEffectIndex = eligible[0].idx;
+      } else {
+        chosenEffect = cardEffects[chosenEffectIndex] || null;
+      }
+
+      if (!chosenEffect || !chosenEffect.script) return createActionOutcome({ status: "NONE" });
+
+      if (Boolean(command.interactiveConfirm || chosenEffect.activation?.requireConfirm) && !command.confirmed) {
+        state.v2.pendingPrompt = {
+          promptId: `prompt_${state.v2.nextPromptId++}`,
+          type: "CONFIRM_EFFECT",
+          subType: "FLASH",
+          player,
+          visibility: sourceZone === "hand" ? "owner_only" : "public",
+          optional: true,
+          mandatory: false,
+          cardId: inst.id,
+          cardName: cat?.name || inst.catalogNumber,
+          header: chosenEffect.header || "⚡ Flash 效果",
+          text: chosenEffect.text || chosenEffect.script?.text || `確認發動「${cat?.name || inst.catalogNumber}」的 Flash 效果？`,
+          continuation: {
+            flashCommand: { ...command, sourceCardId: cardId, sourceZone, effectIndex: chosenEffectIndex }
+          }
+        };
+        return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
       }
 
       const out = helpers.executeEffectCommand(state, {
         ...command,
         type: "EXECUTE_EFFECT",
+        sourceCardId: cardId,
+        effectIndex: chosenEffectIndex,
+        effect: chosenEffect,
         owner: player,
+        sourceType: comp?.type || cat?.type || "Spirit",
         cause: "flash"
       }, catalog);
       if (out.status === "CANCELLED" || out.status === "NONE") return out;
       if (out.status === "PENDING_PROMPT") {
-        advanceFlashAfterAction(state, player);
+        if (state.v2.pendingPrompt) {
+          state.v2.pendingPrompt.continuation = state.v2.pendingPrompt.continuation || {};
+          state.v2.pendingPrompt.continuation.finalizeFlash = { player };
+        }
         return out;
       }
-
+      if (state.v2.activeBattle) state.v2.activeBattle.hasBoardMutation = true;
       advanceFlashAfterAction(state, player);
       return out;
     }
@@ -2873,13 +4894,16 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
       if (!inst || !isCardActiveOnField(state, command.blockerId)) {
         return createActionOutcome({ status: "CANCELLED" });
       }
-      if (inst.controller !== player || inst.exhausted) {
+      if (inst.controller !== player || inst.heavyExhausted) {
         return createActionOutcome({ status: "CANCELLED" });
       }
 
-      const computed = computeBoardState(state, catalog);
-      const comp = computed.cards[command.blockerId];
+      let computed = computeBoardState(state, catalog);
+      let comp = computed.cards[command.blockerId];
       if (!comp || !isCombatCapableType(comp.type, inst)) {
+        return createActionOutcome({ status: "CANCELLED" });
+      }
+      if (inst.exhausted && !comp.restrictions?.canBlockExhausted) {
         return createActionOutcome({ status: "CANCELLED" });
       }
 
@@ -2891,9 +4915,124 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
       });
       if (!perm.allowed) return createActionOutcome({ status: "CANCELLED" });
 
+      // Block Tax: e.g. 天魔王ゴッド・ゼクス (return N own Spirits to deck_bottom before blocking)
+      const taxN = computed.players[player]?.restrictions?.blockTaxReturnSpirit || 0;
+      if (taxN > 0 && !command.blockTaxPaid) {
+        const ownSpirits = Object.values(computed.cards).filter(c =>
+          c.controller === player &&
+          c.zone === "field" &&
+          !c.isStandbyLeaving &&
+          !c.faceDown &&
+          !c.isSoulState &&
+          !c.adventHostId &&
+          isSpiritLikeType(c.type)
+        );
+        if (ownSpirits.length < taxN) {
+          return createActionOutcome({ status: "CANCELLED" });
+        }
+        if (Array.isArray(command.taxReturnCardIds) && command.taxReturnCardIds.length >= taxN) {
+          // Paid via explicit command payload
+        } else if (command.interactivePrompts) {
+          state.v2.pendingPrompt = {
+            promptId: `prompt_${state.v2.nextPromptId++}`,
+            type: "SELECT_CARDS",
+            player,
+            visibility: "public",
+            optional: true,
+            minSelect: taxN,
+            maxSelect: taxN,
+            count: taxN,
+            text: `防禦條件：須將自己 ${taxN} 張 Spirit 返回卡組底才可進行防禦`,
+            candidates: ownSpirits.map(c => ({ cardId: c.id, name: c.name, zone: c.zone, owner: c.controller })),
+            continuation: {
+              mode: "BLOCK_TAX",
+              blockCommand: { ...command }
+            }
+          };
+          return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
+        } else {
+          return createActionOutcome({ status: "CANCELLED" });
+        }
+      }
+
+      if (taxN > 0 && Array.isArray(command.taxReturnCardIds) && command.taxReturnCardIds.length > 0) {
+        for (const tid of command.taxReturnCardIds.slice(0, taxN)) {
+          helpers.requestCardLeaveField(state, catalog, {
+            cardId: tid,
+            destZone: "deck_bottom",
+            reason: "bounce",
+            cause: "cost",
+            byOwner: player,
+            sourceCardId: b.attackerId
+          });
+        }
+        helpers.runPostEffectSBA(state, catalog);
+        helpers.commitStandby(state);
+        b.hasBoardMutation = true;
+        if (!isCardActiveOnField(state, command.blockerId)) {
+          return createActionOutcome({ status: "CANCELLED" });
+        }
+        computed = computeBoardState(state, catalog);
+        comp = computed.cards[command.blockerId];
+      }
+
+      // Double Block Required (e.g. 【激暴風:2】)
+      const attackerComp = computed.cards[b.attackerId];
+      const needDoubleBlock = Boolean(
+        attackerComp?.restrictions?.doubleBlockRequired ||
+        computed.players[player]?.restrictions?.doubleBlockRequired
+      );
+      if (needDoubleBlock) {
+        if (!command.secondaryBlockerId) {
+          const otherEligible = Object.values(computed.cards).filter(c => {
+            if (c.id === command.blockerId || c.controller !== player) return false;
+            const cInst = state.cards[c.id];
+            if (!cInst || !isCardActiveOnField(state, c.id) || cInst.heavyExhausted) return false;
+            if (!isCombatCapableType(c.type, cInst)) return false;
+            if (cInst.exhausted && !c.restrictions?.canBlockExhausted) return false;
+            return checkActionPermission(state, computed, {
+              type: "BLOCK",
+              player,
+              cardId: c.id,
+              attackerId: b.attackerId
+            }).allowed;
+          });
+          if (otherEligible.length === 0) {
+            return createActionOutcome({ status: "CANCELLED" });
+          }
+          if (command.interactivePrompts) {
+            state.v2.pendingPrompt = {
+              promptId: `prompt_${state.v2.nextPromptId++}`,
+              type: "SELECT_CARDS",
+              player,
+              visibility: "public",
+              optional: true,
+              minSelect: 1,
+              maxSelect: 1,
+              count: 1,
+              text: "雙體防禦效果：請選擇第 2 張一併疲勞進行阻擋的 Spirit（僅與主防禦者進行 BP 戰鬥）",
+              candidates: otherEligible.map(c => ({ cardId: c.id, name: c.name, zone: c.zone, owner: c.controller })),
+              continuation: {
+                mode: "DOUBLE_BLOCK_SECOND",
+                blockCommand: { ...command, blockTaxPaid: true }
+              }
+            };
+            return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
+          }
+          return createActionOutcome({ status: "CANCELLED" });
+        }
+        const secInst = state.cards[command.secondaryBlockerId];
+        if (!secInst || secInst.id === command.blockerId || !isCardActiveOnField(state, secInst.id) || secInst.controller !== player || secInst.heavyExhausted) {
+          return createActionOutcome({ status: "CANCELLED" });
+        }
+        secInst.exhausted = true;
+        b.secondaryBlockerId = secInst.id;
+      }
+
       inst.exhausted = true;
       b.blockerId = command.blockerId;
       b.wasBlocked = true;
+      b.hasBoardMutation = true;
 
       helpers.emitEvent(state, catalog, {
         type: "AFTER_BLOCK_DECLARE",
@@ -2901,6 +5040,18 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
         cardId: command.blockerId,
         blockerId: command.blockerId,
         attackerId: b.attackerId,
+        byOwner: player,
+        byOwnEffect: false,
+        cause: "block",
+        sourceCardId: command.blockerId
+      });
+      helpers.emitEvent(state, catalog, {
+        type: "AFTER_SELF_BLOCKED",
+        battleId: b.battleId,
+        cardId: b.attackerId,
+        attackerId: b.attackerId,
+        blockerId: command.blockerId,
+        owner: b.attackerPlayer,
         byOwner: player,
         byOwnEffect: false,
         cause: "block",
@@ -2994,8 +5145,8 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
         return createActionOutcome({ status: "CANCELLED" });
       }
 
-      // Check timing (own_turn vs both_turns)
-      if (advEf.timing === "own_turn" && state.activePlayer !== player) {
+      // Check timing (own_turn / both_attack / own_attack / opp_attack)
+      if (!command.ignoreTiming && !isAdventTimingValid(state, player, advEf.timing)) {
         return createActionOutcome({ status: "CANCELLED" });
       }
 
@@ -3006,12 +5157,25 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
 
       // Check god core cost if manifestGodCoreCost specified
       const godCost = Number(spec.manifestGodCoreCost ?? 0);
+      const selectedGodId = command.godCardId || null;
       if (godCost > 0) {
-        const gods = Object.values(computed.cards).filter(
-          c => c.controller === player && c.isGrandwalker && c.zone === "god" && !c.isStandbyLeaving && c.cores > 0
-        );
-        const totalGodCores = gods.reduce((s, g) => s + g.cores, 0);
-        if (totalGodCores < godCost) return createActionOutcome({ status: "CANCELLED" });
+        if (selectedGodId) {
+          const gComp = computed.cards[selectedGodId];
+          if (
+            !gComp || gComp.controller !== player || gComp.zone !== "god" ||
+            gComp.isStandbyLeaving || gComp.cores < godCost ||
+            (advEf.targetQuery && !matchesTargetQueryBasic(gComp, advEf.targetQuery, player))
+          ) {
+            return createActionOutcome({ status: "CANCELLED" });
+          }
+        } else {
+          const gods = Object.values(computed.cards).filter(
+            c => c.controller === player && c.isGrandwalker && c.zone === "god" && !c.isStandbyLeaving && c.cores > 0 &&
+              (!advEf.targetQuery || matchesTargetQueryBasic(c, advEf.targetQuery, player))
+          );
+          const totalGodCores = gods.reduce((s, g) => s + g.cores, 0);
+          if (totalGodCores < godCost) return createActionOutcome({ status: "CANCELLED" });
+        }
       }
 
       // Pre-validate Soul Core availability BEFORE mutating anything
@@ -3072,13 +5236,22 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
         if (!payRes.ok) return createActionOutcome({ status: "CANCELLED" });
       }
       if (godCost > 0) {
-        let rem = godCost;
-        for (const c of Object.values(computed.cards)) {
-          if (rem <= 0) break;
-          if (c.controller === player && c.isGrandwalker && c.zone === "god" && state.cards[c.id].cores > 0) {
-            const take = Math.min(rem, state.cards[c.id].cores);
-            state.cards[c.id].cores -= take;
-            rem -= take;
+        if (selectedGodId && state.cards[selectedGodId]) {
+          state.cards[selectedGodId].cores -= godCost;
+          pState.trashCores += godCost;
+        } else {
+          let rem = godCost;
+          for (const c of Object.values(computed.cards)) {
+            if (rem <= 0) break;
+            if (
+              c.controller === player && c.isGrandwalker && c.zone === "god" && state.cards[c.id].cores > 0 &&
+              (!advEf.targetQuery || matchesTargetQueryBasic(c, advEf.targetQuery, player))
+            ) {
+              const take = Math.min(rem, state.cards[c.id].cores);
+              state.cards[c.id].cores -= take;
+              pState.trashCores += take;
+              rem -= take;
+            }
           }
         }
       }
@@ -3096,6 +5269,7 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
         type: "AFTER_MANIFEST",
         cardId: command.cardId,
         targetCardId: command.cardId,
+        owner: player,
         fromZone,
         destZone: "field",
         byOwner: player,
@@ -3106,6 +5280,7 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
         type: "AFTER_SUMMON",
         cardId: command.cardId,
         targetCardId: command.cardId,
+        owner: player,
         fromZone,
         destZone: "field",
         cause: "manifest",
@@ -3113,8 +5288,43 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
         byOwnEffect: true,
         sourceCardId: command.cardId
       });
+      helpers.emitEvent(state, catalog, {
+        type: "AFTER_ALLY_MANIFEST",
+        cardId: command.cardId,
+        targetCardId: command.cardId,
+        owner: player,
+        byOwner: player,
+        sourceCardId: command.cardId
+      });
+      helpers.emitEvent(state, catalog, {
+        type: "AFTER_ALLY_SUMMON",
+        cardId: command.cardId,
+        targetCardId: command.cardId,
+        owner: player,
+        byOwner: player,
+        sourceCardId: command.cardId
+      });
+      helpers.emitEvent(state, catalog, {
+        type: "AFTER_ENEMY_SUMMON",
+        cardId: command.cardId,
+        targetCardId: command.cardId,
+        owner: player,
+        byOwner: player,
+        sourceCardId: command.cardId
+      });
+      helpers.emitEvent(state, catalog, {
+        type: "AFTER_ALLY_PLAY_OR_TURN",
+        cardId: command.cardId,
+        targetCardId: command.cardId,
+        owner: player,
+        byOwner: player,
+        sourceCardId: command.cardId
+      });
 
       if (flashCheck.inFlash) advanceFlashAfterAction(state, player);
+      if (state.v2.activeBattle) {
+        state.v2.activeBattle.hasBoardMutation = true;
+      }
 
       // Post-Effect SBA runs AFTER donor cores moved (so 0-core donor Spirits annihilate cleanly!)
       helpers.runPostEffectSBA(state, catalog);
@@ -3161,7 +5371,10 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
       if (!advEf) return createActionOutcome({ status: "CANCELLED" });
 
       const spec = advEf.adventSpec || {};
-      const isContractAdvent = spec.adventType === "contract_advent" || Boolean(advEf.activation?.allowSoulState);
+      const isContractAdvent =
+        spec.adventType === "contract_advent" ||
+        spec.adventType === "super_contract_advent" ||
+        Boolean(advEf.activation?.allowSoulState);
 
       // Source zone validation
       const allowedFrom = advEf.activation?.fromZones || ["hand"];
@@ -3179,7 +5392,7 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
       }
 
       // Timing check
-      if (advEf.timing === "own_turn" && state.activePlayer !== player) {
+      if (!command.ignoreTiming && !isAdventTimingValid(state, player, advEf.timing)) {
         return createActionOutcome({ status: "CANCELLED" });
       }
 
@@ -3219,7 +5432,7 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
       }
       inst.exhausted = wasSoulState ? false : host.exhausted;
 
-      // 2. If host was Soul State (0 cores), allow placing cores from reserve/donorPlan onto Advent card
+      // 2. If host was Soul State (0 cores) or caller supplied extra donorPlan, move cores onto Advent card
       if (wasSoulState && (command.donorPlan || inst.cores === 0)) {
         const minMaintain = computed.cards[command.cardId]?.baseMinMaintainCore ?? 1;
         const needed = Math.max(0, minMaintain - inst.cores);
@@ -3227,6 +5440,8 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
           const donorRes = applyCoreDonorPlan(state, computed, player, inst.id, command.donorPlan, needed);
           if (!donorRes.ok) return createActionOutcome({ status: "CANCELLED" });
         }
+      } else if (Array.isArray(command.donorPlan) && command.donorPlan.length > 0) {
+        applyCoreDonorPlan(state, computed, player, inst.id, command.donorPlan, 0);
       }
 
       // 3. Stack host & host's previous underCardIds underneath Advent card
@@ -3267,6 +5482,7 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
         cardId: inst.id,
         targetCardId: inst.id,
         hostCardId: host.id,
+        owner: player,
         fromZone,
         destZone: "field",
         isContractAdvent,
@@ -3280,13 +5496,35 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
           cardId: inst.id,
           targetCardId: inst.id,
           hostCardId: host.id,
+          owner: player,
           byOwner: player,
           byOwnEffect: true,
           sourceCardId: inst.id
         });
       }
+      helpers.emitEvent(state, catalog, {
+        type: "AFTER_ALLY_ADVENT",
+        cardId: inst.id,
+        targetCardId: inst.id,
+        hostCardId: host.id,
+        owner: player,
+        byOwner: player,
+        sourceCardId: inst.id
+      });
+      helpers.emitEvent(state, catalog, {
+        type: "AFTER_ENEMY_ADVENT",
+        cardId: inst.id,
+        targetCardId: inst.id,
+        hostCardId: host.id,
+        owner: player,
+        byOwner: player,
+        sourceCardId: inst.id
+      });
 
       if (flashCheck.inFlash) advanceFlashAfterAction(state, player);
+      if (state.v2.activeBattle) {
+        state.v2.activeBattle.hasBoardMutation = true;
+      }
 
       // Post-Effect SBA: automatically force-detaches any inherited Brave that is illegal for the new Advent card!
       helpers.runPostEffectSBA(state, catalog);
@@ -3373,6 +5611,25 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
         type: "AFTER_TENSEI",
         cardId: inst.id,
         targetCardId: inst.id,
+        owner: player,
+        byOwner: player,
+        byOwnEffect: true,
+        sourceCardId: inst.id
+      });
+      helpers.emitEvent(state, catalog, {
+        type: "AFTER_TURN_FLIP",
+        cardId: inst.id,
+        targetCardId: inst.id,
+        owner: player,
+        byOwner: player,
+        byOwnEffect: true,
+        sourceCardId: inst.id
+      });
+      helpers.emitEvent(state, catalog, {
+        type: "AFTER_ALLY_PLAY_OR_TURN",
+        cardId: inst.id,
+        targetCardId: inst.id,
+        owner: player,
         byOwner: player,
         byOwnEffect: true,
         sourceCardId: inst.id
@@ -3405,6 +5662,25 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
       const computed = computeBoardState(state, catalog);
       const braveComp = computed.cards[command.braveId];
       const slot = command.slot || null;
+      const fromZone = braveInst.zone;
+
+      if (fromZone !== "field") {
+        const sumPerm = checkActionPermission(state, computed, { type: "SUMMON", player, cardId: command.braveId });
+        if (!sumPerm.allowed) return createActionOutcome({ status: "CANCELLED" });
+        if (fromZone === "hand") {
+          const hPerm = checkActionPermission(state, computed, { type: "USE_FROM_HAND", player, cardId: command.braveId });
+          if (!hPerm.allowed) return createActionOutcome({ status: "CANCELLED" });
+        } else if (fromZone === "openhand") {
+          const oPerm = checkActionPermission(state, computed, { type: "USE_FROM_OPENHAND", player, cardId: command.braveId });
+          if (!oPerm.allowed) return createActionOutcome({ status: "CANCELLED" });
+        }
+      }
+
+      const paidCost = Math.max(0, Number(command.paidCost ?? 0));
+      const pState = state.players[player];
+      if (paidCost > 0 && (!pState || pState.reserve < paidCost)) {
+        return createActionOutcome({ status: "CANCELLED" });
+      }
 
       const legality = canBraveAttachToHost(computed, command.braveId, command.hostId, slot);
       if (!legality.valid) return createActionOutcome({ status: "CANCELLED" });
@@ -3432,16 +5708,82 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
         braveInst.braveHostId = hostInst.id;
       }
 
+      if (paidCost > 0 && pState) {
+        pState.reserve -= paidCost;
+        pState.trashCores += paidCost;
+      }
+
       braveInst.zone = "field";
+      braveInst.exhausted = false;
+      braveInst.faceDown = false;
+      braveInst.isSoulState = false;
+      if (braveInst.cores > 0) {
+        hostInst.cores += braveInst.cores;
+        braveInst.cores = 0;
+      }
+      if (braveInst.hasSoulCore) {
+        braveInst.hasSoulCore = false;
+        hostInst.hasSoulCore = true;
+        if (state.players[braveInst.owner]?.soulCoreZone === `card:${braveInst.id}`) {
+          state.players[braveInst.owner].soulCoreZone = `card:${hostInst.id}`;
+        }
+      }
+
       helpers.emitEvent(state, catalog, {
         type: "AFTER_BRAVE_ATTACHED",
         cardId: braveInst.id,
         hostCardId: hostInst.id,
+        owner: player,
         slot: slot || "single",
         byOwner: player,
         byOwnEffect: true,
         sourceCardId: braveInst.id
       });
+
+      if (fromZone !== "field") {
+        helpers.emitEvent(state, catalog, {
+          type: "AFTER_SUMMON",
+          cardId: braveInst.id,
+          targetCardId: braveInst.id,
+          owner: player,
+          fromZone,
+          destZone: "field",
+          cardType: "Brave",
+          byOwner: player,
+          byOwnEffect: false,
+          sourceCardId: braveInst.id
+        });
+        helpers.emitEvent(state, catalog, {
+          type: "AFTER_ALLY_SUMMON",
+          cardId: braveInst.id,
+          targetCardId: braveInst.id,
+          owner: player,
+          byOwner: player,
+          sourceCardId: braveInst.id
+        });
+        helpers.emitEvent(state, catalog, {
+          type: "AFTER_ENEMY_SUMMON",
+          cardId: braveInst.id,
+          targetCardId: braveInst.id,
+          owner: player,
+          byOwner: player,
+          sourceCardId: braveInst.id
+        });
+        helpers.emitEvent(state, catalog, {
+          type: "AFTER_ALLY_PLAY_OR_TURN",
+          cardId: braveInst.id,
+          targetCardId: braveInst.id,
+          owner: player,
+          byOwner: player,
+          sourceCardId: braveInst.id
+        });
+        helpers.runPostEffectSBA(state, catalog);
+        helpers.commitStandby(state);
+        if (!command.holdTriggers) {
+          const drainOut = helpers.drainCurrentTriggerFrame(state, catalog, triggerOpts);
+          if (drainOut.status === "PENDING_PROMPT") return drainOut;
+        }
+      }
 
       return createActionOutcome({ status: "FULL", requestedCount: 1, actualCount: 1, affectedIds: [braveInst.id] });
     }
@@ -3450,6 +5792,10 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
       const player = command.player || state.activePlayer;
       const braveInst = state.cards[command.braveId];
       if (!braveInst || braveInst.controller !== player) return createActionOutcome({ status: "CANCELLED" });
+
+      const prevHosts = [braveInst.braveHostId, braveInst.leftHostId, braveInst.rightHostId].filter(Boolean);
+      const computed = computeBoardState(state, catalog);
+      const braveComp = computed.cards[command.braveId];
 
       const slot = command.slot || null;
       if (slot === "left") {
@@ -3465,6 +5811,18 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
         braveInst.braveHostId = null;
         braveInst.leftHostId = null;
         braveInst.rightHostId = null;
+      }
+
+      const stillAttached = Boolean(braveInst.braveHostId || braveInst.leftHostId || braveInst.rightHostId);
+      if (!stillAttached && command.keepCoresFromHost && !braveComp?.isTwinBrave && braveInst.cores === 0) {
+        const prevHost = prevHosts[0] ? state.cards[prevHosts[0]] : null;
+        if (prevHost && prevHost.cores > 0) {
+          prevHost.cores -= 1;
+          braveInst.cores += 1;
+        } else if (state.players[player] && state.players[player].reserve > 0) {
+          state.players[player].reserve -= 1;
+          braveInst.cores += 1;
+        }
       }
 
       helpers.runPostEffectSBA(state, catalog);
@@ -3484,67 +5842,122 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
       const comp = computed.cards[command.cardId];
       if (!comp) return createActionOutcome({ status: "CANCELLED" });
 
-      const sumPerm = checkActionPermission(state, computed, { type: "SUMMON", player, cardId: command.cardId });
-      if (!sumPerm.allowed) return createActionOutcome({ status: "CANCELLED" });
+      if (!command.skipPermissionCheck) {
+        const sumPerm = checkActionPermission(state, computed, { type: "SUMMON", player, cardId: command.cardId });
+        if (!sumPerm.allowed) return createActionOutcome({ status: "CANCELLED" });
 
-      if (inst.zone === "hand") {
-        const handPerm = checkActionPermission(state, computed, { type: "USE_FROM_HAND", player, cardId: command.cardId });
-        if (!handPerm.allowed) return createActionOutcome({ status: "CANCELLED" });
-      } else if (inst.zone === "openhand") {
-        const ohPerm = checkActionPermission(state, computed, { type: "USE_FROM_OPENHAND", player, cardId: command.cardId });
-        if (!ohPerm.allowed) return createActionOutcome({ status: "CANCELLED" });
-      }
+        if (!command.alreadyOnBoard) {
+          if (inst.zone === "hand") {
+            const handPerm = checkActionPermission(state, computed, { type: "USE_FROM_HAND", player, cardId: command.cardId });
+            if (!handPerm.allowed) return createActionOutcome({ status: "CANCELLED" });
+          } else if (inst.zone === "openhand") {
+            const ohPerm = checkActionPermission(state, computed, { type: "USE_FROM_OPENHAND", player, cardId: command.cardId });
+            if (!ohPerm.allowed) return createActionOutcome({ status: "CANCELLED" });
+          }
+        }
 
-      // Ultimate 《召喚條件》 validation!
-      if (comp.type === "Ultimate" && comp.summonCondition) {
-        const condRes = checkUltimateSummonCondition(state, computed, player, comp.summonCondition);
-        if (!condRes.ok) {
-          return createActionOutcome({ status: "CANCELLED" });
+        // Ultimate 《召喚條件》 validation!
+        if (comp.type === "Ultimate" && comp.summonCondition) {
+          const condRes = checkUltimateSummonCondition(state, computed, player, comp.summonCondition);
+          if (!condRes.ok) {
+            return createActionOutcome({ status: "CANCELLED" });
+          }
         }
       }
 
-      const paidCost = Math.max(0, Number(command.paidCost ?? 0));
-      const pState = state.players[player];
-      if (paidCost > pState.reserve) return createActionOutcome({ status: "CANCELLED" });
+      const fromZone = command.fromZone || inst.zone;
+      if (!command.alreadyOnBoard) {
+        const paidCost = Math.max(0, Number(command.paidCost ?? 0));
+        const pState = state.players[player];
+        if (paidCost > pState.reserve) return createActionOutcome({ status: "CANCELLED" });
 
-      const minMaintain = comp.baseMinMaintainCore;
-      if (!Array.isArray(command.donorPlan) || command.donorPlan.length === 0) {
-        if (pState.reserve - paidCost < minMaintain) {
-          return createActionOutcome({ status: "CANCELLED" });
+        const minMaintain = comp.baseMinMaintainCore;
+        if (!Array.isArray(command.donorPlan) || command.donorPlan.length === 0) {
+          if (pState.reserve - paidCost < minMaintain) {
+            return createActionOutcome({ status: "CANCELLED" });
+          }
+        }
+
+        if (paidCost > 0) {
+          pState.reserve -= paidCost;
+          pState.trashCores += paidCost;
+        }
+
+        inst.zone = comp.isGrandwalker ? "god" : "field";
+        inst.exhausted = false;
+        inst.faceDown = false;
+        inst.isSoulState = false;
+
+        if (minMaintain > 0 || (Array.isArray(command.donorPlan) && command.donorPlan.length > 0)) {
+          const donorRes = applyCoreDonorPlan(state, computed, player, inst.id, command.donorPlan, minMaintain);
+          if (!donorRes.ok) {
+            // Rollback zone & paidCost on invalid donorPlan
+            inst.zone = fromZone;
+            pState.reserve += paidCost;
+            pState.trashCores -= paidCost;
+            return createActionOutcome({ status: "CANCELLED" });
+          }
         }
       }
 
-      if (paidCost > 0) {
-        pState.reserve -= paidCost;
-        pState.trashCores += paidCost;
+      const isDeployType = isNexusLikeType(comp.type);
+      if (isDeployType) {
+        helpers.emitEvent(state, catalog, {
+          type: "AFTER_DEPLOY",
+          cardId: inst.id,
+          targetCardId: inst.id,
+          owner: player,
+          fromZone,
+          destZone: inst.zone,
+          cardType: comp.type,
+          byOwner: player,
+          byOwnEffect: Boolean(command.byEffect),
+          sourceCardId: inst.id
+        });
+        helpers.emitEvent(state, catalog, {
+          type: "AFTER_ALLY_DEPLOY",
+          cardId: inst.id,
+          targetCardId: inst.id,
+          owner: player,
+          byOwner: player,
+          sourceCardId: inst.id
+        });
+      } else {
+        helpers.emitEvent(state, catalog, {
+          type: "AFTER_SUMMON",
+          cardId: inst.id,
+          targetCardId: inst.id,
+          owner: player,
+          fromZone,
+          destZone: inst.zone,
+          cardType: comp.type,
+          byOwner: player,
+          byOwnEffect: Boolean(command.byEffect),
+          sourceCardId: inst.id
+        });
+        helpers.emitEvent(state, catalog, {
+          type: "AFTER_ALLY_SUMMON",
+          cardId: inst.id,
+          targetCardId: inst.id,
+          owner: player,
+          byOwner: player,
+          sourceCardId: inst.id
+        });
+        helpers.emitEvent(state, catalog, {
+          type: "AFTER_ENEMY_SUMMON",
+          cardId: inst.id,
+          targetCardId: inst.id,
+          owner: player,
+          byOwner: player,
+          sourceCardId: inst.id
+        });
       }
-
-      const fromZone = inst.zone;
-      inst.zone = comp.isGrandwalker ? "god" : "field";
-      inst.exhausted = false;
-      inst.faceDown = false;
-      inst.isSoulState = false;
-
-      if (minMaintain > 0 || (Array.isArray(command.donorPlan) && command.donorPlan.length > 0)) {
-        const donorRes = applyCoreDonorPlan(state, computed, player, inst.id, command.donorPlan, minMaintain);
-        if (!donorRes.ok) {
-          // Rollback zone & paidCost on invalid donorPlan
-          inst.zone = fromZone;
-          pState.reserve += paidCost;
-          pState.trashCores -= paidCost;
-          return createActionOutcome({ status: "CANCELLED" });
-        }
-      }
-
       helpers.emitEvent(state, catalog, {
-        type: isNexusLikeType(comp.type) ? "AFTER_DEPLOY" : "AFTER_SUMMON",
+        type: "AFTER_ALLY_PLAY_OR_TURN",
         cardId: inst.id,
         targetCardId: inst.id,
-        fromZone,
-        destZone: inst.zone,
-        cardType: comp.type,
+        owner: player,
         byOwner: player,
-        byOwnEffect: false,
         sourceCardId: inst.id
       });
 
@@ -3653,13 +6066,14 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
     }
 
     // -----------------------------------------------------------------------
-    // Core BS Mechanic: USE_MAGIC (hand vs openhand isolation + Flash priority!)
+    // Core BS Mechanic: USE_MAGIC (Main/Flash timing, Openhand isolation,
+    // BEFORE_MAGIC_RESOLVE Interrupt, Confirmation Prompt, Standby & Barrier!)
     // -----------------------------------------------------------------------
     case "USE_MAGIC": {
       const player = command.player || state.activePlayer;
       const inst = state.cards[command.cardId];
       if (!inst || inst.owner !== player) return createActionOutcome({ status: "CANCELLED" });
-      if (inst.zone !== "hand" && inst.zone !== "openhand" && inst.zone !== "trash") {
+      if (inst.zone !== "hand" && inst.zone !== "openhand" && inst.zone !== "trash" && inst.zone !== "field") {
         return createActionOutcome({ status: "CANCELLED" });
       }
 
@@ -3667,7 +6081,7 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
       if (!flashCheck.ok) return createActionOutcome({ status: "CANCELLED" });
 
       const computed = computeBoardState(state, catalog);
-      const fromZone = inst.zone;
+      const fromZone = command.fromZone || inst.zone;
       const perm = checkActionPermission(state, computed, {
         type: "USE_MAGIC",
         player,
@@ -3675,6 +6089,104 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
         fromZone
       });
       if (!perm.allowed) return createActionOutcome({ status: "CANCELLED" });
+
+      const cat = getCardCatalog(inst, catalog);
+      const cardEffects = Array.isArray(cat?.effects) ? cat.effects : [];
+      const isOwnMainNoBattle = state.phase === "main" && state.activePlayer === player && !state.v2.activeBattle;
+
+      // Resolve which Magic effect to execute (Main vs Flash timing validation!)
+      let chosenEffect = command.effect || null;
+      let chosenEffectIndex = command.effectIndex ?? null;
+      let resolvedWindowType = command.windowType || null;
+
+      if (!chosenEffect && chosenEffectIndex == null) {
+        const eligible = [];
+        cardEffects.forEach((ef, idx) => {
+          if (ef.kind !== "TRIGGERED" || !ef.script) return;
+          const evs = Array.isArray(ef.events) ? ef.events : [];
+          if (evs.includes("ON_BURST") && !evs.includes("MAIN_WINDOW") && !evs.includes("FLASH_WINDOW")) return;
+          if (fromZone === "trash" && !ef.activation?.fromTrashFlash && !ef.activation?.fromTrash) return;
+          const isMainEf = evs.includes("MAIN_WINDOW");
+          const isFlashEf = evs.includes("FLASH_WINDOW") || evs.length === 0;
+          if (resolvedWindowType === "MAIN_WINDOW" && !isMainEf) return;
+          if (resolvedWindowType === "FLASH_WINDOW" && !isFlashEf) return;
+          if (isOwnMainNoBattle) {
+            if (isMainEf || isFlashEf) {
+              eligible.push({ ef, idx, windowType: isMainEf && !isFlashEf ? "MAIN_WINDOW" : (isMainEf ? "MAIN_WINDOW" : "FLASH_WINDOW") });
+            }
+          } else {
+            // Attack step / Opponent turn -> STRICTLY FLASH_WINDOW only!
+            if (isFlashEf) {
+              eligible.push({ ef, idx, windowType: "FLASH_WINDOW" });
+            }
+          }
+        });
+
+        if (eligible.length === 0) {
+          return createActionOutcome({ status: "CANCELLED" });
+        }
+
+        // If own Main Step and card has BOTH Main and Flash effects, prompt player to choose!
+        if (eligible.length > 1 && (command.interactiveConfirm || command.interactivePrompts) && !resolvedWindowType) {
+          state.v2.pendingPrompt = {
+            promptId: `prompt_${state.v2.nextPromptId++}`,
+            type: "CHOOSE_OPTION",
+            player,
+            visibility: "public",
+            optional: true,
+            text: `魔法「${cat?.name || inst.catalogNumber}」選擇發動時機（主要 / 閃光）`,
+            options: eligible.map((item, i) => ({
+              index: i,
+              effectIndex: item.idx,
+              windowType: item.windowType,
+              text: `${item.windowType === "MAIN_WINDOW" ? "📜 主要 (Main)" : "⚡ 閃光 (Flash)"}：${item.ef.header || item.ef.text || ""}`
+            })),
+            continuation: {
+              mode: "MAGIC_WINDOW_CHOICE",
+              magicCommand: { ...command }
+            }
+          };
+          return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
+        }
+
+        chosenEffect = eligible[0].ef;
+        chosenEffectIndex = eligible[0].idx;
+        resolvedWindowType = eligible[0].windowType;
+      } else if (!chosenEffect && chosenEffectIndex != null) {
+        chosenEffect = cardEffects[chosenEffectIndex] || null;
+      }
+
+      if (!chosenEffect || !chosenEffect.script) {
+        return createActionOutcome({ status: "NONE" });
+      }
+
+      // Check Magic confirmation prompt BEFORE paying cores / mutating board!
+      const needsConfirm = Boolean(command.interactiveConfirm || chosenEffect.activation?.requireConfirm) && !command.confirmed;
+      if (needsConfirm) {
+        state.v2.pendingPrompt = {
+          promptId: `prompt_${state.v2.nextPromptId++}`,
+          type: "CONFIRM_EFFECT",
+          subType: "MAGIC",
+          player,
+          visibility: "public",
+          optional: true,
+          mandatory: false,
+          cardId: inst.id,
+          cardName: cat?.name || inst.catalogNumber,
+          header: chosenEffect.header || (resolvedWindowType === "MAIN_WINDOW" ? "魔法〈Main〉" : "魔法〈Flash〉"),
+          text: chosenEffect.text || chosenEffect.script?.text || `確認發動魔法「${cat?.name || inst.catalogNumber}」？`,
+          windowType: resolvedWindowType || "FLASH_WINDOW",
+          paidCost: Math.max(0, Number(command.paidCost ?? 0)),
+          continuation: {
+            magicCommand: {
+              ...command,
+              effectIndex: chosenEffectIndex,
+              windowType: resolvedWindowType
+            }
+          }
+        };
+        return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
+      }
 
       const paidCost = Math.max(0, Number(command.paidCost ?? 0));
       const pState = state.players[player];
@@ -3684,11 +6196,46 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
         pState.trashCores += paidCost;
       }
 
+      // Check INTERRUPT: BEFORE_MAGIC_RESOLVE (opponent cancels Magic!)
+      if (helpers.runBeforeMagicInterrupt) {
+        const intRes = helpers.runBeforeMagicInterrupt(state, catalog, {
+          cardId: inst.id,
+          player,
+          fromZone,
+          windowType: resolvedWindowType || "FLASH_WINDOW"
+        });
+        if (intRes.cancelled) {
+          inst.zone = "trash";
+          inst.faceDown = false;
+          helpers.emitEvent(state, catalog, {
+            type: "AFTER_MAGIC_USED",
+            cardId: inst.id,
+            targetCardId: inst.id,
+            owner: player,
+            fromZone,
+            cancelled: true,
+            cancelledByCardId: intRes.byCardId || null,
+            byOwner: player,
+            byOwnEffect: true,
+            sourceCardId: inst.id
+          });
+          if (flashCheck.inFlash) advanceFlashAfterAction(state, player);
+          if (state.v2.activeBattle) {
+            state.v2.activeBattle.hasBoardMutation = true;
+          }
+          return createActionOutcome({ status: "CANCELLED", requestedCount: 1, actualCount: 0, affectedIds: [inst.id] });
+        }
+      }
+
+      // Keep Magic in cast reveal state while resolving prompts / DERIVED_BARRIER
+      inst.zone = "reveal";
+      inst.faceDown = false;
+
       const out = helpers.executeEffectCommand(state, {
         type: "EXECUTE_EFFECT",
         sourceCardId: command.cardId,
-        effectIndex: command.effectIndex ?? 0,
-        effect: command.effect,
+        effectIndex: chosenEffectIndex ?? 0,
+        effect: chosenEffect,
         owner: player,
         sourceType: "Magic",
         cause: "magic",
@@ -3696,15 +6243,368 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
         interactiveOrder: command.interactiveOrder,
         interactivePrompts: command.interactivePrompts,
         interactiveBurst: command.interactiveBurst,
+        interactiveConfirm: command.interactiveConfirm,
         holdTriggers: command.holdTriggers
       }, catalog);
 
-      if (inst.zone === fromZone) {
-        inst.zone = "trash";
+      if (flashCheck.inFlash) advanceFlashAfterAction(state, player);
+      if (state.v2.activeBattle && out.status !== "CANCELLED" && out.status !== "NONE") {
+        state.v2.activeBattle.hasBoardMutation = true;
       }
 
-      if (flashCheck.inFlash) advanceFlashAfterAction(state, player);
+      if (out.status === "PENDING_PROMPT") {
+        // Defer moving Magic to trash & emitting AFTER_MAGIC_USED until ALL prompts/barriers finish!
+        if (state.v2.pendingPrompt) {
+          state.v2.pendingPrompt.continuation = state.v2.pendingPrompt.continuation || {};
+          state.v2.pendingPrompt.continuation.finalizeMagic = {
+            cardId: inst.id,
+            fromZone,
+            player,
+            inFlash: flashCheck.inFlash
+          };
+        }
+        return out;
+      }
+
+      if (inst.zone === "reveal" || inst.zone === fromZone) {
+        inst.zone = "trash";
+        inst.faceDown = false;
+      }
+
+      helpers.emitEvent(state, catalog, {
+        type: "AFTER_MAGIC_USED",
+        cardId: inst.id,
+        targetCardId: inst.id,
+        owner: player,
+        fromZone,
+        byOwner: player,
+        byOwnEffect: true,
+        sourceCardId: inst.id
+      });
+      helpers.runPostEffectSBA(state, catalog);
+      helpers.commitStandby(state);
+
+      if (!command.holdTriggers) {
+        const postDrain = helpers.drainCurrentTriggerFrame(state, catalog, triggerOpts);
+        if (postDrain.status === "PENDING_PROMPT") return postDrain;
+      }
+
       return out;
+    }
+
+    // -----------------------------------------------------------------------
+    // Core BS Mechanic: ACTIVATE_BURST_CARD (Direct Burst activation with
+    // Layer 5 noBurst check, Confirmation Prompt, Standby & DERIVED_BARRIER!)
+    // -----------------------------------------------------------------------
+    case "ACTIVATE_BURST_CARD": {
+      const player = command.player || state.activePlayer;
+      const inst = state.cards[command.cardId];
+      if (!inst || inst.owner !== player || inst.zone !== "burst") {
+        return createActionOutcome({ status: "CANCELLED" });
+      }
+      const cat = getCardCatalog(inst, catalog);
+      const burstEf = command.effect || (cat?.effects || []).find(e => e.kind === "TRIGGERED" && (e.burstSpec || e.events?.includes("ON_BURST")));
+      if (!burstEf || !burstEf.script) return createActionOutcome({ status: "NONE" });
+
+      const computed = computeBoardState(state, catalog);
+      if (!burstEf.activation?.ignoreBurstLock) {
+        const perm = checkActionPermission(state, computed, { type: "ACTIVATE_BURST", player });
+        if (!perm.allowed) return createActionOutcome({ status: "CANCELLED" });
+      }
+
+      const needsConfirm = Boolean(command.interactiveConfirm || burstEf.activation?.requireConfirm) && !command.confirmed;
+      if (needsConfirm) {
+        state.v2.pendingPrompt = {
+          promptId: `prompt_${state.v2.nextPromptId++}`,
+          type: "CONFIRM_EFFECT",
+          subType: "BURST_CARD",
+          player,
+          visibility: "owner_only",
+          optional: true,
+          mandatory: false,
+          cardId: inst.id,
+          cardName: cat?.name || inst.catalogNumber,
+          header: burstEf.header || "【爆裂發動】",
+          text: burstEf.text || burstEf.script?.text || `確認翻開發動爆裂「${cat?.name || inst.catalogNumber}」？`,
+          continuation: {
+            burstCommand: { ...command }
+          }
+        };
+        return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
+      }
+
+      inst.faceDown = false;
+      helpers.emitEvent(state, catalog, {
+        type: "AFTER_BURST_DECLARED",
+        cardId: inst.id,
+        targetCardId: inst.id,
+        owner: player,
+        byOwner: player,
+        byOwnEffect: true,
+        sourceCardId: inst.id
+      });
+
+      const out = helpers.executeEffectCommand(state, {
+        type: "EXECUTE_EFFECT",
+        sourceCardId: inst.id,
+        effect: burstEf,
+        owner: player,
+        sourceType: cat?.type || "Spirit",
+        cause: "burst",
+        selections: command.selections,
+        interactiveOrder: command.interactiveOrder,
+        interactivePrompts: command.interactivePrompts,
+        interactiveBurst: command.interactiveBurst,
+        interactiveConfirm: command.interactiveConfirm,
+        holdTriggers: command.holdTriggers
+      }, catalog);
+
+      if (out.status === "PENDING_PROMPT") {
+        if (state.v2.pendingPrompt) {
+          state.v2.pendingPrompt.continuation = state.v2.pendingPrompt.continuation || {};
+          state.v2.pendingPrompt.continuation.finalizeBurst = {
+            cardId: inst.id,
+            player,
+            trashIfStillInBurst: Boolean(command.trashIfStillInBurst)
+          };
+        }
+        return out;
+      }
+
+      if (inst.zone === "burst" && command.trashIfStillInBurst) {
+        inst.zone = "trash";
+        inst.faceDown = false;
+      }
+      if (inst.zone !== "burst" && state.players[player]?.burstCardId === inst.id) {
+        state.players[player].burstCardId = null;
+      }
+
+      helpers.emitEvent(state, catalog, {
+        type: "AFTER_OWN_BURST_ACTIVATED",
+        cardId: inst.id,
+        targetCardId: inst.id,
+        owner: player,
+        byOwner: player,
+        byOwnEffect: true,
+        sourceCardId: inst.id
+      });
+      helpers.runPostEffectSBA(state, catalog);
+      helpers.commitStandby(state);
+
+      if (!command.holdTriggers) {
+        const postDrain = helpers.drainCurrentTriggerFrame(state, catalog, triggerOpts);
+        if (postDrain.status === "PENDING_PROMPT") return postDrain;
+      }
+
+      return out;
+    }
+
+    // -----------------------------------------------------------------------
+    // Core BS Mechanic: USE_GOD_SKILL (創界神【神技／契約技】)
+    // -----------------------------------------------------------------------
+    case "USE_GOD_SKILL": {
+      const player = command.player || state.activePlayer;
+      const inst = state.cards[command.cardId];
+      if (!inst || inst.controller !== player || inst.zone !== "god" || inst.faceDown || inst.isSoulState) {
+        return createActionOutcome({ status: "CANCELLED" });
+      }
+
+      const flashCheck = validateFlashPriorityIfInAttack(state, player);
+      if (!flashCheck.ok) return createActionOutcome({ status: "CANCELLED" });
+
+      const computed = computeBoardState(state, catalog);
+      const comp = computed.cards[command.cardId];
+      if (!comp || comp.isStandbyLeaving) return createActionOutcome({ status: "CANCELLED" });
+
+      const movePerm = checkActionPermission(state, computed, { type: "MOVE_CORES_FROM_CARD", cardId: inst.id, player });
+      if (!movePerm.allowed) return createActionOutcome({ status: "CANCELLED" });
+
+      const cost = Math.max(0, Number(command.cost ?? 0));
+      if (inst.cores < cost) return createActionOutcome({ status: "CANCELLED" });
+
+      const cat = getCardCatalog(inst, catalog);
+      const cardEffects = Array.isArray(cat?.effects) ? cat.effects : [];
+      const skillName = String(command.skillName || "");
+
+      let chosenEf = null;
+      let chosenIdx = command.effectIndex ?? null;
+      if (chosenIdx != null) {
+        chosenEf = cardEffects[chosenIdx] || null;
+      } else {
+        const skillCandidates = cardEffects
+          .map((ef, idx) => ({ ef, idx }))
+          .filter(({ ef }) =>
+            ef.kind === "TRIGGERED" &&
+            Array.isArray(ef.events) &&
+            (ef.events.includes("FLASH_WINDOW") || ef.events.includes("MAIN_STEP_ACTIVATE")) &&
+            /技/.test(ef.header || "")
+          );
+        const exact = skillCandidates.find(({ ef }) => {
+          const h = String(ef.header || "");
+          if (skillName && h.includes(skillName)) return true;
+          const mCost = h.match(/[：:]\s*(\d+)/);
+          return mCost && Number(mCost[1]) === cost;
+        });
+        const picked = exact || skillCandidates[0] || null;
+        if (picked) {
+          chosenEf = picked.ef;
+          chosenIdx = picked.idx;
+        }
+      }
+
+      if (chosenEf) {
+        const minLv = Number(chosenEf.minLv ?? 0);
+        if (minLv > 0 && comp.effectiveLv < minLv) {
+          return createActionOutcome({ status: "CANCELLED" });
+        }
+      }
+
+      const scriptHandlesCores = Boolean(chosenEf?.script && scriptPaysSelfCoresToSpace(chosenEf.script));
+      if (!scriptHandlesCores && cost > 0) {
+        inst.cores -= cost;
+      }
+
+      if (chosenEf?.script) {
+        const out = helpers.executeEffectCommand(state, {
+          ...command,
+          type: "EXECUTE_EFFECT",
+          sourceCardId: inst.id,
+          effectIndex: chosenIdx,
+          effect: chosenEf,
+          owner: player,
+          sourceType: comp.type,
+          cause: "god_skill"
+        }, catalog);
+        if (out.status === "CANCELLED" || out.status === "NONE") {
+          if (!scriptHandlesCores && cost > 0) inst.cores += cost;
+          return out;
+        }
+        if (out.status === "PENDING_PROMPT") {
+          if (flashCheck.inFlash && state.v2.pendingPrompt) {
+            state.v2.pendingPrompt.continuation = state.v2.pendingPrompt.continuation || {};
+            state.v2.pendingPrompt.continuation.finalizeFlash = { player };
+          }
+          return out;
+        }
+        if (flashCheck.inFlash) advanceFlashAfterAction(state, player);
+        if (state.v2.activeBattle) state.v2.activeBattle.hasBoardMutation = true;
+        return out;
+      }
+
+      helpers.emitEvent(state, catalog, {
+        type: "AFTER_GOD_SKILL_USED",
+        cardId: inst.id,
+        targetCardId: inst.id,
+        owner: player,
+        skillName,
+        cost,
+        byOwner: player,
+        byOwnEffect: true,
+        sourceCardId: inst.id
+      });
+      if (flashCheck.inFlash) advanceFlashAfterAction(state, player);
+      if (state.v2.activeBattle) state.v2.activeBattle.hasBoardMutation = true;
+      helpers.runPostEffectSBA(state, catalog);
+      helpers.commitStandby(state);
+
+      if (!command.holdTriggers) {
+        const postDrain = helpers.drainCurrentTriggerFrame(state, catalog, triggerOpts);
+        if (postDrain.status === "PENDING_PROMPT") return postDrain;
+      }
+
+      return createActionOutcome({ status: "FULL", requestedCount: 1, actualCount: 1, affectedIds: [inst.id] });
+    }
+
+    // -----------------------------------------------------------------------
+    // Core BS Mechanic: ORACLE_MILL (創界神《神託》破棄 + 加 Core + 自回觸發)
+    // -----------------------------------------------------------------------
+    case "ORACLE_MILL": {
+      const player = command.player || state.activePlayer;
+      const computed = computeBoardState(state, catalog);
+      const millPerm = checkActionPermission(state, computed, { type: "MILL_DECK", player });
+      if (!millPerm.allowed) return createActionOutcome({ status: "CANCELLED" });
+
+      const count = Math.max(1, Number(command.count ?? 3));
+      const candidateIds = Array.isArray(command.cardIds) && command.cardIds.length > 0
+        ? command.cardIds.filter(cid => state.cards[cid] && state.cards[cid].owner === player && state.cards[cid].zone === "deck")
+        : Object.values(state.cards)
+            .filter(c => c && c.owner === player && c.zone === "deck")
+            .slice(0, count)
+            .map(c => c.id);
+
+      const godInst = command.godCardId ? state.cards[command.godCardId] : null;
+      const matchedSet = new Set(Array.isArray(command.matchedCardIds) ? command.matchedCardIds : []);
+      const grantCores = command.grantCores != null ? Math.max(0, Number(command.grantCores)) : matchedSet.size;
+      if (godInst && godInst.zone === "god" && grantCores > 0) {
+        godInst.cores += grantCores;
+      }
+
+      const milledIds = [];
+      for (const cid of candidateIds) {
+        const c = state.cards[cid];
+        if (!c) continue;
+        c.zone = "trash";
+        c.faceDown = false;
+        milledIds.push(cid);
+        helpers.emitEvent(state, catalog, {
+          type: "ON_MILLED_FROM_DECK",
+          cardId: cid,
+          targetCardId: cid,
+          owner: player,
+          cause: "self_oracle",
+          byOwner: player,
+          byOwnEffect: true,
+          sourceCardId: command.godCardId || null
+        });
+        helpers.emitEvent(state, catalog, {
+          type: "AFTER_OWN_HAND_OR_DECK_TO_TRASH",
+          cardId: cid,
+          targetCardId: cid,
+          owner: player,
+          cause: "self_oracle",
+          byOwner: player,
+          byOwnEffect: true,
+          sourceCardId: command.godCardId || null
+        });
+      }
+
+      helpers.runPostEffectSBA(state, catalog);
+      helpers.commitStandby(state);
+
+      if (!command.holdTriggers) {
+        const postDrain = helpers.drainCurrentTriggerFrame(state, catalog, triggerOpts);
+        if (postDrain.status === "PENDING_PROMPT") return postDrain;
+      }
+
+      return createActionOutcome({
+        status: milledIds.length > 0 ? "FULL" : "NONE",
+        requestedCount: count,
+        actualCount: milledIds.length,
+        affectedIds: milledIds
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // Core BS Mechanic: GRAN_RELEASE (跨多張創界神【界放】)
+    // -----------------------------------------------------------------------
+    case "GRAN_RELEASE": {
+      const player = command.player || state.activePlayer;
+      return helpers.executeEffectCommand(state, {
+        ...command,
+        type: "EXECUTE_EFFECT",
+        owner: player,
+        cause: "gran_release",
+        effect: {
+          script: {
+            op: "GRAN_RELEASE",
+            amount: Number(command.amount ?? 1),
+            colors: command.colors || undefined,
+            families: command.families || undefined,
+            nameIncludes: command.nameIncludes || undefined,
+            donorPlan: command.donorPlan || undefined
+          }
+        }
+      }, catalog);
     }
 
     default:
@@ -3712,7 +6612,7 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
   }
 }
 
-  Object.assign(exports, { resumeBattleContinuation, checkUltimateSummonCondition, dispatchPhase2Command });
+  Object.assign(exports, { computeUnblockedBattleDamage, resumeBattleContinuation, checkUltimateSummonCondition, dispatchPhase2Command });
   };
 
   __modules["./pipeline.js"] = function (exports, __req) {
@@ -3724,6 +6624,7 @@ function dispatchPhase2Command(state, command, catalog, helpers) {
  */
 
 const { createActionOutcome,
+  isSpiritLikeType,
   isNexusLikeType,
   normalizeLifetime } = __req("./schema.js");
 const { computeBoardState,
@@ -3809,7 +6710,31 @@ function commitUsage(state, usageCommit) {
 // ===========================================================================
 // Stage 2: BeforeReplace (Strictly max 1 replacement per eventId)
 // ===========================================================================
-function runBeforeReplace(state, catalog, replaceEvent, payload) {
+function hasNamedCardOnBoard(computed, controller, nameNeedle) {
+  if (!nameNeedle) return true;
+  const needle = String(nameNeedle).normalize("NFKC").toLowerCase();
+  for (const c of Object.values(computed.cards || {})) {
+    if (c.controller !== controller || c.isStandbyLeaving || c.faceDown) continue;
+    if (c.zone !== "field" && c.zone !== "god") continue;
+    const names = [c.name, ...(c.aliasNames || [])].map(s => String(s || "").normalize("NFKC").toLowerCase());
+    if (names.some(n => n.includes(needle))) return true;
+  }
+  return false;
+}
+
+function consumePreventLifeLossModifiers(state) {
+  let preventAll = false;
+  state.v2.modifiers = (state.v2.modifiers || []).filter(m => {
+    if (m.lifetime === "event" && m.modifier?.preventLifeLoss) {
+      preventAll = true;
+      return false;
+    }
+    return true;
+  });
+  return preventAll;
+}
+
+function runBeforeReplace(state, catalog, replaceEvent, payload, opts = {}) {
   const eventId = payload.eventId;
   // Rule: Single eventId can NEVER be replaced more than once!
   if (state.v2.replacedEventIds.includes(eventId)) {
@@ -3830,17 +6755,39 @@ function runBeforeReplace(state, catalog, replaceEvent, payload) {
     }
   }
 
+  const declinedSet = new Set(opts.declinedCardIds || []);
+  const confirmedSet = new Set(opts.confirmedCardIds || []);
+
   // Gather eligible REPLACEMENT effects
   const candidates = [];
   for (const [id, inst] of Object.entries(state.cards)) {
+    if (declinedSet.has(id)) continue;
     const comp = computed.cards[id];
     if (!comp || comp.isStandbyLeaving || comp.faceDown) continue;
-    if (comp.zone !== "field" && comp.zone !== "god") continue;
+
+    const isFieldOrGod = comp.zone === "field" || comp.zone === "god";
     const cat = getCardCatalog(inst, catalog);
     for (const ef of (cat?.effects || [])) {
       if (ef.kind !== "REPLACEMENT") continue;
       if (ef.replaceEvent !== replaceEvent) continue;
-      if (comp.isSoulState && !ef.activation?.fromSoulState) continue;
+
+      const act = ef.activation || {};
+      const allowLifeZone = replaceEvent === "BEFORE_LIFE_REDUCE" && (
+        (comp.zone === "hand" && (act.fromHand || act.handUsable || /手牌/.test(ef.header || ""))) ||
+        (comp.zone === "mirage" && act.isMirage) ||
+        (comp.zone === "trash" && (act.fromTrash || act.inTrash))
+      );
+      if (!isFieldOrGod && !allowLifeZone) continue;
+      if (isFieldOrGod && comp.isSoulState && !act.fromSoulState) continue;
+
+      const minLv = Number(ef.minLv ?? 0);
+      if (isFieldOrGod && !comp.isSoulState && minLv > 0 && comp.effectiveLv < minLv) continue;
+      if (ef.phaseOwner === "self" && state.activePlayer !== comp.controller) continue;
+      if (ef.phaseOwner === "opponent" && state.activePlayer === comp.controller) continue;
+      if (ef.conditions?.condition?.hasCardName && !hasNamedCardOnBoard(computed, comp.controller, ef.conditions.condition.hasCardName)) {
+        continue;
+      }
+
       if (!isUsageAvailable(state, inst, cat, ef, payload)) continue;
 
       // Filter selfOnlyLeave
@@ -3849,12 +6796,43 @@ function runBeforeReplace(state, catalog, replaceEvent, payload) {
       if (ef.conditions?.soulStateMode) {
         if (id !== payload.cardId) continue;
         if (inst.isSoulState) continue; // already soul state
+        if (payload.cause === "cost" || payload.destZone === "removed") continue;
       }
       if (replaceEvent === "BEFORE_LIFE_REDUCE" && ef.conditions?.onlyIfOwnLifeReduced) {
         if (payload.player !== comp.controller) continue;
       }
 
       candidates.push({ cardId: id, inst, comp, cat, ef });
+    }
+  }
+
+  // Built-in BS rule: ContractSpirit / ContractNexus leaving field/god can stay as Soul State
+  if (
+    replaceEvent === "BEFORE_CARD_LEAVE_FIELD" &&
+    targetComp &&
+    (targetComp.type === "ContractSpirit" || targetComp.type === "ContractNexus") &&
+    !targetComp.isSoulState &&
+    !targetComp.faceDown &&
+    !declinedSet.has(payload.cardId) &&
+    payload.cause !== "cost" &&
+    payload.destZone !== "removed" &&
+    !candidates.some(c => c.cardId === payload.cardId && c.ef?.conditions?.soulStateMode)
+  ) {
+    const tInst = state.cards[payload.cardId];
+    if (tInst) {
+      candidates.push({
+        cardId: payload.cardId,
+        inst: tInst,
+        comp: targetComp,
+        cat: getCardCatalog(tInst, catalog),
+        ef: {
+          id: "__builtin_contract_soul_state__",
+          kind: "REPLACEMENT",
+          replaceEvent: "BEFORE_CARD_LEAVE_FIELD",
+          header: "👻 契約牌魂狀態置換",
+          conditions: { soulStateMode: true }
+        }
+      });
     }
   }
 
@@ -3875,27 +6853,102 @@ function runBeforeReplace(state, catalog, replaceEvent, payload) {
   });
 
   for (const chosen of candidates) {
-    // Lock eventId BEFORE executing replacement body so nested effects cannot re-replace the same eventId
-    state.v2.replacedEventIds.push(eventId);
-
     const ef = chosen.ef;
     if (ef.conditions?.soulStateMode) {
-      // Contract card stays on field in Soul State; move cores off it to reserve
+      if (opts.interactiveConfirm && !opts.confirmedSoulState) {
+        state.v2.pendingPrompt = {
+          promptId: `prompt_${state.v2.nextPromptId++}`,
+          type: "CONFIRM_EFFECT",
+          subType: "SOUL_STATE",
+          player: chosen.comp.controller,
+          visibility: "public",
+          optional: true,
+          mandatory: false,
+          cardId: chosen.cardId,
+          cardName: chosen.comp.name || chosen.inst.catalogNumber,
+          header: ef.header || "👻 契約牌魂狀態置換",
+          text: `「${chosen.comp.name || chosen.inst.catalogNumber}」即將離開場上，是否以「魂狀態」留在場上？`,
+          continuation: {
+            mode: "SOUL_STATE_CONFIRM",
+            leaveReq: {
+              ...payload,
+              declinedCardIds: Array.from(declinedSet),
+              interactiveConfirm: Boolean(opts.interactiveConfirm),
+              interactivePrompts: Boolean(opts.interactivePrompts),
+              interactiveOrder: Boolean(opts.interactiveOrder),
+              interactiveBurst: Boolean(opts.interactiveBurst)
+            },
+            interactiveConfirm: Boolean(opts.interactiveConfirm),
+            interactivePrompts: Boolean(opts.interactivePrompts),
+            interactiveOrder: Boolean(opts.interactiveOrder),
+            interactiveBurst: Boolean(opts.interactiveBurst)
+          }
+        };
+        return { replaced: false, pendingPrompt: true };
+      }
+
+      // Lock eventId BEFORE applying soul state
+      state.v2.replacedEventIds.push(eventId);
       const inst = state.cards[chosen.cardId];
       const owner = state.players[inst.owner];
-      if (inst.cores > 0 && owner) {
-        owner.reserve += inst.cores;
+      const wasGodZone = inst.zone === "god";
+      if (inst.cores > 0) {
+        if (!wasGodZone && owner) {
+          if (payload.coresToTrash) owner.trashCores += inst.cores;
+          else owner.reserve += inst.cores;
+        }
         inst.cores = 0;
       }
       if (inst.hasSoulCore && owner) {
         inst.hasSoulCore = false;
-        owner.soulCoreZone = "reserve";
+        owner.soulCoreZone = payload.coresToTrash ? "trash" : "reserve";
       }
+      if (wasGodZone) inst.zone = "field";
       inst.isSoulState = true;
       inst.exhausted = false;
+      inst.heavyExhausted = false;
       return { replaced: true, byCardId: chosen.cardId, mode: "soul_state" };
     }
 
+    if (
+      replaceEvent === "BEFORE_LIFE_REDUCE" &&
+      (opts.interactivePrompts || opts.interactiveConfirm) &&
+      !confirmedSet.has(chosen.cardId) &&
+      (ef.script?.optional || ef.activation?.requireConfirm || opts.interactiveConfirm)
+    ) {
+      const isHiddenHand = chosen.comp.zone === "hand";
+      state.v2.pendingPrompt = {
+        promptId: `prompt_${state.v2.nextPromptId++}`,
+        type: "CONFIRM_EFFECT",
+        subType: "BEFORE_LIFE_REDUCE",
+        player: chosen.comp.controller,
+        visibility: isHiddenHand ? "owner_only" : "public",
+        optional: Boolean(ef.script?.optional ?? true),
+        mandatory: false,
+        cardId: chosen.cardId,
+        cardName: chosen.comp.name || chosen.inst.catalogNumber,
+        header: ef.header || "🛡️ 生命值減少前替換效果",
+        text: ef.text || ef.script?.text || `是否發動「${chosen.comp.name || chosen.inst.catalogNumber}」替換生命值減少？`,
+        continuation: {
+          mode: "BEFORE_LIFE_REDUCE_CONFIRM",
+          candidateCardId: chosen.cardId,
+          lifeReq: opts.lifeReq || payload,
+          declinedCardIds: Array.from(declinedSet),
+          confirmedCardIds: Array.from(confirmedSet),
+          interactivePrompts: Boolean(opts.interactivePrompts),
+          interactiveConfirm: Boolean(opts.interactiveConfirm),
+          interactiveOrder: Boolean(opts.interactiveOrder),
+          interactiveBurst: Boolean(opts.interactiveBurst)
+        }
+      };
+      return { replaced: false, pendingPrompt: true };
+    }
+
+    // Lock eventId BEFORE executing replacement body so nested effects cannot re-replace the same eventId
+    state.v2.replacedEventIds.push(eventId);
+
+    let delta = 0;
+    let preventAll = false;
     if (ef.script) {
       const execCtx = {
         execId: `rep_${eventId}`,
@@ -3905,17 +6958,44 @@ function runBeforeReplace(state, catalog, replaceEvent, payload) {
         colors: chosen.comp.colors,
         cause: "replacement",
         event: payload,
+        interactivePrompts: Boolean(opts.interactivePrompts),
+        interactiveConfirm: Boolean(opts.interactiveConfirm),
+        interactiveOrder: Boolean(opts.interactiveOrder),
+        interactiveBurst: Boolean(opts.interactiveBurst),
         vars: {}
       };
       const out = executeNode(state, catalog, ef.script, execCtx, pipelineHelpers);
       if (out.status === "PENDING_PROMPT") {
-        return { replaced: false, pendingPrompt: out };
+        if (state.v2.pendingPrompt) {
+          state.v2.pendingPrompt.continuation = state.v2.pendingPrompt.continuation || {};
+          if (replaceEvent === "BEFORE_LIFE_REDUCE") {
+            state.v2.pendingPrompt.continuation.finalizeLifeReplace = {
+              eventId,
+              chosenCardId: chosen.cardId,
+              effectIndex: (chosen.cat?.effects || []).indexOf(ef),
+              lifeReq: opts.lifeReq || payload,
+              declinedCardIds: Array.from(declinedSet),
+              confirmedCardIds: Array.from(confirmedSet)
+            };
+          } else {
+            state.v2.pendingPrompt.continuation.finalizeLeaveReplace = {
+              eventId,
+              chosenCardId: chosen.cardId,
+              effectIndex: (chosen.cat?.effects || []).indexOf(ef),
+              leaveReq: payload,
+              declinedCardIds: Array.from(declinedSet)
+            };
+          }
+        }
+        return { replaced: false, pendingPrompt: true };
       }
       if (out.status === "CANCELLED" || out.status === "NONE") {
         // Replacement failed/cancelled -> unmark and try next eligible candidate
         state.v2.replacedEventIds = state.v2.replacedEventIds.filter(eid => eid !== eventId);
         continue;
       }
+      delta = Number(execCtx.lifeReduceDelta || 0);
+      preventAll = consumePreventLifeLossModifiers(state);
     }
 
     // Record usage if limited
@@ -3925,10 +7005,64 @@ function runBeforeReplace(state, catalog, replaceEvent, payload) {
       commitUsage(state, { bucket, key: getUsageKey(scope, chosen.inst, chosen.cat, ef, payload) });
     }
 
-    return { replaced: true, byCardId: chosen.cardId, mode: "effect" };
+    return { replaced: true, preventAll, delta, byCardId: chosen.cardId, mode: "effect" };
   }
 
   return { replaced: false };
+}
+
+// ===========================================================================
+// Stage 2b: BeforeMagicInterrupt (INTERRUPT / BEFORE_MAGIC_RESOLVE)
+// ===========================================================================
+function runBeforeMagicInterrupt(state, catalog, payload) {
+  const computed = computeBoardState(state, catalog);
+  const candidates = [];
+  for (const [id, inst] of Object.entries(state.cards)) {
+    const comp = computed.cards[id];
+    if (!comp || comp.isStandbyLeaving || comp.faceDown) continue;
+    if (comp.controller === payload.player) continue; // opponent interrupts caster's Magic
+    const inFieldOrGod = comp.zone === "field" || comp.zone === "god";
+    const cat = getCardCatalog(inst, catalog);
+    for (const ef of (cat?.effects || [])) {
+      if (ef.kind !== "INTERRUPT") continue;
+      if (ef.replaceEvent !== "BEFORE_MAGIC_RESOLVE" && !(ef.events || []).includes("BEFORE_MAGIC_RESOLVE")) continue;
+      const act = ef.activation || {};
+      if (act.fromHand && comp.zone !== "hand") continue;
+      if (!act.fromHand && !inFieldOrGod) continue;
+      if (comp.isSoulState && !act.fromSoulState) continue;
+      const minLv = Number(ef.minLv ?? 0);
+      if (inFieldOrGod && !comp.isSoulState && minLv > 0 && comp.effectiveLv < minLv) continue;
+      if (!isUsageAvailable(state, inst, cat, ef, payload)) continue;
+      candidates.push({ cardId: id, inst, comp, cat, ef });
+    }
+  }
+  for (const chosen of candidates) {
+    const ef = chosen.ef;
+    let cancelled = Boolean(ef.modifier?.cancelMagic);
+    if (ef.script) {
+      const execCtx = {
+        execId: `int_${nextEventId(state)}`,
+        owner: chosen.comp.controller,
+        sourceCardId: chosen.cardId,
+        sourceType: chosen.comp.type,
+        colors: chosen.comp.colors,
+        cause: "interrupt",
+        event: payload,
+        vars: {}
+      };
+      const out = executeNode(state, catalog, ef.script, execCtx, pipelineHelpers);
+      if (out.status === "FULL" || out.status === "PARTIAL") cancelled = true;
+    }
+    if (cancelled) {
+      if (ef.limit) {
+        const scope = ef.limit.scope;
+        const bucket = scope === "game" ? "game" : (scope === "phase" ? "phase" : "turn");
+        commitUsage(state, { bucket, key: getUsageKey(scope, chosen.inst, chosen.cat, ef, payload) });
+      }
+      return { cancelled: true, byCardId: chosen.cardId };
+    }
+  }
+  return { cancelled: false };
 }
 
 // ===========================================================================
@@ -3954,12 +7088,69 @@ function requestCardLeaveField(state, catalog, req) {
     reason: req.reason,
     cause: req.cause || "effect",
     byOwner: req.byOwner,
-    sourceCardId: req.sourceCardId || null
+    sourceCardId: req.sourceCardId || null,
+    coresToTrash: Boolean(req.coresToTrash)
+  }, {
+    declinedCardIds: req.declinedCardIds || [],
+    confirmedSoulState: Boolean(req.confirmedSoulState),
+    interactiveConfirm: Boolean(req.interactiveConfirm),
+    interactivePrompts: Boolean(req.interactivePrompts),
+    interactiveOrder: Boolean(req.interactiveOrder),
+    interactiveBurst: Boolean(req.interactiveBurst)
   });
+
+  if (rep.pendingPrompt) {
+    return { replaced: false, enteredStandby: false, pendingPrompt: true, eventId };
+  }
 
   if (rep.replaced) {
     // Card stayed on field -> do NOT enter standby, do NOT emit destroy/leave trigger!
     return { replaced: true, enteredStandby: false, eventId };
+  }
+
+  // Check Contract underCardIds (煌臨元) for optional Soul State stay when host is leaving
+  if (
+    req.interactiveConfirm &&
+    req.destZone !== "removed" &&
+    Array.isArray(inst.underCardIds) &&
+    inst.underCardIds.length > 0
+  ) {
+    const declinedSet = new Set(req.declinedCardIds || []);
+    for (const uid of inst.underCardIds) {
+      if (declinedSet.has(uid)) continue;
+      const uInst = state.cards[uid];
+      const uComp = computed.cards[uid];
+      if (!uInst || !uComp || uInst.faceDown) continue;
+      if (uComp.type !== "ContractSpirit" && uComp.type !== "ContractNexus") continue;
+      state.v2.pendingPrompt = {
+        promptId: `prompt_${state.v2.nextPromptId++}`,
+        type: "CONFIRM_EFFECT",
+        subType: "SOUL_STATE",
+        player: uInst.owner || inst.controller,
+        visibility: "public",
+        optional: true,
+        mandatory: false,
+        cardId: uid,
+        cardName: uComp.name || uInst.catalogNumber,
+        header: "👻 契約牌魂狀態置換（煌臨元）",
+        text: `【煌臨元】「${uComp.name || uInst.catalogNumber}」即將隨主體離開場上，是否以「魂狀態」留在場上？`,
+        continuation: {
+          mode: "SOUL_STATE_UNDER_CONFIRM",
+          underCardId: uid,
+          hostCardId: inst.id,
+          leaveReq: {
+            ...req,
+            eventId,
+            declinedCardIds: Array.from(declinedSet)
+          },
+          interactiveConfirm: Boolean(req.interactiveConfirm),
+          interactivePrompts: Boolean(req.interactivePrompts),
+          interactiveOrder: Boolean(req.interactiveOrder),
+          interactiveBurst: Boolean(req.interactiveBurst)
+        }
+      };
+      return { replaced: false, enteredStandby: false, pendingPrompt: true, eventId };
+    }
   }
 
   // Stage 3: Enter standby.leaving (NOT physically moved yet!)
@@ -3971,6 +7162,7 @@ function requestCardLeaveField(state, catalog, req) {
     cause: req.cause || "effect",
     sourceCardId: req.sourceCardId || null,
     byOwner: req.byOwner || inst.owner,
+    coresToTrash: Boolean(req.coresToTrash),
     eventId,
     snapshot
   });
@@ -3986,6 +7178,7 @@ function requestCardLeaveField(state, catalog, req) {
     type: evType,
     cardId: req.cardId,
     targetCardId: req.cardId,
+    owner: inst.controller,
     fromZone: inst.zone,
     destZone: req.destZone || "trash",
     reason: req.reason || "destroy",
@@ -4002,6 +7195,7 @@ function requestCardLeaveField(state, catalog, req) {
       type: "AFTER_CARD_LEFT_FIELD_BY_OPP",
       cardId: req.cardId,
       targetCardId: req.cardId,
+      owner: inst.controller,
       fromZone: inst.zone,
       destZone: req.destZone || "trash",
       reason: req.reason || "destroy",
@@ -4011,6 +7205,45 @@ function requestCardLeaveField(state, catalog, req) {
       sourceCardId: req.sourceCardId || null,
       snapshot
     });
+  }
+
+  if (req.reason === "destroy" || req.reason === "annihilate") {
+    emitEvent(state, catalog, {
+      eventId,
+      type: "AFTER_ALLY_DESTROYED",
+      cardId: req.cardId,
+      targetCardId: req.cardId,
+      owner: inst.controller,
+      byOwner: req.byOwner || inst.owner,
+      byOwnEffect,
+      sourceCardId: req.sourceCardId || null,
+      snapshot
+    });
+    emitEvent(state, catalog, {
+      eventId,
+      type: "AFTER_ENEMY_DESTROYED",
+      cardId: req.cardId,
+      targetCardId: req.cardId,
+      owner: inst.controller,
+      byOwner: req.byOwner || inst.owner,
+      byOwnEffect,
+      destroyedBP: snapshot?.bp || 0,
+      sourceCardId: req.sourceCardId || null,
+      snapshot
+    });
+    if (isNexusLikeType(snapshot?.type)) {
+      emitEvent(state, catalog, {
+        eventId,
+        type: "AFTER_OWN_NEXUS_DESTROYED",
+        cardId: req.cardId,
+        targetCardId: req.cardId,
+        owner: inst.controller,
+        byOwner: req.byOwner || inst.owner,
+        byOwnEffect,
+        sourceCardId: req.sourceCardId || null,
+        snapshot
+      });
+    }
   }
 
   return { replaced: false, enteredStandby: true, eventId };
@@ -4112,16 +7345,17 @@ function commitStandby(state) {
     const inst = state.cards[entry.cardId];
     if (!inst) continue;
 
-    // Move cores off leaving card to owner's reserve (or trash on annihilation)
+    // Move cores off leaving card to owner's reserve (or trash on annihilation / bpClashCoresToTrash)
     const owner = state.players[inst.owner];
+    const sendToTrash = entry.reason === "annihilate" || Boolean(entry.coresToTrash);
     if (inst.cores > 0 && owner) {
-      if (entry.reason === "annihilate") owner.trashCores += inst.cores;
+      if (sendToTrash) owner.trashCores += inst.cores;
       else owner.reserve += inst.cores;
       inst.cores = 0;
     }
     if (inst.hasSoulCore && owner) {
       inst.hasSoulCore = false;
-      owner.soulCoreZone = entry.reason === "annihilate" ? "trash" : "reserve";
+      owner.soulCoreZone = sendToTrash ? "trash" : "reserve";
     }
 
     // Physical zone transition
@@ -4213,34 +7447,109 @@ function burstSpecMatchesEvent(burstSpec, comp, event) {
   if (conds.length === 0) return false;
 
   const own = comp.controller;
-  return conds.some(bc => {
+  const evOwner = event.owner ?? event.snapshot?.controller ?? event.byOwner ?? null;
+  const isOwnCard = evOwner === own;
+  const isOppActor = event.byOwner ? event.byOwner !== own : (evOwner !== null && evOwner !== own);
+
+  return conds.some(rawBc => {
+    const bc = String(rawBc || "").toUpperCase();
     switch (bc) {
+      case "ANY":
+        return true;
       case "LIFE_REDUCED":
         return event.type === "AFTER_LIFE_REDUCED" && event.player === own && !event.byOwnEffect;
       case "OWN_SPIRIT_DESTROYED":
-        return (event.type === "AFTER_CARD_DESTROYED" || event.type === "AFTER_CARD_ANNIHILATED") && event.owner === own;
+        return (event.type === "AFTER_CARD_DESTROYED" || event.type === "AFTER_CARD_ANNIHILATED") && isOwnCard;
+      case "ALLY_DESTROYED_BY_OPP":
+        return (event.type === "AFTER_CARD_DESTROYED" || event.type === "AFTER_CARD_ANNIHILATED") && isOwnCard && !event.byOwnEffect;
+      case "OWN_SPIRIT_DESTROYED_OR_BLOCKED":
+        return ((event.type === "AFTER_CARD_DESTROYED" || event.type === "AFTER_CARD_ANNIHILATED") && isOwnCard) ||
+          (event.type === "AFTER_SELF_BLOCKED" && isOwnCard);
       case "OWN_SPIRIT_LEFT_FIELD":
-        return event.type === "AFTER_CARD_LEFT_FIELD" && event.owner === own;
+        return (event.type === "AFTER_CARD_LEFT_FIELD" || event.type === "AFTER_CARD_LEFT_FIELD_BY_OPP" || event.type === "AFTER_CARD_DESTROYED" || event.type === "AFTER_CARD_ANNIHILATED") && isOwnCard;
       case "OPP_ATTACK":
-        return event.type === "AFTER_ATTACK_DECLARE" && event.owner !== own;
+      case "ENEMY_ATTACK":
+        return event.type === "AFTER_ATTACK_DECLARE" && isOppActor;
       case "OPP_SUMMON_EFFECT":
-        return event.type === "AFTER_SUMMON" && event.owner !== own;
+        return event.type === "AFTER_SUMMON" && isOppActor;
+      case "OPP_DEPLOY_EFFECT":
+        return event.type === "AFTER_DEPLOY" && isOppActor;
       case "OPP_ADVENT_EFFECT":
-        return (event.type === "AFTER_ADVENT" || event.type === "AFTER_CONTRACT_ADVENT") && event.owner !== own;
+        return (event.type === "AFTER_ADVENT" || event.type === "AFTER_CONTRACT_ADVENT") && isOppActor;
       case "OPP_SUMMON_OR_ADVENT_EFFECT":
-        return (event.type === "AFTER_SUMMON" || event.type === "AFTER_ADVENT" || event.type === "AFTER_CONTRACT_ADVENT") && event.owner !== own;
+      case "ENEMY_SUMMON_OR_ADVENT":
+        return (event.type === "AFTER_SUMMON" || event.type === "AFTER_ADVENT" || event.type === "AFTER_CONTRACT_ADVENT") && isOppActor;
       case "OPP_SUMMON_OR_DEPLOY_EFFECT":
-        return (event.type === "AFTER_SUMMON" || event.type === "AFTER_DEPLOY") && event.owner !== own;
+        return (event.type === "AFTER_SUMMON" || event.type === "AFTER_DEPLOY") && isOppActor;
       case "OPP_HAND_INCREASED":
-        return event.type === "AFTER_ENEMY_HAND_INCREASED";
+        return event.type === "AFTER_ENEMY_HAND_INCREASED" && (evOwner === null || evOwner !== own);
       case "OPP_TO_OPENHAND":
-        return event.type === "AFTER_ENEMY_TO_OPENHAND";
+        return (event.type === "AFTER_ENEMY_TO_OPENHAND" || event.type === "AFTER_ALLY_TO_OPENHAND") && isOppActor;
       case "OWN_SPIRIT_BLOCKED":
-        return event.type === "AFTER_SELF_BLOCKED" && event.owner === own;
+        return event.type === "AFTER_SELF_BLOCKED" && isOwnCard;
+      case "OPP_MAGIC_USED":
+        return event.type === "AFTER_MAGIC_USED" && isOppActor;
       default:
         return false;
     }
   });
+}
+
+const SELF_SCOPED_EVENTS = new Set([
+  "AFTER_SUMMON",
+  "AFTER_DEPLOY",
+  "AFTER_ADVENT",
+  "AFTER_CONTRACT_ADVENT",
+  "AFTER_MANIFEST",
+  "AFTER_ATTACK_DECLARE",
+  "AFTER_BLOCK_DECLARE",
+  "AFTER_SELF_BLOCKED",
+  "AFTER_TURN_FLIP",
+  "AFTER_TENSEI"
+]);
+
+const BATTLE_SHARED_BRAVE_EVENTS = new Set([
+  "AFTER_ATTACK_DECLARE",
+  "AFTER_BLOCK_DECLARE",
+  "AFTER_SELF_BLOCKED"
+]);
+
+function matchesAllyQuery(evComp, cond) {
+  if (!evComp) return false;
+  if (Array.isArray(cond.allyFilterType) && cond.allyFilterType.length > 0) {
+    const typeOk = cond.allyFilterType.some(t => {
+      const tl = String(t).toLowerCase();
+      const cl = String(evComp.type || "").toLowerCase();
+      return (
+        tl === cl ||
+        (tl === "spirit" && isSpiritLikeType(evComp.type)) ||
+        (tl === "nexus" && isNexusLikeType(evComp.type)) ||
+        ((tl === "god" || tl === "grandwalker") && evComp.isGrandwalker)
+      );
+    });
+    if (!typeOk) return false;
+  }
+  if (Array.isArray(cond.allyFilterFamily) && cond.allyFilterFamily.length > 0) {
+    const fams = evComp.families || [];
+    if (!cond.allyFilterFamily.some(f => fams.includes(f))) return false;
+  }
+  if (Array.isArray(cond.allyFilterName) && cond.allyFilterName.length > 0) {
+    const names = [evComp.name, ...(evComp.aliasNames || [])].filter(Boolean);
+    if (!cond.allyFilterName.some(n => names.some(cn => cn.includes(n)))) return false;
+  }
+  if (Array.isArray(cond.allyFilterColor) && cond.allyFilterColor.length > 0) {
+    const cols = evComp.colors || [];
+    if (!cond.allyFilterColor.some(c => cols.includes(c))) return false;
+  }
+  if (cond.allyFilterPureColor) {
+    const cols = evComp.colors || [];
+    if (cols.length !== 1 || cols[0] !== cond.allyFilterPureColor) return false;
+  }
+  if (cond.allyExcludeSixColor && (evComp.colors || []).length >= 6) return false;
+  if (typeof cond.allyMinCost === "number" && (evComp.combinedCost ?? 0) < cond.allyMinCost) return false;
+  if (typeof cond.allyMinBaseCost === "number" && (evComp.printedCost ?? 0) < cond.allyMinBaseCost) return false;
+  if (cond.allyRequireBrave && !evComp.isBraved) return false;
+  return true;
 }
 
 function matchesTriggerEffect(state, computed, cardInst, comp, cat, ef, event) {
@@ -4253,6 +7562,48 @@ function matchesTriggerEffect(state, computed, cardInst, comp, cat, ef, event) {
   const act = ef.activation || {};
   const cond = ef.conditions || {};
 
+  // Self-scoping for direct summon/deploy/attack/block/flip triggers when event carries a cardId
+  if (directEventMatch && !burstConditionMatch && event.cardId) {
+    if (SELF_SCOPED_EVENTS.has(event.type)) {
+      const isSelf = cardInst.id === event.cardId;
+      const isBattleBrave = BATTLE_SHARED_BRAVE_EVENTS.has(event.type) && (
+        cardInst.braveHostId === event.cardId ||
+        cardInst.leftHostId === event.cardId ||
+        cardInst.rightHostId === event.cardId
+      );
+      const isAdventSource = Boolean(act.fromAdventSource && comp.adventHostId === event.cardId);
+      if (!isSelf && !isBattleBrave && !isAdventSource) return false;
+    } else if (event.type === "AFTER_CARD_DESTROYED" || event.type === "AFTER_CARD_ANNIHILATED") {
+      const hdr = String(ef.header || "");
+      if (/(?:這張|這個|此Spirit|此Nexus|自身)/.test(hdr) && !/(?:己方|我方|對手)/.test(hdr)) {
+        if (cardInst.id !== event.cardId) return false;
+      }
+    }
+  }
+
+  // Phase event ownership & card phaseOwner / onlyPhase
+  const phaseEvOwner = event.owner || state.activePlayer;
+  if (event.type.startsWith("PHASE_OWN_") && comp.controller !== phaseEvOwner) return false;
+  if (event.type.startsWith("PHASE_ENEMY_") && comp.controller === phaseEvOwner) return false;
+  if (ef.phaseOwner === "self" && state.activePlayer !== comp.controller) return false;
+  if (ef.phaseOwner === "opponent" && state.activePlayer === comp.controller) return false;
+  if (ef.onlyPhase && String(state.phase || "").toLowerCase() !== String(ef.onlyPhase).toLowerCase()) return false;
+  if (
+    directEventMatch &&
+    event.type === "PHASE_OWN_DRAW_START" &&
+    isNexusLikeType(comp.type) &&
+    computed.players[comp.controller]?.restrictions?.suppressEnemyDrawNexus
+  ) {
+    return false;
+  }
+  if (
+    directEventMatch &&
+    event.type === "AFTER_SUMMON" &&
+    computed.players[comp.controller]?.restrictions?.noSummonEffect
+  ) {
+    return false;
+  }
+
   // Zone / state eligibility
   const isLeavingSelf = comp.isStandbyLeaving && cardInst.id === event.cardId;
   const inFieldOrGod = comp.zone === "field" || comp.zone === "god";
@@ -4264,6 +7615,11 @@ function matchesTriggerEffect(state, computed, cardInst, comp, cat, ef, event) {
 
   if (ef.burstSpec || ef.events.includes("ON_BURST")) {
     if (!isBurstZone) return false;
+    // Layer 5 "Cannot" precedence: if player is under noBurst (and effect does not ignoreBurstLock), block Burst immediately!
+    if (!act.ignoreBurstLock) {
+      const bPerm = checkActionPermission(state, computed, { type: "ACTIVATE_BURST", player: comp.controller });
+      if (!bPerm.allowed) return false;
+    }
   } else if (act.fromHand) {
     if (!isHandZone) return false;
   } else if (act.fromTrash) {
@@ -4285,12 +7641,39 @@ function matchesTriggerEffect(state, computed, cardInst, comp, cat, ef, event) {
     if (!comp.isSoulState && minLv > 0 && effLv < minLv) return false;
   }
 
+  // Ally / Enemy event scoping & ally filters
+  const actorOwner = event.owner ?? event.snapshot?.controller ?? event.byOwner ?? null;
+  if (/^AFTER_ALLY_|^AFTER_OWN_|^AFTER_TRASH_CORE_TO_SPIRIT$|^AFTER_CARD_RETURNED_TO_DECK$/.test(event.type)) {
+    if (actorOwner && comp.controller !== actorOwner) return false;
+  } else if (/^AFTER_ENEMY_/.test(event.type)) {
+    if (actorOwner && comp.controller === actorOwner) return false;
+  }
+  if (cond.allyExcludeSelf && event.cardId && event.cardId === cardInst.id) return false;
+
+  const hasAllyFilters = Boolean(
+    cond.allyFilterType || cond.allyFilterFamily || cond.allyFilterName ||
+    cond.allyFilterColor || cond.allyFilterPureColor || cond.allyExcludeSixColor ||
+    typeof cond.allyMinCost === "number" || typeof cond.allyMinBaseCost === "number" ||
+    cond.allyRequireBrave
+  );
+  if (hasAllyFilters) {
+    const evComp = (event.cardId && computed.cards[event.cardId]) || event.snapshot || null;
+    if (!matchesAllyQuery(evComp, cond)) return false;
+  }
+
+  // Card state conditions
+  if (cond.requireBrave && !comp.isBraved) return false;
+  if (cond.requireAdvent && (!comp.underCardIds || comp.underCardIds.length === 0)) return false;
+  if (cond.requireSoulCore && !comp.hasSoulCore) return false;
+
   // Provenance & condition checks
   if (cond.selfOnly && event.cardId !== cardInst.id && event.targetCardId !== cardInst.id) return false;
   if (cond.selfOnlyLeave && event.cardId !== cardInst.id) return false;
   if (cond.onlyIfOwnLifeReduced) {
     if (event.player !== comp.controller) return false;
     if (cond.byOpponentOnly !== false && event.byOwnEffect) return false;
+  } else if (cond.byOpponentOnly) {
+    if (event.byOwnEffect || event.byOwner === comp.controller) return false;
   }
   if (cond.exhaustedBySelfEffect && !event.byOwnEffect) return false;
   if (cond.milledBy === "self_oracle" && event.cause !== "self_oracle") return false;
@@ -4332,10 +7715,14 @@ function emitEvent(state, catalog, event) {
       const item = {
         triggerId: `trig_${nextEventId(state)}`,
         cardId: id,
+        cardName: comp.name || inst.catalogNumber,
         owner: comp.controller,
         effectIndex: i,
         header: ef.header || ef.id || `effect_${i}`,
+        text: ef.text || ef.script?.text || "",
         optional: Boolean(ef.script?.optional),
+        requireConfirm: Boolean(ef.activation?.requireConfirm),
+        ignoreBurstLock: Boolean(ef.activation?.ignoreBurstLock),
         isBurst: Boolean(ef.burstSpec || (inst.zone === "burst" && inst.faceDown)),
         immediate: ef.timing === "immediate",
         event: ev
@@ -4367,6 +7754,121 @@ function pickNextTriggerFromFrame(state, frame) {
   return null;
 }
 
+function carryContinuations(state, cont) {
+  const p = state.v2.pendingPrompt;
+  if (!p || !cont) return;
+  p.continuation = p.continuation || {};
+  if (Array.isArray(cont.afterSeq) && cont.afterSeq.length > 0) {
+    p.continuation.afterSeq = [
+      ...cont.afterSeq,
+      ...(p.continuation.afterSeq || [])
+    ];
+  }
+  const passKeys = [
+    "resumeBattleStep",
+    "finalizeBattleEnd",
+    "finalizeMagic",
+    "finalizeBurst",
+    "finalizeFlash",
+    "finalizeEndTurn",
+    "pendingBattleTieDestroys",
+    "onAfterLifeReducedBattleBurn"
+  ];
+  for (const k of passKeys) {
+    if (cont[k] !== undefined && p.continuation[k] === undefined) {
+      p.continuation[k] = cont[k];
+    }
+  }
+}
+
+function finalizeFlashIfNeeded(state, cont) {
+  const ff = cont?.finalizeFlash;
+  if (!ff) return null;
+  const b = state.v2.activeBattle;
+  if (b) {
+    b.hasBoardMutation = true;
+    if (b.step === "FLASH_1" || b.step === "FLASH_2") {
+      b.consecutivePasses = 0;
+      b.flashPriority = ff.player === "p1" ? "p2" : "p1";
+    }
+  }
+  return null;
+}
+
+function runPostDrainContinuations(state, catalog, cont, drainOpts, defaultOutcome) {
+  const fmOut = finalizeMagicIfNeeded(state, catalog, cont, drainOpts);
+  if (fmOut && fmOut.status === "PENDING_PROMPT") {
+    carryContinuations(state, { ...cont, finalizeMagic: undefined });
+    return fmOut;
+  }
+  const fbOut = finalizeBurstIfNeeded(state, catalog, cont, drainOpts);
+  if (fbOut && fbOut.status === "PENDING_PROMPT") {
+    carryContinuations(state, { ...cont, finalizeMagic: undefined, finalizeBurst: undefined });
+    return fbOut;
+  }
+  finalizeFlashIfNeeded(state, cont);
+  const battleRes = resumeBattleContinuation(state, catalog, pipelineHelpers, cont, drainOpts);
+  if (battleRes) return battleRes;
+  if (cont?.finalizeEndTurn) {
+    return completeEndTurnRollover(state, catalog, cont.finalizeEndTurn);
+  }
+  return defaultOutcome;
+}
+
+function finalizeMagicIfNeeded(state, catalog, cont, drainOpts = {}) {
+  const fm = cont?.finalizeMagic;
+  if (!fm) return null;
+  if (state.v2.activeBattle) state.v2.activeBattle.hasBoardMutation = true;
+  const inst = state.cards[fm.cardId];
+  if (inst && (inst.zone === "reveal" || inst.zone === fm.fromZone)) {
+    inst.zone = "trash";
+    inst.faceDown = false;
+  }
+  emitEvent(state, catalog, {
+    type: "AFTER_MAGIC_USED",
+    cardId: fm.cardId,
+    targetCardId: fm.cardId,
+    owner: fm.player,
+    fromZone: fm.fromZone,
+    byOwner: fm.player,
+    byOwnEffect: true,
+    sourceCardId: fm.cardId
+  });
+  runPostEffectSBA(state, catalog);
+  commitStandby(state);
+  const drainOut = drainCurrentTriggerFrame(state, catalog, drainOpts);
+  if (drainOut.status === "PENDING_PROMPT") return drainOut;
+  return null;
+}
+
+function finalizeBurstIfNeeded(state, catalog, cont, drainOpts = {}) {
+  const fb = cont?.finalizeBurst;
+  if (!fb) return null;
+  const inst = state.cards[fb.cardId];
+  if (inst && inst.zone === "burst" && fb.trashIfStillInBurst) {
+    inst.zone = "trash";
+    inst.faceDown = false;
+  }
+  if (inst && inst.zone !== "burst") {
+    const pOwner = state.players[inst.owner];
+    if (pOwner && pOwner.burstCardId === inst.id) pOwner.burstCardId = null;
+  }
+  emitEvent(state, catalog, {
+    type: "AFTER_OWN_BURST_ACTIVATED",
+    cardId: fb.cardId,
+    targetCardId: fb.cardId,
+    owner: fb.player,
+    byOwner: fb.player,
+    byOwnEffect: true,
+    sourceCardId: fb.cardId
+  });
+  runPostEffectSBA(state, catalog);
+  commitStandby(state);
+  const drainOut = drainCurrentTriggerFrame(state, catalog, drainOpts);
+  if (drainOut.status === "PENDING_PROMPT") return drainOut;
+  return null;
+}
+
 function drainCurrentTriggerFrame(state, catalog, opts = {}) {
   while (state.v2.triggerFrames.length > 0) {
     const frame = state.v2.triggerFrames[state.v2.triggerFrames.length - 1];
@@ -4378,6 +7880,14 @@ function drainCurrentTriggerFrame(state, catalog, opts = {}) {
     }
 
     const { tierName, player, items } = nextGroup;
+    const baseCont = {
+      mode: "DRAIN_TRIGGERS",
+      stopAfterTopFrame: Boolean(opts.stopAfterTopFrame),
+      interactiveOrder: Boolean(opts.interactiveOrder),
+      interactivePrompts: Boolean(opts.interactivePrompts),
+      interactiveBurst: Boolean(opts.interactiveBurst),
+      interactiveConfirm: Boolean(opts.interactiveConfirm)
+    };
 
     // Tier 1 Burst optional declaration prompt (turn player first, then non-turn player)
     if (tierName === "tier1Burst" && opts.interactiveBurst) {
@@ -4391,14 +7901,10 @@ function drainCurrentTriggerFrame(state, catalog, opts = {}) {
         tier: tierName,
         triggerId: burstItem.triggerId,
         cardId: burstItem.cardId,
+        cardName: burstItem.cardName || burstItem.cardId,
         header: burstItem.header,
-        continuation: {
-          mode: "DRAIN_TRIGGERS",
-          stopAfterTopFrame: Boolean(opts.stopAfterTopFrame),
-          interactiveOrder: Boolean(opts.interactiveOrder),
-          interactivePrompts: Boolean(opts.interactivePrompts),
-          interactiveBurst: Boolean(opts.interactiveBurst)
-        }
+        text: burstItem.text || burstItem.header || "確認是否發動覆蓋中的爆裂（Burst）",
+        continuation: baseCont
       };
       return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
     }
@@ -4414,21 +7920,38 @@ function drainCurrentTriggerFrame(state, catalog, opts = {}) {
         candidates: items.map(it => ({
           triggerId: it.triggerId,
           cardId: it.cardId,
+          cardName: it.cardName || it.cardId,
           header: it.header,
           optional: it.optional
         })),
-        continuation: {
-          mode: "DRAIN_TRIGGERS",
-          stopAfterTopFrame: Boolean(opts.stopAfterTopFrame),
-          interactiveOrder: Boolean(opts.interactiveOrder),
-          interactivePrompts: Boolean(opts.interactivePrompts),
-          interactiveBurst: Boolean(opts.interactiveBurst)
-        }
+        continuation: baseCont
       };
       return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
     }
 
     const chosen = items[0];
+
+    // Requirement 1: Mandatory AND optional trigger confirmation prompt before resolving!
+    if (tierName !== "tier1Burst" && (opts.interactiveConfirm || chosen.requireConfirm)) {
+      state.v2.pendingPrompt = {
+        promptId: `prompt_${state.v2.nextPromptId++}`,
+        type: "CONFIRM_EFFECT",
+        subType: "TRIGGER",
+        player,
+        visibility: "public",
+        optional: Boolean(chosen.optional),
+        mandatory: !chosen.optional,
+        tier: tierName,
+        triggerId: chosen.triggerId,
+        cardId: chosen.cardId,
+        cardName: chosen.cardName || chosen.cardId,
+        header: chosen.header,
+        text: chosen.text || chosen.header || "確認結算此觸發效果",
+        continuation: baseCont
+      };
+      return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
+    }
+
     // Remove chosen item from its tier
     const idx = frame[tierName].findIndex(x => x.triggerId === chosen.triggerId);
     if (idx >= 0) frame[tierName].splice(idx, 1);
@@ -4451,12 +7974,23 @@ function resolveTriggerItem(state, catalog, item, opts = {}) {
     return createActionOutcome({ status: "NONE" });
   }
 
-  // If Burst: check noBurst permission and reveal face-up
+  // If Burst: check noBurst permission (unless ignoreBurstLock) and reveal face-up
   const computed = computeBoardState(state, catalog);
   if (item.isBurst) {
-    const perm = checkActionPermission(state, computed, { type: "ACTIVATE_BURST", player: item.owner });
-    if (!perm.allowed) return createActionOutcome({ status: "CANCELLED" });
+    if (!item.ignoreBurstLock && !ef.activation?.ignoreBurstLock) {
+      const perm = checkActionPermission(state, computed, { type: "ACTIVATE_BURST", player: item.owner });
+      if (!perm.allowed) return createActionOutcome({ status: "CANCELLED" });
+    }
     inst.faceDown = false;
+    emitEvent(state, catalog, {
+      type: "AFTER_BURST_DECLARED",
+      cardId: inst.id,
+      targetCardId: inst.id,
+      owner: item.owner,
+      byOwner: item.owner,
+      byOwnEffect: true,
+      sourceCardId: inst.id
+    });
   }
 
   let usageCommit = null;
@@ -4464,6 +7998,12 @@ function resolveTriggerItem(state, catalog, item, opts = {}) {
     const scope = ef.limit.scope;
     const bucket = scope === "game" ? "game" : (scope === "phase" ? "phase" : "turn");
     usageCommit = { bucket, key: getUsageKey(scope, inst, cat, ef, item.event) };
+  }
+
+  // Isolate inline DERIVED_BARRIER triggers inside a child TriggerFrame
+  const hasInlineBarrier = scriptHasDerivedBarrier(ef.script) && ef.script?.type !== "DERIVED_BARRIER";
+  if (hasInlineBarrier && state.v2.triggerFrames.length > 0) {
+    pushChildTriggerFrame(state);
   }
 
   const execCtx = {
@@ -4477,7 +8017,10 @@ function resolveTriggerItem(state, catalog, item, opts = {}) {
     usageCommit,
     event: item.event,
     vars: {},
-    interactivePrompts: Boolean(opts.interactivePrompts)
+    interactiveOrder: Boolean(opts.interactiveOrder),
+    interactivePrompts: Boolean(opts.interactivePrompts),
+    interactiveBurst: Boolean(opts.interactiveBurst),
+    interactiveConfirm: Boolean(opts.interactiveConfirm)
   };
 
   state.v2.eventLog.push({
@@ -4491,7 +8034,17 @@ function resolveTriggerItem(state, catalog, item, opts = {}) {
   });
 
   const out = executeNode(state, catalog, ef.script, execCtx, pipelineHelpers);
-  if (out.status === "PENDING_PROMPT") return out;
+  if (out.status === "PENDING_PROMPT") {
+    if (item.isBurst && state.v2.pendingPrompt) {
+      state.v2.pendingPrompt.continuation = state.v2.pendingPrompt.continuation || {};
+      state.v2.pendingPrompt.continuation.finalizeBurst = {
+        cardId: inst.id,
+        player: item.owner,
+        trashIfStillInBurst: false
+      };
+    }
+    return out;
+  }
 
   // Commit usage ONLY if NOT cancelled!
   if (out.status !== "CANCELLED" && out.status !== "NONE") {
@@ -4499,9 +8052,20 @@ function resolveTriggerItem(state, catalog, item, opts = {}) {
   }
 
   // Keep burstCardId synced if Burst card moved out of burst zone (e.g. summoned to field)
-  if (item.isBurst && inst.zone !== "burst") {
-    const pOwner = state.players[inst.owner];
-    if (pOwner && pOwner.burstCardId === inst.id) pOwner.burstCardId = null;
+  if (item.isBurst) {
+    if (inst.zone !== "burst") {
+      const pOwner = state.players[inst.owner];
+      if (pOwner && pOwner.burstCardId === inst.id) pOwner.burstCardId = null;
+    }
+    emitEvent(state, catalog, {
+      type: "AFTER_OWN_BURST_ACTIVATED",
+      cardId: inst.id,
+      targetCardId: inst.id,
+      owner: item.owner,
+      byOwner: item.owner,
+      byOwnEffect: true,
+      sourceCardId: inst.id
+    });
   }
 
   // Expire event-scoped modifiers after trigger resolves
@@ -4532,7 +8096,8 @@ function runDerivedBarrier(state, catalog, execCtx) {
       stopAfterTopFrame: true,
       interactiveOrder: Boolean(execCtx.interactiveOrder),
       interactivePrompts: Boolean(execCtx.interactivePrompts),
-      interactiveBurst: Boolean(execCtx.interactiveBurst)
+      interactiveBurst: Boolean(execCtx.interactiveBurst),
+      interactiveConfirm: Boolean(execCtx.interactiveConfirm)
     });
     if (out.status === "PENDING_PROMPT") return out;
   }
@@ -4546,30 +8111,25 @@ function runDerivedBarrier(state, catalog, execCtx) {
 // ===========================================================================
 // Life Reduction Helper (Stage 2 BeforeReplace + Provenance)
 // ===========================================================================
-function reduceLife(state, catalog, req) {
+function completeReduceLifeAfterReplace(state, catalog, req, rep) {
   const player = req.player;
   const p = state.players[player];
-  if (!p) return { replaced: false, actual: 0 };
+  if (!p) return { replaced: Boolean(rep?.replaced), actual: 0 };
 
   const computed = computeBoardState(state, catalog);
   const pR = computed.players[player]?.restrictions;
-  if (pR?.opponentLifeLocked && req.byOwner !== player) {
-    return { replaced: false, actual: 0 };
+  if (pR?.selfLifeLocked || (pR?.opponentLifeLocked && req.byOwner !== player)) {
+    return { replaced: Boolean(rep?.replaced), actual: 0 };
   }
-
-  const eventId = nextEventId(state);
-  const rep = runBeforeReplace(state, catalog, "BEFORE_LIFE_REDUCE", {
-    eventId,
-    player,
-    amount: req.amount,
-    byOwner: req.byOwner,
-    sourceCardId: req.sourceCardId || null
-  });
-  if (rep.replaced) {
+  if (rep?.preventAll) {
     return { replaced: true, actual: 0 };
   }
 
-  let actual = Math.min(p.life, Math.max(0, Number(req.amount ?? 1)));
+  let effectiveAmount = Math.max(0, Number(req.amount ?? 1) + Number(rep?.delta || 0));
+  if (req.cause === "battle" && typeof pR?.maxLifeLossPerAttack === "number") {
+    effectiveAmount = Math.min(effectiveAmount, pR.maxLifeLossPerAttack);
+  }
+  let actual = Math.min(p.life, effectiveAmount);
   if (pR?.lifeCannotHitZeroByEffect && req.cause === "effect" && p.life - actual <= 0) {
     actual = Math.max(0, p.life - 1);
   }
@@ -4577,7 +8137,7 @@ function reduceLife(state, catalog, req) {
     p.life -= actual;
     p.reserve += actual;
     emitEvent(state, catalog, {
-      eventId,
+      eventId: req.eventId,
       type: "AFTER_LIFE_REDUCED",
       player,
       amount: actual,
@@ -4587,7 +8147,43 @@ function reduceLife(state, catalog, req) {
       sourceCardId: req.sourceCardId || null
     });
   }
-  return { replaced: false, actual };
+  return { replaced: Boolean(rep?.replaced), actual };
+}
+
+function reduceLife(state, catalog, req) {
+  const player = req.player;
+  const p = state.players[player];
+  if (!p) return { replaced: false, actual: 0 };
+
+  const computed = computeBoardState(state, catalog);
+  const pR = computed.players[player]?.restrictions;
+  if (pR?.selfLifeLocked || (pR?.opponentLifeLocked && req.byOwner !== player)) {
+    return { replaced: false, actual: 0 };
+  }
+
+  const eventId = req.eventId ?? nextEventId(state);
+  const reqWithId = { ...req, eventId };
+  const rep = runBeforeReplace(state, catalog, "BEFORE_LIFE_REDUCE", {
+    eventId,
+    player,
+    amount: req.amount,
+    byOwner: req.byOwner,
+    cause: req.cause || "effect",
+    sourceCardId: req.sourceCardId || null
+  }, {
+    interactivePrompts: Boolean(req.interactivePrompts),
+    interactiveConfirm: Boolean(req.interactiveConfirm),
+    interactiveOrder: Boolean(req.interactiveOrder),
+    interactiveBurst: Boolean(req.interactiveBurst),
+    declinedCardIds: req.declinedCardIds || [],
+    confirmedCardIds: req.confirmedCardIds || [],
+    lifeReq: reqWithId
+  });
+  if (rep.pendingPrompt) {
+    return { replaced: false, actual: 0, pendingPrompt: true };
+  }
+
+  return completeReduceLifeAfterReplace(state, catalog, reqWithId, rep);
 }
 
 function invokeCardTrigger(state, catalog, cardId, triggerEvent, parentCtx) {
@@ -4642,6 +8238,7 @@ function executeEffectCommand(state, command, catalog) {
     interactiveOrder: Boolean(command.interactiveOrder),
     interactivePrompts: Boolean(command.interactivePrompts),
     interactiveBurst: Boolean(command.interactiveBurst),
+    interactiveConfirm: Boolean(command.interactiveConfirm),
     vars: {}
   };
 
@@ -4667,7 +8264,8 @@ function executeEffectCommand(state, command, catalog) {
     const drainOut = drainCurrentTriggerFrame(state, catalog, {
       interactiveOrder: Boolean(command.interactiveOrder),
       interactivePrompts: Boolean(command.interactivePrompts),
-      interactiveBurst: Boolean(command.interactiveBurst)
+      interactiveBurst: Boolean(command.interactiveBurst),
+      interactiveConfirm: Boolean(command.interactiveConfirm)
     });
     if (drainOut.status === "PENDING_PROMPT") return drainOut;
   }
@@ -4707,6 +8305,7 @@ function resumeAfterSeqChain(state, catalog, afterSeq, execCtx, initialOut) {
 const pipelineHelpers = {
   nextEventId,
   requestCardLeaveField,
+  runBeforeMagicInterrupt,
   emitEvent,
   pushChildTriggerFrame,
   runDerivedBarrier,
@@ -4746,6 +8345,105 @@ function expireModifiers(state, transition, endedPlayer) {
   });
 }
 
+function finishSoulStateLeaveContinuation(state, catalog, cont, drainOpts, leaveOut, baseLeave) {
+  if (leaveOut.pendingPrompt) {
+    carryContinuations(state, cont);
+    return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
+  }
+  if (leaveOut.enteredStandby && state.v2.activeBattle && baseLeave.cause === "battle") {
+    state.v2.activeBattle.battleDestroyedIds.push(baseLeave.cardId);
+  }
+  if (Array.isArray(cont.pendingBattleTieDestroys) && cont.pendingBattleTieDestroys.length > 0) {
+    const nextTieReq = cont.pendingBattleTieDestroys[0];
+    const remTie = cont.pendingBattleTieDestroys.slice(1);
+    const tieRes = requestCardLeaveField(state, catalog, { ...nextTieReq, ...drainOpts });
+    if (tieRes.pendingPrompt) {
+      carryContinuations(state, { ...cont, pendingBattleTieDestroys: remTie });
+      return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
+    }
+    if (tieRes.enteredStandby && state.v2.activeBattle) {
+      state.v2.activeBattle.battleDestroyedIds.push(nextTieReq.cardId);
+    }
+  }
+  runPostEffectSBA(state, catalog);
+  commitStandby(state);
+  const postDrain = drainCurrentTriggerFrame(state, catalog, drainOpts);
+  if (postDrain.status === "PENDING_PROMPT") {
+    carryContinuations(state, { ...cont, pendingBattleTieDestroys: undefined });
+    return postDrain;
+  }
+  return runPostDrainContinuations(state, catalog, { ...cont, pendingBattleTieDestroys: undefined }, drainOpts, createActionOutcome({
+    status: leaveOut.replaced ? "REPLACED" : "FULL"
+  }));
+}
+
+function emitPhaseStartEvents(state, catalog, phase, active) {
+  const map = {
+    start: ["PHASE_OWN_START"],
+    core: ["PHASE_OWN_CORE_START"],
+    draw: ["PHASE_OWN_DRAW_START"],
+    refresh: ["PHASE_OWN_REFRESH_START"],
+    main: ["PHASE_OWN_MAIN_START"],
+    attack: ["PHASE_OWN_ATTACK_START", "PHASE_ENEMY_ATTACK_START", "PHASE_ANY_ATTACK_START"],
+    end: ["PHASE_OWN_END_START", "PHASE_ANY_END_START"]
+  };
+  const evTypes = map[phase] || [];
+  for (const type of evTypes) {
+    emitEvent(state, catalog, {
+      type,
+      owner: active,
+      byOwner: active,
+      phase
+    });
+  }
+}
+
+function completeEndTurnRollover(state, catalog, opts = {}) {
+  const applySingleRollover = () => {
+    const endedPlayer = state.activePlayer;
+    state.v2.activeBattle = null;
+    expireModifiers(state, "turn_end", endedPlayer);
+    state.v2.usage.turn = {};
+    state.v2.usage.phase = {};
+    state.v2.tenseiUsedTurn = {};
+    state.v2.replacedEventIds = [];
+    state.turn += 1;
+    state.activePlayer = endedPlayer === "p1" ? "p2" : "p1";
+    state.phase = "start";
+    expireModifiers(state, "turn_start", endedPlayer);
+  };
+
+  applySingleRollover();
+
+  let skippedTurnPlayer = null;
+  if (!opts._skipDone) {
+    const nextComp = computeBoardState(state, catalog);
+    if (nextComp.players[state.activePlayer]?.restrictions?.skipNextTurn) {
+      skippedTurnPlayer = state.activePlayer;
+      applySingleRollover();
+    }
+  }
+
+  if (opts.emitPhaseEvents) {
+    emitPhaseStartEvents(state, catalog, state.phase, state.activePlayer);
+    runPostEffectSBA(state, catalog);
+    commitStandby(state);
+    if (!opts.holdTriggers) {
+      const drainOut = drainCurrentTriggerFrame(state, catalog, {
+        interactiveOrder: Boolean(opts.interactiveOrder),
+        interactivePrompts: Boolean(opts.interactivePrompts),
+        interactiveBurst: Boolean(opts.interactiveBurst),
+        interactiveConfirm: Boolean(opts.interactiveConfirm)
+      });
+      if (drainOut.status === "PENDING_PROMPT") return drainOut;
+    }
+  }
+
+  const out = createActionOutcome({ status: "FULL" });
+  if (skippedTurnPlayer) out.skippedTurnPlayer = skippedTurnPlayer;
+  return out;
+}
+
 // ===========================================================================
 // Public EngineV2 Facade
 // ===========================================================================
@@ -4771,6 +8469,210 @@ const EngineV2 = {
         }
         state.v2.pendingPrompt = null;
         const cont = prompt.continuation || {};
+        const drainOpts = {
+          stopAfterTopFrame: Boolean(cont.stopAfterTopFrame),
+          interactiveOrder: Boolean(cont.interactiveOrder),
+          interactivePrompts: Boolean(cont.interactivePrompts),
+          interactiveBurst: Boolean(cont.interactiveBurst),
+          interactiveConfirm: Boolean(cont.interactiveConfirm)
+        };
+
+        // Handle CONFIRM_EFFECT prompt (Magic / Burst / Flash / BeforeLifeReduce / SoulState / Trigger confirm)
+        if (prompt.type === "CONFIRM_EFFECT") {
+          const declined = command.confirm === false || Boolean(command.cancelled) || Boolean(command.skip);
+          if (prompt.subType === "MAGIC") {
+            if (declined) return createActionOutcome({ status: "CANCELLED" });
+            const magicCmd = { ...(cont.magicCommand || {}), type: "USE_MAGIC", confirmed: true };
+            if (command.windowType) magicCmd.windowType = command.windowType;
+            if (command.effectIndex != null) magicCmd.effectIndex = command.effectIndex;
+            return dispatchPhase2Command(state, magicCmd, catalog, pipelineHelpers);
+          }
+          if (prompt.subType === "FLASH") {
+            if (declined) return createActionOutcome({ status: "CANCELLED" });
+            const flashCmd = { ...(cont.flashCommand || {}), type: "USE_FLASH", confirmed: true };
+            if (command.effectIndex != null) flashCmd.effectIndex = command.effectIndex;
+            return dispatchPhase2Command(state, flashCmd, catalog, pipelineHelpers);
+          }
+          if (prompt.subType === "BURST_CARD") {
+            if (declined) return createActionOutcome({ status: "CANCELLED" });
+            const burstCmd = { ...(cont.burstCommand || {}), type: "ACTIVATE_BURST_CARD", confirmed: true };
+            return dispatchPhase2Command(state, burstCmd, catalog, pipelineHelpers);
+          }
+          if (prompt.subType === "BEFORE_LIFE_REDUCE" && cont.mode === "BEFORE_LIFE_REDUCE_CONFIRM") {
+            const baseReq = { ...(cont.lifeReq || {}) };
+            const nextReq = declined
+              ? {
+                  ...baseReq,
+                  declinedCardIds: [...(cont.declinedCardIds || []), cont.candidateCardId],
+                  confirmedCardIds: cont.confirmedCardIds || []
+                }
+              : {
+                  ...baseReq,
+                  declinedCardIds: cont.declinedCardIds || [],
+                  confirmedCardIds: [...(cont.confirmedCardIds || []), cont.candidateCardId]
+                };
+            const lifeRes = reduceLife(state, catalog, nextReq);
+            if (lifeRes.pendingPrompt) {
+              carryContinuations(state, cont);
+              return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
+            }
+            if (lifeRes.actual > 0 && state.v2.activeBattle) {
+              state.v2.activeBattle.lifeDamaged = true;
+              state.v2.activeBattle.hasBoardMutation = true;
+              if (cont.onAfterLifeReducedBattleBurn) {
+                const burnRes = reduceLife(state, catalog, cont.onAfterLifeReducedBattleBurn);
+                if (burnRes.pendingPrompt) {
+                  carryContinuations(state, { ...cont, onAfterLifeReducedBattleBurn: null });
+                  return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
+                }
+              }
+            }
+            runPostEffectSBA(state, catalog);
+            commitStandby(state);
+            const postDrain = drainCurrentTriggerFrame(state, catalog, drainOpts);
+            if (postDrain.status === "PENDING_PROMPT") {
+              carryContinuations(state, cont);
+              return postDrain;
+            }
+            return runPostDrainContinuations(state, catalog, cont, drainOpts, createActionOutcome({
+              status: lifeRes.replaced ? "REPLACED" : (lifeRes.actual > 0 ? "FULL" : "NONE"),
+              actualCount: lifeRes.actual
+            }));
+          }
+          if (prompt.subType === "SOUL_STATE" && cont.mode === "SOUL_STATE_CONFIRM") {
+            const baseLeave = { ...(cont.leaveReq || {}) };
+            const leaveOut = declined
+              ? requestCardLeaveField(state, catalog, {
+                  ...baseLeave,
+                  declinedCardIds: [...(baseLeave.declinedCardIds || []), prompt.cardId]
+                })
+              : requestCardLeaveField(state, catalog, {
+                  ...baseLeave,
+                  confirmedSoulState: true
+                });
+            return finishSoulStateLeaveContinuation(state, catalog, cont, drainOpts, leaveOut, baseLeave);
+          }
+          if (prompt.subType === "SOUL_STATE" && cont.mode === "SOUL_STATE_UNDER_CONFIRM") {
+            const baseLeave = { ...(cont.leaveReq || {}) };
+            const uid = cont.underCardId;
+            if (!declined && uid && state.cards[uid]) {
+              const uInst = state.cards[uid];
+              const hostInst = cont.hostCardId ? state.cards[cont.hostCardId] : null;
+              if (hostInst && Array.isArray(hostInst.underCardIds)) {
+                hostInst.underCardIds = hostInst.underCardIds.filter(x => x !== uid);
+              }
+              uInst.adventHostId = null;
+              uInst.zone = "field";
+              uInst.isSoulState = true;
+              uInst.cores = 0;
+              uInst.exhausted = false;
+              uInst.heavyExhausted = false;
+            }
+            const nextLeave = declined
+              ? { ...baseLeave, declinedCardIds: [...(baseLeave.declinedCardIds || []), uid] }
+              : baseLeave;
+            const leaveOut = requestCardLeaveField(state, catalog, nextLeave);
+            return finishSoulStateLeaveContinuation(state, catalog, cont, drainOpts, leaveOut, baseLeave);
+          }
+          // Trigger confirmation (mandatory CANNOT be skipped!)
+          if (declined && !prompt.optional) {
+            state.v2.pendingPrompt = prompt;
+            return createActionOutcome({ status: "PENDING_PROMPT", prompt });
+          }
+          const frame = state.v2.triggerFrames[state.v2.triggerFrames.length - 1];
+          if (frame) {
+            const list = frame[prompt.tier || "tier3Normal"];
+            const idx = list.findIndex(x => x.triggerId === prompt.triggerId);
+            if (idx >= 0) {
+              const [chosen] = list.splice(idx, 1);
+              if (!declined) {
+                const res = resolveTriggerItem(state, catalog, chosen, drainOpts);
+                if (res.status === "PENDING_PROMPT") {
+                  carryContinuations(state, cont);
+                  return res;
+                }
+              }
+            }
+          }
+          const drainOut = drainCurrentTriggerFrame(state, catalog, drainOpts);
+          if (drainOut.status === "PENDING_PROMPT") {
+            carryContinuations(state, cont);
+            return drainOut;
+          }
+          if (Array.isArray(cont.afterSeq) && cont.afterSeq.length > 0) {
+            const afterOut = resumeAfterSeqChain(state, catalog, cont.afterSeq, null, drainOut);
+            if (afterOut.status === "PENDING_PROMPT") {
+              carryContinuations(state, { ...cont, afterSeq: null });
+              return afterOut;
+            }
+            runPostEffectSBA(state, catalog);
+            commitStandby(state);
+            const postDrain = drainCurrentTriggerFrame(state, catalog, drainOpts);
+            if (postDrain.status === "PENDING_PROMPT") {
+              carryContinuations(state, { ...cont, afterSeq: null });
+              return postDrain;
+            }
+          }
+          return runPostDrainContinuations(state, catalog, cont, drainOpts, drainOut);
+        }
+
+        // Handle Magic Main vs Flash branch selection prompt
+        if (prompt.type === "CHOOSE_OPTION" && cont.mode === "MAGIC_WINDOW_CHOICE") {
+          if (command.cancelled) return createActionOutcome({ status: "CANCELLED" });
+          const pickedOpt = prompt.options?.[command.optionIndex];
+          if (!pickedOpt) return createActionOutcome({ status: "CANCELLED" });
+          const magicCmd = {
+            ...(cont.magicCommand || {}),
+            type: "USE_MAGIC",
+            effectIndex: pickedOpt.effectIndex,
+            windowType: pickedOpt.windowType,
+            confirmed: Boolean(cont.magicCommand?.confirmed)
+          };
+          return dispatchPhase2Command(state, magicCmd, catalog, pipelineHelpers);
+        }
+
+        // Handle multiple Flash effects on same card selection
+        if (prompt.type === "CHOOSE_OPTION" && cont.mode === "FLASH_EFFECT_CHOICE") {
+          if (command.cancelled) return createActionOutcome({ status: "CANCELLED" });
+          const pickedOpt = prompt.options?.[command.optionIndex];
+          if (!pickedOpt) return createActionOutcome({ status: "CANCELLED" });
+          const flashCmd = {
+            ...(cont.flashCommand || {}),
+            type: "USE_FLASH",
+            effectIndex: pickedOpt.effectIndex,
+            confirmed: Boolean(cont.flashCommand?.confirmed)
+          };
+          return dispatchPhase2Command(state, flashCmd, catalog, pipelineHelpers);
+        }
+
+        // Handle Block Tax (return own Spirits to deck_bottom before blocking)
+        if (prompt.type === "SELECT_CARDS" && cont.mode === "BLOCK_TAX") {
+          const pickedIds = Array.isArray(command.cardIds) ? command.cardIds : [];
+          if (command.cancelled || pickedIds.length < (prompt.minSelect ?? prompt.count ?? 1)) {
+            return createActionOutcome({ status: "CANCELLED" });
+          }
+          const blockCmd = {
+            ...(cont.blockCommand || {}),
+            type: "DECLARE_BLOCK",
+            blockTaxPaid: true,
+            taxReturnCardIds: pickedIds
+          };
+          return dispatchPhase2Command(state, blockCmd, catalog, pipelineHelpers);
+        }
+
+        // Handle Double Block Required (select 2nd Spirit to exhaust alongside main blocker)
+        if (prompt.type === "SELECT_CARDS" && cont.mode === "DOUBLE_BLOCK_SECOND") {
+          const pickedIds = Array.isArray(command.cardIds) ? command.cardIds : [];
+          if (command.cancelled || pickedIds.length === 0) {
+            return createActionOutcome({ status: "CANCELLED" });
+          }
+          const blockCmd = {
+            ...(cont.blockCommand || {}),
+            type: "DECLARE_BLOCK",
+            secondaryBlockerId: pickedIds[0]
+          };
+          return dispatchPhase2Command(state, blockCmd, catalog, pipelineHelpers);
+        }
 
         // Handle Tier 1 Burst optional declaration prompt (DECLARE_BURST)
         if (prompt.type === "DECLARE_BURST") {
@@ -4781,54 +8683,35 @@ const EngineV2 = {
             if (idx >= 0) {
               const [chosen] = list.splice(idx, 1);
               if (command.activate || command.declare) {
-                const res = resolveTriggerItem(state, catalog, chosen, {
-                  interactivePrompts: Boolean(cont.interactivePrompts)
-                });
+                const res = resolveTriggerItem(state, catalog, chosen, drainOpts);
                 if (res.status === "PENDING_PROMPT") {
-                  if (state.v2.pendingPrompt && cont.afterSeq) {
-                    state.v2.pendingPrompt.continuation = state.v2.pendingPrompt.continuation || {};
-                    state.v2.pendingPrompt.continuation.afterSeq = [
-                      ...(cont.afterSeq || []),
-                      ...(state.v2.pendingPrompt.continuation.afterSeq || [])
-                    ];
-                  }
+                  carryContinuations(state, cont);
                   return res;
                 }
               }
               // If activate is false: Burst remains face-down in burst zone!
             }
           }
-          const drainOut = drainCurrentTriggerFrame(state, catalog, {
-            stopAfterTopFrame: Boolean(cont.stopAfterTopFrame),
-            interactiveOrder: Boolean(cont.interactiveOrder),
-            interactivePrompts: Boolean(cont.interactivePrompts),
-            interactiveBurst: Boolean(cont.interactiveBurst)
-          });
+          const drainOut = drainCurrentTriggerFrame(state, catalog, drainOpts);
           if (drainOut.status === "PENDING_PROMPT") {
-            if (state.v2.pendingPrompt && cont.afterSeq) {
-              state.v2.pendingPrompt.continuation = state.v2.pendingPrompt.continuation || {};
-              state.v2.pendingPrompt.continuation.afterSeq = [
-                ...(cont.afterSeq || []),
-                ...(state.v2.pendingPrompt.continuation.afterSeq || [])
-              ];
-            }
-            if (state.v2.pendingPrompt && cont.resumeBattleStep) {
-              state.v2.pendingPrompt.continuation = state.v2.pendingPrompt.continuation || {};
-              state.v2.pendingPrompt.continuation.resumeBattleStep = cont.resumeBattleStep;
-            }
+            carryContinuations(state, cont);
             return drainOut;
           }
           if (Array.isArray(cont.afterSeq) && cont.afterSeq.length > 0) {
             const afterOut = resumeAfterSeqChain(state, catalog, cont.afterSeq, null, drainOut);
-            if (afterOut.status === "PENDING_PROMPT") return afterOut;
+            if (afterOut.status === "PENDING_PROMPT") {
+              carryContinuations(state, { ...cont, afterSeq: null });
+              return afterOut;
+            }
             runPostEffectSBA(state, catalog);
             commitStandby(state);
-            const postDrain = drainCurrentTriggerFrame(state, catalog);
-            if (postDrain.status === "PENDING_PROMPT") return postDrain;
+            const postDrain = drainCurrentTriggerFrame(state, catalog, drainOpts);
+            if (postDrain.status === "PENDING_PROMPT") {
+              carryContinuations(state, { ...cont, afterSeq: null });
+              return postDrain;
+            }
           }
-          const battleRes = resumeBattleContinuation(state, catalog, pipelineHelpers, cont);
-          if (battleRes) return battleRes;
-          return drainOut;
+          return runPostDrainContinuations(state, catalog, cont, drainOpts, drainOut);
         }
 
         // Handle trigger-order prompt
@@ -4842,68 +8725,74 @@ const EngineV2 = {
               if (command.skip && chosen.optional) {
                 // Skip ONLY this single optional item; NEVER clear mandatory/opponent/outer frames!
               } else {
-                const res = resolveTriggerItem(state, catalog, chosen, {
-                  interactivePrompts: Boolean(cont.interactivePrompts)
-                });
+                const res = resolveTriggerItem(state, catalog, chosen, drainOpts);
                 if (res.status === "PENDING_PROMPT") {
-                  if (state.v2.pendingPrompt && cont.afterSeq) {
-                    state.v2.pendingPrompt.continuation = state.v2.pendingPrompt.continuation || {};
-                    state.v2.pendingPrompt.continuation.afterSeq = [
-                      ...(cont.afterSeq || []),
-                      ...(state.v2.pendingPrompt.continuation.afterSeq || [])
-                    ];
-                  }
+                  carryContinuations(state, cont);
                   return res;
                 }
               }
             }
           }
-          const drainOut = drainCurrentTriggerFrame(state, catalog, {
-            stopAfterTopFrame: Boolean(cont.stopAfterTopFrame),
-            interactiveOrder: Boolean(cont.interactiveOrder),
-            interactivePrompts: Boolean(cont.interactivePrompts),
-            interactiveBurst: Boolean(cont.interactiveBurst)
-          });
+          const drainOut = drainCurrentTriggerFrame(state, catalog, drainOpts);
           if (drainOut.status === "PENDING_PROMPT") {
-            if (state.v2.pendingPrompt && cont.afterSeq) {
-              state.v2.pendingPrompt.continuation = state.v2.pendingPrompt.continuation || {};
-              state.v2.pendingPrompt.continuation.afterSeq = [
-                ...(cont.afterSeq || []),
-                ...(state.v2.pendingPrompt.continuation.afterSeq || [])
-              ];
-            }
-            if (state.v2.pendingPrompt && cont.resumeBattleStep) {
-              state.v2.pendingPrompt.continuation = state.v2.pendingPrompt.continuation || {};
-              state.v2.pendingPrompt.continuation.resumeBattleStep = cont.resumeBattleStep;
-            }
+            carryContinuations(state, cont);
             return drainOut;
           }
           // Resume post-barrier afterSeq if this ORDER_TRIGGERS was inside a DERIVED_BARRIER!
           if (Array.isArray(cont.afterSeq) && cont.afterSeq.length > 0) {
             const afterOut = resumeAfterSeqChain(state, catalog, cont.afterSeq, null, drainOut);
-            if (afterOut.status === "PENDING_PROMPT") return afterOut;
+            if (afterOut.status === "PENDING_PROMPT") {
+              carryContinuations(state, { ...cont, afterSeq: null });
+              return afterOut;
+            }
             runPostEffectSBA(state, catalog);
             commitStandby(state);
-            const postDrain = drainCurrentTriggerFrame(state, catalog);
-            if (postDrain.status === "PENDING_PROMPT") return postDrain;
+            const postDrain = drainCurrentTriggerFrame(state, catalog, drainOpts);
+            if (postDrain.status === "PENDING_PROMPT") {
+              carryContinuations(state, { ...cont, afterSeq: null });
+              return postDrain;
+            }
           }
-          const battleRes = resumeBattleContinuation(state, catalog, pipelineHelpers, cont);
-          if (battleRes) return battleRes;
-          return drainOut;
+          return runPostDrainContinuations(state, catalog, cont, drainOpts, drainOut);
         }
 
-        // Handle node-level prompt (SELECT_CARDS / CHOOSE_OPTION)
+        // Handle node-level prompt (SELECT_CARDS / CHOOSE_OPTION / REORDER_CARDS)
         const execCtx = cont.execCtx || { execId: `res_${nextEventId(state)}`, owner: prompt.player, vars: {} };
+        const nodeDrainOpts = {
+          interactiveOrder: Boolean(execCtx.interactiveOrder || cont.interactiveOrder),
+          interactivePrompts: Boolean(execCtx.interactivePrompts || cont.interactivePrompts),
+          interactiveBurst: Boolean(execCtx.interactiveBurst || cont.interactiveBurst),
+          interactiveConfirm: Boolean(execCtx.interactiveConfirm || cont.interactiveConfirm)
+        };
         execCtx.resumeAnswer = {
           type: prompt.type,
           cancelled: Boolean(command.cancelled),
           cardIds: command.cardIds || [],
           slotIndices: command.slotIndices || [],
-          optionIndex: command.optionIndex
+          optionIndex: command.optionIndex,
+          order: command.order || [],
+          placeAtBottom: Boolean(command.placeAtBottom)
         };
 
         let out = executeNode(state, catalog, cont.resumeNode, execCtx, pipelineHelpers);
-        if (out.status === "PENDING_PROMPT") return out;
+        if (out.status === "PENDING_PROMPT") {
+          carryContinuations(state, {
+            ...cont,
+            resumeNode: null,
+            execCtx: null,
+            finalizeLifeReplace: cont.finalizeLifeReplace,
+            finalizeLeaveReplace: cont.finalizeLeaveReplace
+          });
+          if (state.v2.pendingPrompt) {
+            if (cont.finalizeLifeReplace && !state.v2.pendingPrompt.continuation?.finalizeLifeReplace) {
+              state.v2.pendingPrompt.continuation.finalizeLifeReplace = cont.finalizeLifeReplace;
+            }
+            if (cont.finalizeLeaveReplace && !state.v2.pendingPrompt.continuation?.finalizeLeaveReplace) {
+              state.v2.pendingPrompt.continuation.finalizeLeaveReplace = cont.finalizeLeaveReplace;
+            }
+          }
+          return out;
+        }
 
         // Resume PAY_THEN if waiting on cost
         if (cont.payThen) {
@@ -4913,13 +8802,111 @@ const EngineV2 = {
           if (paid) {
             execCtx.lastOutcome = out;
             out = executeNode(state, catalog, cont.payThen.thenNode, execCtx, pipelineHelpers);
-            if (out.status === "PENDING_PROMPT") return out;
+            if (out.status === "PENDING_PROMPT") {
+              carryContinuations(state, { ...cont, payThen: null, resumeNode: null, execCtx: null });
+              if (state.v2.pendingPrompt) {
+                if (cont.finalizeLifeReplace) state.v2.pendingPrompt.continuation.finalizeLifeReplace = cont.finalizeLifeReplace;
+                if (cont.finalizeLeaveReplace) state.v2.pendingPrompt.continuation.finalizeLeaveReplace = cont.finalizeLeaveReplace;
+              }
+              return out;
+            }
+          } else {
+            out = createActionOutcome({ status: "CANCELLED" });
           }
         }
 
         // Resume remaining SEQ / DERIVED_BARRIER nodes
         out = resumeAfterSeqChain(state, catalog, cont.afterSeq, execCtx, out);
-        if (out.status === "PENDING_PROMPT") return out;
+        if (out.status === "PENDING_PROMPT") {
+          carryContinuations(state, { ...cont, afterSeq: null, payThen: null, resumeNode: null, execCtx: null });
+          if (state.v2.pendingPrompt) {
+            if (cont.finalizeLifeReplace) state.v2.pendingPrompt.continuation.finalizeLifeReplace = cont.finalizeLifeReplace;
+            if (cont.finalizeLeaveReplace) state.v2.pendingPrompt.continuation.finalizeLeaveReplace = cont.finalizeLeaveReplace;
+          }
+          return out;
+        }
+
+        // Finalize BEFORE_LIFE_REDUCE replacement script if it had paused for CHOOSE/SELECT_CARDS
+        if (cont.finalizeLifeReplace) {
+          const flr = cont.finalizeLifeReplace;
+          if (out.status === "CANCELLED" || out.status === "NONE") {
+            state.v2.replacedEventIds = state.v2.replacedEventIds.filter(eid => eid !== flr.eventId);
+            const fallbackRes = reduceLife(state, catalog, {
+              ...flr.lifeReq,
+              eventId: flr.eventId,
+              declinedCardIds: [...(flr.declinedCardIds || []), flr.chosenCardId],
+              confirmedCardIds: flr.confirmedCardIds || []
+            });
+            if (fallbackRes.pendingPrompt) {
+              carryContinuations(state, cont);
+              return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
+            }
+            if (fallbackRes.actual > 0 && state.v2.activeBattle) {
+              state.v2.activeBattle.lifeDamaged = true;
+              state.v2.activeBattle.hasBoardMutation = true;
+              if (cont.onAfterLifeReducedBattleBurn) {
+                const burnRes = reduceLife(state, catalog, cont.onAfterLifeReducedBattleBurn);
+                if (burnRes.pendingPrompt) {
+                  carryContinuations(state, { ...cont, onAfterLifeReducedBattleBurn: null });
+                  return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
+                }
+              }
+            }
+          } else {
+            const repInst = state.cards[flr.chosenCardId];
+            const repCat = repInst ? getCardCatalog(repInst, catalog) : null;
+            const repEf = repCat?.effects?.[flr.effectIndex];
+            if (repEf?.limit) {
+              const scope = repEf.limit.scope;
+              const bucket = scope === "game" ? "game" : (scope === "phase" ? "phase" : "turn");
+              commitUsage(state, { bucket, key: getUsageKey(scope, repInst, repCat, repEf, flr.lifeReq) });
+            }
+            const delta = Number(execCtx.lifeReduceDelta || 0);
+            const preventAll = consumePreventLifeLossModifiers(state);
+            const lifeRes = completeReduceLifeAfterReplace(state, catalog, { ...flr.lifeReq, eventId: flr.eventId }, {
+              replaced: true,
+              preventAll,
+              delta
+            });
+            if (lifeRes.actual > 0 && state.v2.activeBattle) {
+              state.v2.activeBattle.lifeDamaged = true;
+              state.v2.activeBattle.hasBoardMutation = true;
+              if (cont.onAfterLifeReducedBattleBurn) {
+                const burnRes = reduceLife(state, catalog, cont.onAfterLifeReducedBattleBurn);
+                if (burnRes.pendingPrompt) {
+                  carryContinuations(state, { ...cont, onAfterLifeReducedBattleBurn: null });
+                  return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
+                }
+              }
+            }
+          }
+        }
+
+        // Finalize BEFORE_CARD_LEAVE_FIELD replacement script if it had paused
+        if (cont.finalizeLeaveReplace) {
+          const fvr = cont.finalizeLeaveReplace;
+          if (out.status === "CANCELLED" || out.status === "NONE") {
+            state.v2.replacedEventIds = state.v2.replacedEventIds.filter(eid => eid !== fvr.eventId);
+            const leaveFallback = requestCardLeaveField(state, catalog, {
+              ...fvr.leaveReq,
+              eventId: fvr.eventId,
+              declinedCardIds: [...(fvr.declinedCardIds || []), fvr.chosenCardId]
+            });
+            if (leaveFallback.pendingPrompt) {
+              carryContinuations(state, cont);
+              return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
+            }
+          } else {
+            const repInst = state.cards[fvr.chosenCardId];
+            const repCat = repInst ? getCardCatalog(repInst, catalog) : null;
+            const repEf = repCat?.effects?.[fvr.effectIndex];
+            if (repEf?.limit) {
+              const scope = repEf.limit.scope;
+              const bucket = scope === "game" ? "game" : (scope === "phase" ? "phase" : "turn");
+              commitUsage(state, { bucket, key: getUsageKey(scope, repInst, repCat, repEf, fvr.leaveReq) });
+            }
+          }
+        }
 
         // Commit usage ONLY if NOT cancelled!
         if (out.status !== "CANCELLED" && out.status !== "NONE") {
@@ -4931,13 +8918,13 @@ const EngineV2 = {
 
         runPostEffectSBA(state, catalog);
         commitStandby(state);
-        const drainOut = drainCurrentTriggerFrame(state, catalog);
-        if (drainOut.status === "PENDING_PROMPT") return drainOut;
+        const drainOut = drainCurrentTriggerFrame(state, catalog, nodeDrainOpts);
+        if (drainOut.status === "PENDING_PROMPT") {
+          carryContinuations(state, { ...cont, afterSeq: null, payThen: null, resumeNode: null, execCtx: null });
+          return drainOut;
+        }
 
-        const battleRes = resumeBattleContinuation(state, catalog, pipelineHelpers, cont);
-        if (battleRes && battleRes.status === "PENDING_PROMPT") return battleRes;
-
-        return out;
+        return runPostDrainContinuations(state, catalog, cont, nodeDrainOpts, out);
       }
 
       case "SKIP_OPTIONAL_TRIGGER": {
@@ -4960,6 +8947,9 @@ const EngineV2 = {
 
       case "MOVE_CARD_LEAVE": {
         const res = requestCardLeaveField(state, catalog, command);
+        if (res.pendingPrompt) {
+          return createActionOutcome({ status: "PENDING_PROMPT", prompt: state.v2.pendingPrompt });
+        }
         if (!command.holdStandby) {
           runPostEffectSBA(state, catalog);
           commitStandby(state);
@@ -4967,7 +8957,9 @@ const EngineV2 = {
         if (!command.holdTriggers) {
           const drainOut = drainCurrentTriggerFrame(state, catalog, {
             interactiveOrder: Boolean(command.interactiveOrder),
-            interactiveBurst: Boolean(command.interactiveBurst)
+            interactivePrompts: Boolean(command.interactivePrompts),
+            interactiveBurst: Boolean(command.interactiveBurst),
+            interactiveConfirm: Boolean(command.interactiveConfirm)
           });
           if (drainOut.status === "PENDING_PROMPT") return drainOut;
         }
@@ -4985,7 +8977,9 @@ const EngineV2 = {
         if (!command.holdTriggers) {
           const drainOut = drainCurrentTriggerFrame(state, catalog, {
             interactiveOrder: Boolean(command.interactiveOrder),
-            interactiveBurst: Boolean(command.interactiveBurst)
+            interactivePrompts: Boolean(command.interactivePrompts),
+            interactiveBurst: Boolean(command.interactiveBurst),
+            interactiveConfirm: Boolean(command.interactiveConfirm)
           });
           if (drainOut.status === "PENDING_PROMPT") return drainOut;
         }
@@ -5001,7 +8995,28 @@ const EngineV2 = {
         if (!command.holdTriggers) {
           const drainOut = drainCurrentTriggerFrame(state, catalog, {
             interactiveOrder: Boolean(command.interactiveOrder),
-            interactiveBurst: Boolean(command.interactiveBurst)
+            interactivePrompts: Boolean(command.interactivePrompts),
+            interactiveBurst: Boolean(command.interactiveBurst),
+            interactiveConfirm: Boolean(command.interactiveConfirm)
+          });
+          if (drainOut.status === "PENDING_PROMPT") return drainOut;
+        }
+        return createActionOutcome({ status: "FULL" });
+      }
+
+      case "EMIT_EVENT_BATCH": {
+        const events = Array.isArray(command.events) ? command.events : [];
+        for (const ev of events) {
+          if (ev && typeof ev === "object") emitEvent(state, catalog, ev);
+        }
+        runPostEffectSBA(state, catalog);
+        commitStandby(state);
+        if (!command.holdTriggers) {
+          const drainOut = drainCurrentTriggerFrame(state, catalog, {
+            interactiveOrder: Boolean(command.interactiveOrder),
+            interactivePrompts: Boolean(command.interactivePrompts),
+            interactiveBurst: Boolean(command.interactiveBurst),
+            interactiveConfirm: Boolean(command.interactiveConfirm)
           });
           if (drainOut.status === "PENDING_PROMPT") return drainOut;
         }
@@ -5011,7 +9026,9 @@ const EngineV2 = {
       case "FLUSH_TRIGGERS": {
         return drainCurrentTriggerFrame(state, catalog, {
           interactiveOrder: Boolean(command.interactiveOrder),
-          interactiveBurst: Boolean(command.interactiveBurst)
+          interactivePrompts: Boolean(command.interactivePrompts),
+          interactiveBurst: Boolean(command.interactiveBurst),
+          interactiveConfirm: Boolean(command.interactiveConfirm)
         });
       }
 
@@ -5024,17 +9041,105 @@ const EngineV2 = {
       case "ADVANCE_PHASE": {
         const prevPhase = state.phase;
         const active = state.activePlayer;
-        if (prevPhase === "attack" && command.nextPhase === "end") {
+        const phaseSeq = command.isFirstTurn
+          ? ["start", "draw", "refresh", "main", "end"]
+          : ["start", "core", "draw", "refresh", "main", "attack", "end"];
+        let nextPhase = command.nextPhase ? String(command.nextPhase).toLowerCase() : null;
+        if (!nextPhase) {
+          const curIdx = phaseSeq.indexOf(prevPhase);
+          nextPhase = (curIdx >= 0 && curIdx < phaseSeq.length - 1) ? phaseSeq[curIdx + 1] : "end";
+        }
+
+        if (prevPhase === "attack" && nextPhase !== "attack") {
           const computed = computeBoardState(state, catalog);
           const perm = checkActionPermission(state, computed, { type: "END_ATTACK_STEP", player: active });
           if (!perm.allowed) return createActionOutcome({ status: "CANCELLED" });
+          state.v2.activeBattle = null;
+          expireModifiers(state, "battle_end", active);
         }
+
         state.v2.usage.phase = {};
-        if (prevPhase === "main") {
+        if (prevPhase === "main" && nextPhase !== "main") {
           expireModifiers(state, "main_end", active);
         }
-        state.phase = command.nextPhase || "end";
-        return createActionOutcome({ status: "FULL" });
+
+        let skippedMainStep = false;
+        if (nextPhase === "main") {
+          const computed = computeBoardState(state, catalog);
+          if (computed.players[active]?.restrictions?.skipNextMainStep) {
+            nextPhase = command.isFirstTurn ? "end" : "attack";
+            skippedMainStep = true;
+          }
+        }
+
+        state.phase = nextPhase;
+
+        let drawnCardId = null;
+        let drawBlocked = false;
+        if (command.applyPhaseStepActions) {
+          if (nextPhase === "core" && !command.isFirstTurn) {
+            state.players[active].reserve += 1;
+          } else if (nextPhase === "draw") {
+            const computed = computeBoardState(state, catalog);
+            const drawPerm = checkActionPermission(state, computed, { type: "DRAW", player: active });
+            if (!drawPerm.allowed) {
+              drawBlocked = true;
+            } else {
+              let deckInst = command.drawCardId ? state.cards[command.drawCardId] : null;
+              if (!deckInst || deckInst.owner !== active || deckInst.zone !== "deck") {
+                deckInst = Object.values(state.cards).find(c => c && c.owner === active && c.zone === "deck") || null;
+              }
+              if (deckInst) {
+                deckInst.zone = "hand";
+                deckInst.faceDown = false;
+                drawnCardId = deckInst.id;
+              }
+            }
+          } else if (nextPhase === "refresh") {
+            const pState = state.players[active];
+            if (pState) {
+              if (pState.trashCores > 0) {
+                pState.reserve += pState.trashCores;
+                pState.trashCores = 0;
+              }
+              if (pState.soulCoreZone === "trash") {
+                pState.soulCoreZone = "reserve";
+              }
+            }
+            for (const c of Object.values(state.cards)) {
+              if (!c || c.controller !== active) continue;
+              if (c.zone !== "field" && c.zone !== "god") continue;
+              if (c.heavyExhausted) {
+                c.heavyExhausted = false;
+                c.exhausted = true;
+              } else {
+                c.exhausted = false;
+              }
+            }
+          }
+        }
+
+        if (command.emitPhaseEvents) {
+          emitPhaseStartEvents(state, catalog, nextPhase, active);
+          runPostEffectSBA(state, catalog);
+          commitStandby(state);
+          if (!command.holdTriggers) {
+            const drainOut = drainCurrentTriggerFrame(state, catalog, {
+              interactiveOrder: Boolean(command.interactiveOrder),
+              interactivePrompts: Boolean(command.interactivePrompts),
+              interactiveBurst: Boolean(command.interactiveBurst),
+              interactiveConfirm: Boolean(command.interactiveConfirm)
+            });
+            if (drainOut.status === "PENDING_PROMPT") return drainOut;
+          }
+        }
+
+        const out = createActionOutcome({ status: "FULL" });
+        out.phase = state.phase;
+        if (skippedMainStep) out.skippedMainStep = true;
+        if (drawnCardId) out.drawnCardId = drawnCardId;
+        if (drawBlocked) out.drawBlocked = true;
+        return out;
       }
 
       case "END_TURN": {
@@ -5043,18 +9148,52 @@ const EngineV2 = {
           const computed = computeBoardState(state, catalog);
           const perm = checkActionPermission(state, computed, { type: "END_TURN", player: endedPlayer });
           if (!perm.allowed) return createActionOutcome({ status: "CANCELLED" });
+          if (state.phase === "attack") {
+            const atkPerm = checkActionPermission(state, computed, { type: "END_ATTACK_STEP", player: endedPlayer });
+            if (!atkPerm.allowed) return createActionOutcome({ status: "CANCELLED" });
+          }
         }
-        state.v2.activeBattle = null;
-        expireModifiers(state, "turn_end", endedPlayer);
-        state.v2.usage.turn = {};
-        state.v2.usage.phase = {};
-        state.v2.tenseiUsedTurn = {};
-        state.v2.replacedEventIds = [];
-        state.turn += 1;
-        state.activePlayer = endedPlayer === "p1" ? "p2" : "p1";
-        state.phase = "start";
-        expireModifiers(state, "turn_start", endedPlayer);
-        return createActionOutcome({ status: "FULL" });
+
+        const rolloverOpts = {
+          emitPhaseEvents: Boolean(command.emitPhaseEvents),
+          holdTriggers: Boolean(command.holdTriggers),
+          interactiveOrder: Boolean(command.interactiveOrder),
+          interactivePrompts: Boolean(command.interactivePrompts),
+          interactiveBurst: Boolean(command.interactiveBurst),
+          interactiveConfirm: Boolean(command.interactiveConfirm)
+        };
+
+        if (command.emitEndPhaseEvents && state.phase !== "end") {
+          if (state.phase === "attack") {
+            state.v2.activeBattle = null;
+            expireModifiers(state, "battle_end", endedPlayer);
+          }
+          if (state.phase === "main") {
+            expireModifiers(state, "main_end", endedPlayer);
+          }
+          state.v2.usage.phase = {};
+          state.phase = "end";
+          emitPhaseStartEvents(state, catalog, "end", endedPlayer);
+          runPostEffectSBA(state, catalog);
+          commitStandby(state);
+          if (!command.holdTriggers) {
+            const drainOut = drainCurrentTriggerFrame(state, catalog, {
+              interactiveOrder: Boolean(command.interactiveOrder),
+              interactivePrompts: Boolean(command.interactivePrompts),
+              interactiveBurst: Boolean(command.interactiveBurst),
+              interactiveConfirm: Boolean(command.interactiveConfirm)
+            });
+            if (drainOut.status === "PENDING_PROMPT") {
+              if (state.v2.pendingPrompt) {
+                state.v2.pendingPrompt.continuation = state.v2.pendingPrompt.continuation || {};
+                state.v2.pendingPrompt.continuation.finalizeEndTurn = rolloverOpts;
+              }
+              return drainOut;
+            }
+          }
+        }
+
+        return completeEndTurnRollover(state, catalog, rolloverOpts);
       }
 
       default: {
@@ -5105,6 +9244,15 @@ function normalizeScriptNode(node) {
       out[k] = deepClone(v);
     }
   }
+  if (
+    out.op === "ADD_MODIFIER" &&
+    out.modifier &&
+    out.modifier.opponentLifeLocked === true &&
+    /(?:自己|己方)(?:的)?生命值/.test(String(out.text || ""))
+  ) {
+    delete out.modifier.opponentLifeLocked;
+    out.modifier.selfLifeLocked = true;
+  }
   return out;
 }
 
@@ -5135,6 +9283,7 @@ function buildActivation(ef) {
     ["fromHandAccel", "fromHandAccel"],
     ["fromHandChange", "fromHandChange"],
     ["fromOpenhandTrigger", "fromOpenhand"],
+    ["fromOpenhandMagic", "fromOpenhandMagic"],
     ["fromTrashTrigger", "fromTrash"],
     ["fromTrashFlash", "fromTrashFlash"],
     ["fromSoulState", "fromSoulState"],
@@ -5143,7 +9292,10 @@ function buildActivation(ef) {
     ["inTrash", "inTrash"],
     ["handUsable", "handUsable"],
     ["openhandOnly", "openhandOnly"],
-    ["allowSoulState", "allowSoulState"]
+    ["allowSoulState", "allowSoulState"],
+    ["requireConfirm", "requireConfirm"],
+    ["ignoreBurstLock", "ignoreBurstLock"],
+    ["magicMainAndFlash", "magicMainAndFlash"]
   ];
   for (const [src, dst] of mapBool) {
     if (ef[src] !== undefined) act[dst] = ef[src];
@@ -5166,7 +9318,7 @@ const CONDITION_KEYS = [
   "allyFilterType", "allyMinBaseCost", "allyMinCost", "allyRequireBrave",
   "milledBy", "milledByColor", "milledByFamily", "milledByName", "milledByType",
   "revealedBy", "revealedByColor", "revealedByName", "revealDest",
-  "freeCastOnLifeReduced", "repeatOnCount", "refinedDeck"
+  "freeCastOnLifeReduced", "repeatOnCount", "refinedDeck", "byOpponentOnly"
 ];
 
 function buildConditions(ef) {
@@ -5304,26 +9456,42 @@ function applyLegacy13DataPatches(cardNumber, rawEffects) {
     });
   }
 
-  if (cardNumber === "BS62-CX01" && !out.some(e => e.events?.includes("AFTER_TRASH_CORE_TO_SPIRIT"))) {
-    out.push({
-      schema: 28,
-      kind: "TRIGGERED",
-      events: ["AFTER_TRASH_CORE_TO_SPIRIT"],
-      header: "【魂狀態】【契約煌臨元】/【Spirit】Lv1・Lv2『廢棄區Core以緋炎效果置於Spirit上時』",
-      minLv: 0,
-      fromSoulState: true,
-      fromAdventSource: true,
-      allyFilterFamily: ["緋炎"],
-      noStack: true,
-      script: {
-        op: "MODIFY_COUNTER",
-        owner: "self",
-        stat: "count",
-        delta: 1,
-        optional: false,
-        text: "〔不能重複〕自己廢棄區的Core以自己持有系統：「緋炎」的效果放置在Spirit上時，自己計數值須+1。"
-      }
-    });
+  if (cardNumber === "BS62-CX01") {
+    if (!out.some(e => e.events?.includes("AFTER_TRASH_CORE_TO_SPIRIT"))) {
+      out.push({
+        schema: 28,
+        kind: "TRIGGERED",
+        events: ["AFTER_TRASH_CORE_TO_SPIRIT"],
+        header: "【魂狀態】【契約煌臨元】/【Spirit】Lv1・Lv2『廢棄區Core以緋炎效果置於Spirit上時』",
+        minLv: 0,
+        fromSoulState: true,
+        fromAdventSource: true,
+        allyFilterFamily: ["緋炎"],
+        noStack: true,
+        script: {
+          op: "MODIFY_COUNTER",
+          owner: "self",
+          stat: "count",
+          delta: 1,
+          optional: false,
+          text: "〔不能重複〕自己廢棄區的Core以自己持有系統：「緋炎」的效果放置在Spirit上時，自己計數值須+1。"
+        }
+      });
+    }
+    if (!out.some(e => e.modifier?.bpClashCoresToTrash)) {
+      out.push({
+        schema: 28,
+        kind: "CONTINUOUS",
+        header: "【魂狀態】【契約煌臨元】/【Spirit】Lv1・Lv2（純紅BP比拼破壞Core進廢棄區）",
+        minLv: 0,
+        fromSoulState: true,
+        fromAdventSource: true,
+        modifier: {
+          bpClashCoresToTrash: { winnerMonoColor: "紅" }
+        },
+        text: "對手被自己純紅色Spirit以BP比拼破壞的Spirit上全部Core須放置在廢棄區。"
+      });
+    }
   }
 
   if (cardNumber === "BS66-CX01" && !out.some(e => e.events?.includes("AFTER_OWN_COUNT_INCREASED"))) {
@@ -5573,6 +9741,9 @@ function migrateCardV28ToV2(rawCard) {
   if (rawCard.mirageCost !== undefined) card.mirageCost = rawCard.mirageCost;
   if (rawCard.mirageReduction !== undefined) card.mirageReduction = rawCard.mirageReduction;
   if (rawCard.braveBp !== undefined) card.braveBp = rawCard.braveBp;
+  if (rawCard.summonCondition !== undefined) card.summonCondition = deepClone(rawCard.summonCondition);
+  if (rawCard.braveCondition !== undefined) card.braveCondition = deepClone(rawCard.braveCondition);
+  if (rawCard.isTwinBrave !== undefined) card.isTwinBrave = Boolean(rawCard.isTwinBrave);
 
   return card;
 }
@@ -5811,6 +9982,14 @@ function redactStateForPlayer(state, viewerPlayer) {
         owner: p.player,
         hidden: true
       }));
+      if (Array.isArray(p.cards)) {
+        p.cards = p.cards.map((_, idx) => ({ slotIndex: idx, hidden: true }));
+      }
+      if (p.type === "DECLARE_BURST") {
+        delete p.cardId;
+        delete p.cardName;
+        delete p.header;
+      }
       delete p.continuation;
     }
   }
@@ -5860,7 +10039,9 @@ const V2_EDITOR_EXTRA_EVENTS = Object.freeze([
   ["AFTER_CARD_MOVED", "卡牌移動後 (AFTER_CARD_MOVED)"],
   ["AFTER_BRAVE_ATTACHED", "合體時 (AFTER_BRAVE_ATTACHED)"],
   ["AFTER_BURST_SET", "爆裂設置時 (AFTER_BURST_SET)"],
-  ["AFTER_MIRAGE_SET", "幻境設置時 (AFTER_MIRAGE_SET)"]
+  ["AFTER_MIRAGE_SET", "幻境設置時 (AFTER_MIRAGE_SET)"],
+  ["AFTER_MAGIC_USED", "魔法卡使用後 (AFTER_MAGIC_USED)"],
+  ["AFTER_BURST_DECLARED", "爆裂宣告翻開時 (AFTER_BURST_DECLARED)"]
 ]);
 
 const V2_EDITOR_EXTRA_EVENT_SHORTS = Object.freeze({
@@ -5872,8 +10053,17 @@ const V2_EDITOR_EXTRA_EVENT_SHORTS = Object.freeze({
   AFTER_CARD_MOVED: "移動後",
   AFTER_BRAVE_ATTACHED: "合體時",
   AFTER_BURST_SET: "爆裂設置時",
-  AFTER_MIRAGE_SET: "幻境設置時"
+  AFTER_MIRAGE_SET: "幻境設置時",
+  AFTER_MAGIC_USED: "魔法使用後",
+  AFTER_BURST_DECLARED: "爆裂宣告時"
 });
+
+const V2_EDITOR_EXTRA_BURST_CONDITIONS = Object.freeze([
+  ["OPP_DEPLOY_EFFECT", "對手僅『配置時』發揮後 (OPP_DEPLOY_EFFECT)"],
+  ["OWN_SPIRIT_DESTROYED_OR_BLOCKED", "自己 Spirit 被破壞／消滅或被阻擋後 (OWN_SPIRIT_DESTROYED_OR_BLOCKED)"],
+  ["ALLY_DESTROYED_BY_OPP", "自己 Spirit 因對手效果被破壞後 (ALLY_DESTROYED_BY_OPP)"],
+  ["OPP_MAGIC_USED", "對手使用魔法卡後 (OPP_MAGIC_USED)"]
+]);
 
 const V2_EDITOR_EXTRA_FLAGS = Object.freeze([
   ["oncePerGame", "🌟 整場對戰限 1 次 (oncePerGame)", "🌟 整場1次"],
@@ -5883,7 +10073,18 @@ const V2_EDITOR_EXTRA_FLAGS = Object.freeze([
   ["requireSoulCore", "🔴 需持有魂 Core (requireSoulCore)", "🔴 需魂Core"],
   ["requireNexusBrave", "🏛️ 需與 Nexus 合體 (requireNexusBrave)", "🏛️ 需Nexus合體"],
   ["allowSoulState", "👻 允許含魂狀態對象 (allowSoulState)", "👻 含魂狀態"],
-  ["selfOnlyExhaust", "🌀 僅限此卡自身疲勞 (selfOnlyExhaust)", "🌀 僅自身疲勞"]
+  ["selfOnlyExhaust", "🌀 僅限此卡自身疲勞 (selfOnlyExhaust)", "🌀 僅自身疲勞"],
+  ["requireConfirm", "✅ 強制彈出確認提示 (requireConfirm)", "✅ 確認彈窗"],
+  ["fromOpenhandMagic", "🖐️ 手元區可使用魔法 (fromOpenhandMagic)", "🖐️ 手元魔法"],
+  ["freeCastOnLifeReduced", "🩸 生命減少時免費施放 (freeCastOnLifeReduced)", "🩸 扣血免費"],
+  ["byOpponentOnly", "🎯 僅限對手效果觸發 (byOpponentOnly)", "🎯 僅對手觸發"],
+  ["ignoreBurstLock", "💥 無視爆裂封鎖發動 (ignoreBurstLock)", "💥 無視封爆"],
+  ["magicMainAndFlash", "✨ 魔法 Main/Flash 雙時機 (magicMainAndFlash)", "✨ Main/Flash"]
+]);
+
+const V2_EDITOR_EXTRA_NODES = Object.freeze([
+  ["OP:BP_COMPARE", "⚔️ BP 比拼破壞敗者 (BP_COMPARE)"],
+  ["CTRL:PARAM_OVERRIDE", "🏷️ 前置改寫數值：寫有的 X 變更為 Y (PARAM_OVERRIDE)"]
 ]);
 
 const ACTIVATION_V2_TO_V28 = Object.freeze([
@@ -5892,6 +10093,7 @@ const ACTIVATION_V2_TO_V28 = Object.freeze([
   ["fromHandAccel", "fromHandAccel"],
   ["fromHandChange", "fromHandChange"],
   ["fromOpenhand", "fromOpenhandTrigger"],
+  ["fromOpenhandMagic", "fromOpenhandMagic"],
   ["fromTrash", "fromTrashTrigger"],
   ["fromTrashFlash", "fromTrashFlash"],
   ["fromSoulState", "fromSoulState"],
@@ -5900,7 +10102,10 @@ const ACTIVATION_V2_TO_V28 = Object.freeze([
   ["inTrash", "inTrash"],
   ["handUsable", "handUsable"],
   ["openhandOnly", "openhandOnly"],
-  ["allowSoulState", "allowSoulState"]
+  ["allowSoulState", "allowSoulState"],
+  ["requireConfirm", "requireConfirm"],
+  ["ignoreBurstLock", "ignoreBurstLock"],
+  ["magicMainAndFlash", "magicMainAndFlash"]
 ]);
 
 const LIFETIME_V2_TO_EDITOR_SCOPE = Object.freeze({
@@ -6110,7 +10315,7 @@ function editorEffectsToV2Card(cardMeta, editorEffects) {
   };
 }
 
-  Object.assign(exports, { V2_EDITOR_EXTRA_EVENTS, V2_EDITOR_EXTRA_EVENT_SHORTS, V2_EDITOR_EXTRA_FLAGS, v2EffectToEditorModel, editorModelToV2Effect, v2CardToEditorEffects, editorEffectsToV2Card });
+  Object.assign(exports, { V2_EDITOR_EXTRA_EVENTS, V2_EDITOR_EXTRA_EVENT_SHORTS, V2_EDITOR_EXTRA_BURST_CONDITIONS, V2_EDITOR_EXTRA_FLAGS, V2_EDITOR_EXTRA_NODES, v2EffectToEditorModel, editorModelToV2Effect, v2CardToEditorEffects, editorEffectsToV2Card });
   };
 
   const api = {};

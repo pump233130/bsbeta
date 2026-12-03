@@ -57,7 +57,8 @@ export const CONTROL_NODE_TYPES = Object.freeze([
   "CHOOSE",
   "DERIVED_BARRIER",
   "TRAILING_MOD",
-  "REPEAT"
+  "REPEAT",
+  "PARAM_OVERRIDE"
 ]);
 
 export const OP_TYPES = Object.freeze([
@@ -204,6 +205,7 @@ export function createCardInstance({
   cores = 0,
   hasSoulCore = false,
   exhausted = false,
+  heavyExhausted = false,
   faceDown = false,
   side = "A",
   isSoulState = false,
@@ -225,6 +227,7 @@ export function createCardInstance({
     cores,
     hasSoulCore: Boolean(hasSoulCore),
     exhausted: Boolean(exhausted),
+    heavyExhausted: Boolean(heavyExhausted),
     faceDown: Boolean(faceDown),
     side: side === "B" ? "B" : "A",
     isSoulState: Boolean(isSoulState),

@@ -99,6 +99,14 @@ export function redactStateForPlayer(state, viewerPlayer) {
         owner: p.player,
         hidden: true
       }));
+      if (Array.isArray(p.cards)) {
+        p.cards = p.cards.map((_, idx) => ({ slotIndex: idx, hidden: true }));
+      }
+      if (p.type === "DECLARE_BURST") {
+        delete p.cardId;
+        delete p.cardName;
+        delete p.header;
+      }
       delete p.continuation;
     }
   }

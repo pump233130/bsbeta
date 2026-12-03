@@ -30,7 +30,9 @@ export const V2_EDITOR_EXTRA_EVENTS = Object.freeze([
   ["AFTER_CARD_MOVED", "卡牌移動後 (AFTER_CARD_MOVED)"],
   ["AFTER_BRAVE_ATTACHED", "合體時 (AFTER_BRAVE_ATTACHED)"],
   ["AFTER_BURST_SET", "爆裂設置時 (AFTER_BURST_SET)"],
-  ["AFTER_MIRAGE_SET", "幻境設置時 (AFTER_MIRAGE_SET)"]
+  ["AFTER_MIRAGE_SET", "幻境設置時 (AFTER_MIRAGE_SET)"],
+  ["AFTER_MAGIC_USED", "魔法卡使用後 (AFTER_MAGIC_USED)"],
+  ["AFTER_BURST_DECLARED", "爆裂宣告翻開時 (AFTER_BURST_DECLARED)"]
 ]);
 
 export const V2_EDITOR_EXTRA_EVENT_SHORTS = Object.freeze({
@@ -42,8 +44,17 @@ export const V2_EDITOR_EXTRA_EVENT_SHORTS = Object.freeze({
   AFTER_CARD_MOVED: "移動後",
   AFTER_BRAVE_ATTACHED: "合體時",
   AFTER_BURST_SET: "爆裂設置時",
-  AFTER_MIRAGE_SET: "幻境設置時"
+  AFTER_MIRAGE_SET: "幻境設置時",
+  AFTER_MAGIC_USED: "魔法使用後",
+  AFTER_BURST_DECLARED: "爆裂宣告時"
 });
+
+export const V2_EDITOR_EXTRA_BURST_CONDITIONS = Object.freeze([
+  ["OPP_DEPLOY_EFFECT", "對手僅『配置時』發揮後 (OPP_DEPLOY_EFFECT)"],
+  ["OWN_SPIRIT_DESTROYED_OR_BLOCKED", "自己 Spirit 被破壞／消滅或被阻擋後 (OWN_SPIRIT_DESTROYED_OR_BLOCKED)"],
+  ["ALLY_DESTROYED_BY_OPP", "自己 Spirit 因對手效果被破壞後 (ALLY_DESTROYED_BY_OPP)"],
+  ["OPP_MAGIC_USED", "對手使用魔法卡後 (OPP_MAGIC_USED)"]
+]);
 
 export const V2_EDITOR_EXTRA_FLAGS = Object.freeze([
   ["oncePerGame", "🌟 整場對戰限 1 次 (oncePerGame)", "🌟 整場1次"],
@@ -53,7 +64,18 @@ export const V2_EDITOR_EXTRA_FLAGS = Object.freeze([
   ["requireSoulCore", "🔴 需持有魂 Core (requireSoulCore)", "🔴 需魂Core"],
   ["requireNexusBrave", "🏛️ 需與 Nexus 合體 (requireNexusBrave)", "🏛️ 需Nexus合體"],
   ["allowSoulState", "👻 允許含魂狀態對象 (allowSoulState)", "👻 含魂狀態"],
-  ["selfOnlyExhaust", "🌀 僅限此卡自身疲勞 (selfOnlyExhaust)", "🌀 僅自身疲勞"]
+  ["selfOnlyExhaust", "🌀 僅限此卡自身疲勞 (selfOnlyExhaust)", "🌀 僅自身疲勞"],
+  ["requireConfirm", "✅ 強制彈出確認提示 (requireConfirm)", "✅ 確認彈窗"],
+  ["fromOpenhandMagic", "🖐️ 手元區可使用魔法 (fromOpenhandMagic)", "🖐️ 手元魔法"],
+  ["freeCastOnLifeReduced", "🩸 生命減少時免費施放 (freeCastOnLifeReduced)", "🩸 扣血免費"],
+  ["byOpponentOnly", "🎯 僅限對手效果觸發 (byOpponentOnly)", "🎯 僅對手觸發"],
+  ["ignoreBurstLock", "💥 無視爆裂封鎖發動 (ignoreBurstLock)", "💥 無視封爆"],
+  ["magicMainAndFlash", "✨ 魔法 Main/Flash 雙時機 (magicMainAndFlash)", "✨ Main/Flash"]
+]);
+
+export const V2_EDITOR_EXTRA_NODES = Object.freeze([
+  ["OP:BP_COMPARE", "⚔️ BP 比拼破壞敗者 (BP_COMPARE)"],
+  ["CTRL:PARAM_OVERRIDE", "🏷️ 前置改寫數值：寫有的 X 變更為 Y (PARAM_OVERRIDE)"]
 ]);
 
 const ACTIVATION_V2_TO_V28 = Object.freeze([
@@ -62,6 +84,7 @@ const ACTIVATION_V2_TO_V28 = Object.freeze([
   ["fromHandAccel", "fromHandAccel"],
   ["fromHandChange", "fromHandChange"],
   ["fromOpenhand", "fromOpenhandTrigger"],
+  ["fromOpenhandMagic", "fromOpenhandMagic"],
   ["fromTrash", "fromTrashTrigger"],
   ["fromTrashFlash", "fromTrashFlash"],
   ["fromSoulState", "fromSoulState"],
@@ -70,7 +93,10 @@ const ACTIVATION_V2_TO_V28 = Object.freeze([
   ["inTrash", "inTrash"],
   ["handUsable", "handUsable"],
   ["openhandOnly", "openhandOnly"],
-  ["allowSoulState", "allowSoulState"]
+  ["allowSoulState", "allowSoulState"],
+  ["requireConfirm", "requireConfirm"],
+  ["ignoreBurstLock", "ignoreBurstLock"],
+  ["magicMainAndFlash", "magicMainAndFlash"]
 ]);
 
 const LIFETIME_V2_TO_EDITOR_SCOPE = Object.freeze({

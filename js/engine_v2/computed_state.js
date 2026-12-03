@@ -119,6 +119,7 @@ function normalizeLevels(rawLevels) {
     .map(l => ({
       level: Number(l.level ?? l.lv ?? 1),
       core: Number(l.core ?? l.cores ?? 0),
+      count: l.count != null ? Number(l.count) : null,
       bp: Number(l.bp ?? 0)
     }))
     .sort((a, b) => a.level - b.level);
@@ -131,9 +132,9 @@ function getBaseMinMaintainCore(type, levels, isTwinBrave = false) {
     return lv3 ? Math.max(1, lv3.core) : 1;
   }
   if (type === "Brave") {
-    if (isTwinBrave && levels.length === 0) return 0;
     const lv1 = levels.find(l => l.level === 1) || levels[0];
-    return lv1 ? Math.max(1, lv1.core) : (isTwinBrave ? 0 : 1);
+    if (isTwinBrave) return lv1 ? Math.max(0, lv1.core) : 0;
+    return lv1 ? Math.max(1, lv1.core) : 1;
   }
   if (isSpiritLikeType(type)) {
     const lv1 = levels.find(l => l.level === 1) || levels[0];
@@ -190,7 +191,50 @@ function matchesFilter(cardComp, filter, sourceOwner) {
   return true;
 }
 
-function checkContinuousConditions(ef, sourceInst, sourceBase, state) {
+function checkWhileAttackingCondition(waRaw, requireSelfAttacking, sourceInst, state, cards) {
+  const atkId = state.v2?.activeBattle?.attackerId;
+  if (!atkId) return false;
+  const selfHostId = sourceInst.adventHostId || sourceInst.id;
+  if (requireSelfAttacking && atkId !== sourceInst.id && atkId !== selfHostId) return false;
+  if (!waRaw) return true;
+  if (waRaw === true) return atkId === sourceInst.id || atkId === selfHostId;
+  if (typeof waRaw !== "object") return true;
+
+  const atkComp = cards?.[atkId];
+  if (!atkComp) return false;
+  if (waRaw.owner === "opponent") {
+    if (atkComp.controller === sourceInst.controller) return false;
+  } else if (waRaw.owner !== "any") {
+    if (atkComp.controller !== sourceInst.controller) return false;
+  }
+  if (waRaw.selfOnly && atkId !== sourceInst.id && atkId !== selfHostId) return false;
+  if (Array.isArray(waRaw.types) && waRaw.types.length > 0) {
+    const okT = waRaw.types.some(t => {
+      const tl = String(t).toLowerCase();
+      return tl === atkComp.type.toLowerCase() || (tl === "spirit" && isSpiritLikeType(atkComp.type));
+    });
+    if (!okT) return false;
+  }
+  if (Array.isArray(waRaw.families) && waRaw.families.length > 0) {
+    if (!waRaw.families.some(f => atkComp.families.includes(f))) return false;
+  }
+  if (Array.isArray(waRaw.nameIncludes) && waRaw.nameIncludes.length > 0) {
+    const names = [atkComp.name, ...atkComp.aliasNames].map(s => String(s || "").normalize("NFKC").toLowerCase());
+    if (!waRaw.nameIncludes.some(n => {
+      const needle = String(n || "").normalize("NFKC").toLowerCase();
+      return names.some(cn => cn.includes(needle));
+    })) return false;
+  }
+  if (waRaw.pureColor && !(atkComp.colors.length === 1 && atkComp.colors[0] === waRaw.pureColor)) return false;
+  if (Array.isArray(waRaw.colors) && waRaw.colors.length > 0) {
+    if (!waRaw.colors.some(c => atkComp.colors.includes(c))) return false;
+  }
+  if (typeof waRaw.minCost === "number" && atkComp.printedCost < waRaw.minCost) return false;
+  if (typeof waRaw.maxCost === "number" && atkComp.printedCost > waRaw.maxCost) return false;
+  return true;
+}
+
+function checkContinuousConditions(ef, sourceInst, sourceBase, state, cards) {
   const cond = ef.conditions || {};
   const ownerState = state.players[sourceInst.controller];
   if (typeof cond.minCount === "number" && (ownerState?.count ?? 0) < cond.minCount) return false;
@@ -198,7 +242,9 @@ function checkContinuousConditions(ef, sourceInst, sourceBase, state) {
   if (cond.requireAdvent && (!sourceInst.underCardIds || sourceInst.underCardIds.length === 0)) return false;
   if (cond.requireSoulCore && !sourceInst.hasSoulCore) return false;
   if (cond.whileAttacking || cond.requireSelfAttacking) {
-    if (state.v2?.activeBattle?.attackerId !== sourceInst.id) return false;
+    if (!checkWhileAttackingCondition(cond.whileAttacking, cond.requireSelfAttacking, sourceInst, state, cards)) {
+      return false;
+    }
   }
   if (ef.phaseOwner === "self" && state.activePlayer !== sourceInst.controller) return false;
   if (ef.phaseOwner === "opponent" && state.activePlayer === sourceInst.controller) return false;
@@ -217,13 +263,27 @@ function createEmptyPlayerRestrictions() {
     noDeckMill: false,
     noDraw: false,
     cantSummon: false,
+    skipNextMainStep: false,
+    skipNextTurn: false,
+    suppressEnemyDrawNexus: false,
+    noSummonEffect: false,
     noLeaveFieldReplace: false,
     opponentLifeLocked: false,
+    selfLifeLocked: false,
     lifeCannotHitZeroByEffect: false,
     handImmuneToOppEffects: false,
     openhandProtected: false,
     godCoresProtected: false,
-    maxLifeLossPerAttack: null
+    maxLifeLossPerAttack: null,
+    immuneLifeLossBelowCost: 0,
+    lifeGuardExceptCost3to6: false,
+    lifeGuardLowCore: 0,
+    lifeGuardAttackerQueries: [],
+    blockTaxReturnSpirit: 0,
+    doubleBlockRequired: false,
+    cost5AttackBurnOne: false,
+    sagittNovaClashBurn: 0,
+    bpClashCoresToTrashRules: []
   };
 }
 
@@ -328,7 +388,7 @@ export function computeBoardState(state, catalog) {
         unpreventable: false
       },
 
-      // Layer 5: Card-level Cannot restrictions
+      // Layer 5: Card-level Cannot restrictions & combat abilities
       restrictions: {
         cantBlock: false,
         cantAttack: false,
@@ -336,7 +396,9 @@ export function computeBoardState(state, catalog) {
         unblockable: false,
         cannotMoveCores: false,
         cannotBeUsed: false,
-        noLeaveFieldReplace: false
+        noLeaveFieldReplace: false,
+        canBlockExhausted: false,
+        doubleBlockRequired: false
       },
 
       // Accumulation scratch
@@ -377,7 +439,8 @@ export function computeBoardState(state, catalog) {
 
   // Preliminary Lv calculation for checking continuous effect minLv
   for (const comp of Object.values(cards)) {
-    comp.effectiveLv = computeLvFromCores(comp, 0, false);
+    const pCnt = state.players?.[comp.controller]?.count ?? 0;
+    comp.effectiveLv = computeLvFromCores(comp, 0, false, pCnt);
   }
 
   // =========================================================================
@@ -414,7 +477,7 @@ export function computeBoardState(state, catalog) {
       const effLvForCheck = comp.adventHostId ? (cards[comp.adventHostId]?.effectiveLv ?? 0) : comp.effectiveLv;
       if (inFieldOrGod && !comp.isSoulState && minLv > 0 && effLvForCheck < minLv) continue;
 
-      if (!checkContinuousConditions(ef, inst, comp, state)) continue;
+      if (!checkContinuousConditions(ef, inst, comp, state, cards)) continue;
 
       // noStack deduplication (e.g. two BS45-X07 Hermes -> only apply once!)
       if (ef.limit?.noStack) {
@@ -546,6 +609,8 @@ export function computeBoardState(state, catalog) {
       if (m.cannotMoveCores) target.restrictions.cannotMoveCores = true;
       if (m.cannotBeUsed) target.restrictions.cannotBeUsed = true;
       if (m.noLeaveFieldReplace) target.restrictions.noLeaveFieldReplace = true;
+      if (m.canBlockExhausted) target.restrictions.canBlockExhausted = true;
+      if (m.doubleBlockRequired) target.restrictions.doubleBlockRequired = true;
     }
   }
 
@@ -555,7 +620,8 @@ export function computeBoardState(state, catalog) {
   for (const comp of Object.values(cards)) {
     // 3a. Effective Lv & minMaintainCore
     comp.minMaintainCore = computeMinMaintainCore(comp);
-    comp.effectiveLv = computeLvFromCores(comp, comp.lvCoreDelta, comp.treatAsMaxLv);
+    const pCnt = state.players?.[comp.controller]?.count ?? 0;
+    comp.effectiveLv = computeLvFromCores(comp, comp.lvCoreDelta, comp.treatAsMaxLv, pCnt);
 
     // 3b. Effective BP (single clamp 0 at the end; lv changes never wipe bpDelta)
     const lvEntry = comp.levels.find(l => l.level === comp.effectiveLv);
@@ -618,15 +684,19 @@ function computeMinMaintainCore(comp) {
   return Math.max(1, comp.baseMinMaintainCore + comp.lvCoreDelta);
 }
 
-function computeLvFromCores(comp, lvCoreDelta, treatAsMaxLv) {
+function computeLvFromCores(comp, lvCoreDelta, treatAsMaxLv, playerCount = 0) {
   if (!comp.levels || comp.levels.length === 0) return 0;
   if (treatAsMaxLv) return comp.levels[comp.levels.length - 1].level;
   let best = 0;
   for (const l of comp.levels) {
-    const req = isNexusLikeType(comp.type) && l.level === 1 && l.core === 0
-      ? Math.max(0, l.core + lvCoreDelta)
-      : Math.max(1, l.core + lvCoreDelta);
-    if (comp.cores >= req) best = l.level;
+    if (l.count != null) {
+      if (playerCount >= l.count) best = l.level;
+    } else {
+      const req = isNexusLikeType(comp.type) && l.level === 1 && l.core === 0
+        ? Math.max(0, l.core + lvCoreDelta)
+        : Math.max(1, l.core + lvCoreDelta);
+      if (comp.cores >= req) best = l.level;
+    }
   }
   return best;
 }
@@ -677,10 +747,17 @@ function applyPlayerLevelModifiers(m, entry, players) {
     if (m.noDeckMill) oppR.noDeckMill = true;
     if (m.noDraw) oppR.noDraw = true;
     if (m.cantSummon) oppR.cantSummon = true;
+    if (m.skipNextMainStep) oppR.skipNextMainStep = true;
+    if (m.skipNextTurn) oppR.skipNextTurn = true;
+    if (m.suppressEnemyDrawNexus) oppR.suppressEnemyDrawNexus = true;
+    if (m.noSummonEffect) oppR.noSummonEffect = true;
     if (m.noEndAttackStep) oppR.noEndAttackStep = true;
     if (m.noEndTurn) oppR.noEndTurn = true;
     if (m.noLeaveFieldReplace) oppR.noLeaveFieldReplace = true;
     if (m.opponentLifeLocked) oppR.opponentLifeLocked = true;
+    if (m.blockTaxReturnSpirit) {
+      oppR.blockTaxReturnSpirit = Math.max(oppR.blockTaxReturnSpirit || 0, Number(m.blockTaxReturnSpirit));
+    }
   }
 
   const selfR = players[selfId]?.restrictions;
@@ -689,6 +766,20 @@ function applyPlayerLevelModifiers(m, entry, players) {
     if (m.openhandProtected) selfR.openhandProtected = true;
     if (m.godCoresProtected) selfR.godCoresProtected = true;
     if (m.lifeCannotHitZeroByEffect) selfR.lifeCannotHitZeroByEffect = true;
+    if (m.selfLifeLocked) selfR.selfLifeLocked = true;
+    if (m.immuneLifeLossBelowCost) {
+      selfR.immuneLifeLossBelowCost = Math.max(selfR.immuneLifeLossBelowCost || 0, Number(m.immuneLifeLossBelowCost));
+    }
+    if (m.lifeGuardExceptCost3to6) selfR.lifeGuardExceptCost3to6 = true;
+    if (m.lifeGuardLowCore) {
+      selfR.lifeGuardLowCore = Math.max(selfR.lifeGuardLowCore || 0, Number(m.lifeGuardLowCore));
+    }
+    if (m.lifeGuardAttackerQuery) selfR.lifeGuardAttackerQueries.push(m.lifeGuardAttackerQuery);
+    if (m.cost5AttackBurnOne) selfR.cost5AttackBurnOne = true;
+    if (m.sagittNovaClashBurn) {
+      selfR.sagittNovaClashBurn = Math.max(selfR.sagittNovaClashBurn || 0, Number(m.sagittNovaClashBurn));
+    }
+    if (m.bpClashCoresToTrash) selfR.bpClashCoresToTrashRules.push(m.bpClashCoresToTrash);
     if (typeof m.maxLifeLossPerAttack === "number") {
       selfR.maxLifeLossPerAttack = selfR.maxLifeLossPerAttack === null
         ? m.maxLifeLossPerAttack

@@ -110,7 +110,6 @@ window.setFullManualMode=function(enabled,opts={}){
 fullManualMode=Boolean(enabled);
 try{localStorage.setItem(FULL_MANUAL_STORAGE_KEY,fullManualMode?"1":"0")}catch(e){}
 if(fullManualMode){
-window.BSGameBus&&typeof window.BSGameBus.resetAll==="function"&&window.BSGameBus.resetAll();
 typeof window.cancelPlayPayment==="function"&&window.cancelPlayPayment();
 typeof window.closePlayPayConfirmModal==="function"&&window.closePlayPayConfirmModal();
 typeof window.cancelMagicPayment==="function"&&window.cancelMagicPayment();
@@ -646,13 +645,50 @@ return Boolean(el&&el.matches&&el.matches(BS_TARGET_PICK_SELECTOR));
 function isBoardTargetSelectionActive() {
 return Boolean(window.__bsActiveBoardPicker||document.querySelector(".card.oa-board-selectable,.card.blocker-selectable,.card.manifest-god-candidate,.card.magic-pay-candidate,.card.play-pay-candidate"));
 }
+let _bsDragRafId=0,_bsDragPending=null,_bsActiveDragOverEl=null;
+function bsSetDragOverTarget(el) {
+if(_bsActiveDragOverEl===el)return;
+if(_bsActiveDragOverEl)_bsActiveDragOverEl.classList.remove("drag-over");
+_bsActiveDragOverEl=el||null;
+if(_bsActiveDragOverEl)_bsActiveDragOverEl.classList.add("drag-over");
+}
+function bsClearDragOver() {
+if(_bsDragRafId){cancelAnimationFrame(_bsDragRafId);_bsDragRafId=0;}
+_bsDragPending=null;
+if(_bsActiveDragOverEl){_bsActiveDragOverEl.classList.remove("drag-over");_bsActiveDragOverEl=null;}
+document.querySelectorAll(".drag-over").forEach(x=>x.classList.remove("drag-over"));
+}
+function bsPlaceDragGhost(el,x,y,scale) {
+if(!el)return;
+if(el.style.left!=="0px")el.style.left="0px";
+if(el.style.top!=="0px")el.style.top="0px";
+el.style.transform=scale?`translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(${scale})`:`translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+}
+function bsShowDragGhost(el,x,y,scale) {
+if(!el)return;
+bsPlaceDragGhost(el,x,y,scale);
+el.style.display="block";
+}
+function bsMoveDragGhost(el,x,y,scale,resolveTarget) {
+bsPlaceDragGhost(el,x,y,scale);
+if(!resolveTarget)return;
+_bsDragPending={x,y,resolveTarget};
+if(_bsDragRafId)return;
+_bsDragRafId=requestAnimationFrame(()=> {
+_bsDragRafId=0;
+const p=_bsDragPending;_bsDragPending=null;
+if(!p)return;
+const hit=document.elementFromPoint(p.x,p.y);
+bsSetDragOverTarget(hit?p.resolveTarget(hit):null);
+});
+}
 function resetAllTouchDragState() {
 draggedCard=null,draggedSoulOwner=null,draggedGodCoreCardId=null,draggedZoneCoreInfo=null,isDraggingCenterCore=!1;
 const g=document.getElementById("touch-drag-ghost");
 g&&(g.style.display="none",g.style.backgroundImage="none",g.querySelectorAll(".brave-drag-copy").forEach(x=>x.remove()));
 const cg=document.getElementById("core-drag-ghost");
 cg&&(cg.style.display="none",cg.style.background="",cg.style.filter="");
-document.querySelectorAll(".drag-over").forEach(x=>x.classList.remove("drag-over"));
+bsClearDragOver();
 document.querySelectorAll(".card").forEach(x=> {
 if(x.style.opacity&&x.style.opacity!=="1")x.style.opacity="1";
 });
@@ -773,7 +809,7 @@ function confirmResetGame() {
 BSHookRegistry.runBefore("reset:before");
 closeResetModal(),hideCardPreview(),closeZoneModal(),closeDeckChoiceModal(),closeGodConfirmModal(),document.getElementById("core-return-modal")?.classList.add("hidden"),lotteryStepTimer&&(clearTimeout(lotteryStepTimer),lotteryStepTimer=null),isLotteryRunning=!1,gameState.lotteryPendingWinner=null,applyLotteryPendingUI(),gameState.p1_life=5,gameState.p1_reserve=3,gameState.p1_count=0,gameState.p1_trash_core=0,gameState.p2_life=5,gameState.p2_reserve=3,gameState.p2_count=0,gameState.p2_trash_core=0,gameState.soulCoreLocation= {
 p1:"reserve",p2:"reserve"
-},gameState.lotteryUsed=!1;gameState.currentPhase="START";gameState.activeTurnPlayer="p1";gameState.isFirstTurn=!0;gameState.activeBattle=null;gameState.tempBuffs=[];gameState.usedEffectsTurn={};gameState.usedEffectsGame={};gameState.oracleWindows={p1:null,p2:null};gameState.revealWindows={p1:null,p2:null};gameState.pendingHandPick=null;gameState.bs5LiveHud=null;gameState.bs5Modifiers=[];gameState.__bs5SkipNextTurnFor=null;gameState.lastPhaseBanner=null;window.__lastSeenPhaseBannerId="";window.cancelMagicPayment&&window.cancelMagicPayment();window.closeAdventConfirmModal&&window.closeAdventConfirmModal();window.cancelManifestSelection&&window.cancelManifestSelection();window.closeSoulStateConfirmModal&&window.closeSoulStateConfirmModal();window.clearAllReadyBursts&&window.clearAllReadyBursts();window.BSGameBus&&window.BSGameBus.resetAll&&window.BSGameBus.resetAll();window.BSUIBridge&&window.BSUIBridge.resetBridgeState&&window.BSUIBridge.resetBridgeState();window.syncOracleWindowsFromState&&window.syncOracleWindowsFromState();window.syncRevealWindowsFromState&&window.syncRevealWindowsFromState();
+},gameState.lotteryUsed=!1;gameState.currentPhase="START";gameState.activeTurnPlayer="p1";gameState.isFirstTurn=!0;gameState.activeBattle=null;gameState.tempBuffs=[];gameState.usedEffectsTurn={};gameState.usedEffectsGame={};gameState.oracleWindows={p1:null,p2:null};gameState.revealWindows={p1:null,p2:null};gameState.pendingHandPick=null;gameState.bs5LiveHud=null;gameState.bs5Modifiers=[];gameState.__bs5SkipNextTurnFor=null;gameState.lastPhaseBanner=null;window.__lastSeenPhaseBannerId="";window.cancelMagicPayment&&window.cancelMagicPayment();window.closeAdventConfirmModal&&window.closeAdventConfirmModal();window.cancelManifestSelection&&window.cancelManifestSelection();window.closeSoulStateConfirmModal&&window.closeSoulStateConfirmModal();window.clearAllReadyBursts&&window.clearAllReadyBursts();window.BSUIBridge&&window.BSUIBridge.resetBridgeState&&window.BSUIBridge.resetBridgeState();window.syncOracleWindowsFromState&&window.syncOracleWindowsFromState();window.syncRevealWindowsFromState&&window.syncRevealWindowsFromState();
 const e=[],t=[];
 Object.values(gameState.cards).forEach(o=> {
 restoreTurnFront(o),delete o.braveHostId,delete o.braveOrder,delete o.adventHostId,delete o.adventOrder,document.getElementById(o.id)?.remove(),o.zone=`deck-${o.owner}`,o.x=0,o.y=0,o.rotation=0,o.battleState="",o.isFaceDown=!1,o.isSoulState=!1,o.cores=0,o.zOrder=zOrderCounter++,"p1"===o.owner?e.push(o.id):"p2"===o.owner&&t.push(o.id)
@@ -824,45 +860,45 @@ const r=resolveEffectCenterPoint(e),s=resolveEffectCenterPoint(t);
 if(!r||!s)return;
 const l=r.x,d=r.y,c=s.x,i=s.y,u=c-l,m=i-d,g= {
 life: {
-orbBg:"radial-gradient(circle at 30% 30%, #fef08a, #ef4444 60%, #991b1b)",orbBorder:"2px solid #ffffff",orbShadow:"0 0 24px 8px rgba(239, 68, 68, 0.95)",badgeBg:"rgba(127, 29, 29, 0.96)",badgeBorder:"2px solid #f87171",badgeColor:"#fef08a"
+orbBg:"radial-gradient(circle at 30% 30%, #fef08a, #ef4444 60%, #991b1b)",orbBorder:"2px solid #ffffff",orbShadow:"0 0 12px 3px rgba(239, 68, 68, 0.9)",badgeBg:"rgba(127, 29, 29, 0.96)",badgeBorder:"2px solid #f87171",badgeColor:"#fef08a"
 },cost: {
-orbBg:"radial-gradient(circle at 30% 30%, #ffffff, #38bdf8 55%, #0284c7)",orbBorder:"2px solid #ffffff",orbShadow:"0 0 24px 8px rgba(56, 189, 248, 0.98), 0 0 12px 2px rgba(255, 255, 255, 0.9)",badgeBg:"rgba(12, 74, 110, 0.96)",badgeBorder:"2px solid #38bdf8",badgeColor:"#ffffff"
+orbBg:"radial-gradient(circle at 30% 30%, #ffffff, #38bdf8 55%, #0284c7)",orbBorder:"2px solid #ffffff",orbShadow:"0 0 12px 3px rgba(56, 189, 248, 0.92)",badgeBg:"rgba(12, 74, 110, 0.96)",badgeBorder:"2px solid #38bdf8",badgeColor:"#ffffff"
 },redWhite: {
-orbBg:"radial-gradient(circle at 30% 30%, #ffffff, #f87171 45%, #dc2626)",orbBorder:"2px solid #ffffff",orbShadow:"0 0 24px 8px rgba(239, 68, 68, 0.98), 0 0 12px 2px rgba(255, 255, 255, 0.9)",badgeBg:"rgba(127, 29, 29, 0.96)",badgeBorder:"2px solid #f87171",badgeColor:"#ffffff"
+orbBg:"radial-gradient(circle at 30% 30%, #ffffff, #f87171 45%, #dc2626)",orbBorder:"2px solid #ffffff",orbShadow:"0 0 12px 3px rgba(239, 68, 68, 0.92)",badgeBg:"rgba(127, 29, 29, 0.96)",badgeBorder:"2px solid #f87171",badgeColor:"#ffffff"
 },refresh: {
-orbBg:"radial-gradient(circle at 30% 30%, #d1fae5, #10b981 60%, #047857)",orbBorder:"2px solid #ffffff",orbShadow:"0 0 24px 8px rgba(16, 185, 129, 0.95)",badgeBg:"rgba(6, 78, 59, 0.96)",badgeBorder:"2px solid #34d399",badgeColor:"#a7f3d0"
+orbBg:"radial-gradient(circle at 30% 30%, #d1fae5, #10b981 60%, #047857)",orbBorder:"2px solid #ffffff",orbShadow:"0 0 12px 3px rgba(16, 185, 129, 0.9)",badgeBg:"rgba(6, 78, 59, 0.96)",badgeBorder:"2px solid #34d399",badgeColor:"#a7f3d0"
 },soulP1: {
-orbBg:"radial-gradient(circle at 30% 30%, #fef08a, #ef4444 50%, #991b1b)",orbBorder:"2px solid #fef08a",orbShadow:"0 0 26px 9px rgba(239, 68, 68, 0.98), 0 0 14px 3px rgba(250, 204, 21, 0.9)",badgeBg:"rgba(127, 29, 29, 0.96)",badgeBorder:"2px solid #fca5a5",badgeColor:"#fef08a"
+orbBg:"radial-gradient(circle at 30% 30%, #fef08a, #ef4444 50%, #991b1b)",orbBorder:"2px solid #fef08a",orbShadow:"0 0 14px 4px rgba(239, 68, 68, 0.92)",badgeBg:"rgba(127, 29, 29, 0.96)",badgeBorder:"2px solid #fca5a5",badgeColor:"#fef08a"
 },soulP2: {
-orbBg:"radial-gradient(circle at 30% 30%, #fef08a, #ef4444 50%, #991b1b)",orbBorder:"2px solid #fef08a",orbShadow:"0 0 26px 9px rgba(239, 68, 68, 0.98), 0 0 14px 3px rgba(250, 204, 21, 0.9)",badgeBg:"rgba(127, 29, 29, 0.96)",badgeBorder:"2px solid #fca5a5",badgeColor:"#fef08a"
+orbBg:"radial-gradient(circle at 30% 30%, #fef08a, #ef4444 50%, #991b1b)",orbBorder:"2px solid #fef08a",orbShadow:"0 0 14px 4px rgba(239, 68, 68, 0.92)",badgeBg:"rgba(127, 29, 29, 0.96)",badgeBorder:"2px solid #fca5a5",badgeColor:"#fef08a"
 }
-},p=g[a]||g.cost,f=Math.min(Math.max(n,1),6);
+},p=g[a]||g.cost,f=Math.min(Math.max(n,1),5);
 for(let e=0;e<f;e++) {
 const t=document.createElement("div");
-t.className="core-fx-orb",t.style.background=p.orbBg,t.style.border=p.orbBorder,t.style.boxShadow=p.orbShadow,t.style.left=`${l}px`,t.style.top=`${d}px`,document.body.appendChild(t);
+t.className="core-fx-orb",t.style.background=p.orbBg,t.style.border=p.orbBorder,t.style.boxShadow=p.orbShadow,t.style.left=`${l}px`,t.style.top=`${d}px`,t.style.willChange="transform, opacity",document.body.appendChild(t);
 const o=(e%2==0?1:-1)*(18+6*e);
 t.animate([ {
-transform:"translate(-50%, -50%) scale(0.6)",opacity:.9
+transform:"translate3d(-50%, -50%, 0) scale(0.6)",opacity:.9
 }, {
-transform:`translate(calc(-50% + ${.5*u+o}px), calc(-50% + ${.5*m}px)) scale(1.65)`,opacity:1,offset:.5
+transform:`translate3d(calc(-50% + ${.5*u+o}px), calc(-50% + ${.5*m}px), 0) scale(1.55)`,opacity:1,offset:.5
 }, {
-transform:`translate(calc(-50% + ${u}px), calc(-50% + ${m}px)) scale(0.85)`,opacity:1
+transform:`translate3d(calc(-50% + ${u}px), calc(-50% + ${m}px), 0) scale(0.85)`,opacity:1
 }], {
-duration:420,delay:45*e,easing:"cubic-bezier(0.22, 1, 0.36, 1)",fill:"forwards"
+duration:380,delay:40*e,easing:"cubic-bezier(0.22, 1, 0.36, 1)",fill:"forwards"
 }).onfinish=()=>t.remove()
 }
 if(o) {
 const e=document.createElement("div");
-e.className="core-fx-badge",e.innerText=o,e.style.background=p.badgeBg,e.style.border=p.badgeBorder,e.style.color=p.badgeColor,e.style.left=`${Math.max(95,Math.min(window.innerWidth-95,(l+c)/2))}px`,e.style.top=`${Math.max(40,Math.min(window.innerHeight-40,(d+i)/2))}px`,document.body.appendChild(e),e.animate([ {
-transform:"translate(-50%, -50%) scale(0.5)",opacity:0
+e.className="core-fx-badge",e.innerText=o,e.style.background=p.badgeBg,e.style.border=p.badgeBorder,e.style.color=p.badgeColor,e.style.willChange="transform, opacity",e.style.left=`${Math.max(95,Math.min(window.innerWidth-95,(l+c)/2))}px`,e.style.top=`${Math.max(40,Math.min(window.innerHeight-40,(d+i)/2))}px`,document.body.appendChild(e),e.animate([ {
+transform:"translate3d(-50%, -50%, 0) scale(0.5)",opacity:0
 }, {
-transform:"translate(-50%, -85%) scale(1.18)",opacity:1,offset:.28
+transform:"translate3d(-50%, -85%, 0) scale(1.18)",opacity:1,offset:.28
 }, {
-transform:"translate(-50%, -115%) scale(1.05)",opacity:1,offset:.78
+transform:"translate3d(-50%, -115%, 0) scale(1.05)",opacity:1,offset:.78
 }, {
-transform:"translate(-50%, -145%) scale(0.9)",opacity:0
+transform:"translate3d(-50%, -145%, 0) scale(0.9)",opacity:0
 }], {
-duration:820,easing:"cubic-bezier(0.22, 1, 0.36, 1)",fill:"forwards"
+duration:780,easing:"cubic-bezier(0.22, 1, 0.36, 1)",fill:"forwards"
 }).onfinish=()=>e.remove()
 }
 }
@@ -963,13 +999,18 @@ y:Math.round(o+r*n),ry:Number(r.toFixed(4))
 }
 function refreshAllFieldCardsPosition() {
 const e=document.getElementById("field-p1"),t=document.getElementById("field-p2"),o=document.getElementById("section-main-p1"),a=document.getElementById("section-main-p2"),n=isTopOpponentField("field-p1"),r=isTopOpponentField("field-p2");
-e&&e.classList.toggle("opponent-field-top",n),t&&t.classList.toggle("opponent-field-top",r),o&&o.classList.toggle("opponent-main-area",n),a&&a.classList.toggle("opponent-main-area",r),Object.values(gameState.cards).forEach(e=> {
+e&&e.classList.toggle("opponent-field-top",n),t&&t.classList.toggle("opponent-field-top",r),o&&o.classList.toggle("opponent-main-area",n),a&&a.classList.toggle("opponent-main-area",r);
+const boundsCache={};
+Object.values(gameState.cards).forEach(e=> {
 if(e.zone&&e.zone.startsWith("field-")) {
 const t=document.getElementById(e.id);if(t) {
-const {
-spanX:o,spanY:a,minX:n,minY:r
-}
-=getFieldUsableBounds(e.zone);("number"!=typeof e.rx||isNaN(e.rx))&&(e.rx=Number(Math.max(0,Math.min(1,((e.x||40)-n)/o)).toFixed(4))),("number"!=typeof e.ry||isNaN(e.ry))&&(e.ry=Number(Math.max(0,Math.min(1,((e.y||40)-r)/a)).toFixed(4))),t.style.position="absolute",t.style.left=`${getVisualFieldX(e.zone,e.x||0,e.rx)}px`,t.style.top=`${getVisualFieldY(e.zone,e.y||0,e.ry)}px`,t.style.zIndex=String(e.zOrder||1)
+const b=boundsCache[e.zone]||(boundsCache[e.zone]=getFieldUsableBounds(e.zone)),{spanX:o,spanY:a,minX:n,minY:r}=b;
+("number"!=typeof e.rx||isNaN(e.rx))&&(e.rx=Number(Math.max(0,Math.min(1,((e.x||40)-n)/o)).toFixed(4))),("number"!=typeof e.ry||isNaN(e.ry))&&(e.ry=Number(Math.max(0,Math.min(1,((e.y||40)-r)/a)).toFixed(4)));
+const nx=`${getVisualFieldX(e.zone,e.x||0,e.rx)}px`,ny=`${getVisualFieldY(e.zone,e.y||0,e.ry)}px`,nz=String(e.zOrder||1);
+if(t.style.position!=="absolute")t.style.position="absolute";
+if(t.style.left!==nx)t.style.left=nx;
+if(t.style.top!==ny)t.style.top=ny;
+if(t.style.zIndex!==nz)t.style.zIndex=nz;
 }
 }
 })
@@ -1082,10 +1123,10 @@ catch(e) {
 if(a!==e.pointerId)return;const n=Math.hypot(e.clientX-l,e.clientY-d);if(!c&&n>6) {
 c=!0,draggedZoneCoreInfo= {
 player:t,place:o
-};const a=document.getElementById("core-drag-ghost");a&&(a.style.left=`${e.clientX}px`,a.style.top=`${e.clientY}px`,a.style.display="block")
+};bsShowDragGhost(document.getElementById("core-drag-ghost"),e.clientX,e.clientY)
 }
 if(c) {
-e.preventDefault();const t=document.getElementById("core-drag-ghost");t&&(t.style.left=`${e.clientX}px`,t.style.top=`${e.clientY}px`),document.querySelectorAll(".drag-over").forEach(e=>e.classList.remove("drag-over"));const o=document.elementFromPoint(e.clientX,e.clientY);if(!o)return;const a=o.closest(".card"),n=o.closest("#trash-core-box-p1, #trash-core-box-p2, #reserve-box-p1, #reserve-box-p2, #life-box-p1, #life-box-p2, #count-box-p1, #count-box-p2"),r=o.closest("#center-divider-hud-box, #center-core-spawner");a?a.classList.add("drag-over"):r?r.classList.add("drag-over"):n&&n.classList.add("drag-over")
+e.preventDefault();bsMoveDragGhost(document.getElementById("core-drag-ghost"),e.clientX,e.clientY,null,hit=>hit.closest(".card")||hit.closest("#center-divider-hud-box, #center-core-spawner")||hit.closest("#trash-core-box-p1, #trash-core-box-p2, #reserve-box-p1, #reserve-box-p2, #life-box-p1, #life-box-p2, #count-box-p1, #count-box-p2"))
 }
 });const i=t=> {
 if(a!==t.pointerId)return;try {
@@ -1093,7 +1134,7 @@ e.hasPointerCapture(t.pointerId)&&e.releasePointerCapture(t.pointerId)
 }
 catch(e) {
 }
-a=null;const o=document.getElementById("core-drag-ghost");if(o&&(o.style.display="none"),document.querySelectorAll(".drag-over").forEach(e=>e.classList.remove("drag-over")),c) {
+a=null;const o=document.getElementById("core-drag-ghost");if(o&&(o.style.display="none"),bsClearDragOver(),c) {
 c=!1;const e=draggedZoneCoreInfo;if(draggedZoneCoreInfo=null,"pointerup"===t.type&&e) {
 const o=document.elementFromPoint(t.clientX,t.clientY);if(!o)return;const a=o.closest(".card");if(a&&a.id)return void transferZoneCoreToTarget(e.player,e.place,"card",a.id);if(o.closest("#center-divider-hud-box, #center-core-spawner"))return void transferZoneCoreToTarget(e.player,e.place,"space",null);const n=o.closest("#trash-core-box-p1, #trash-core-box-p2, #reserve-box-p1, #reserve-box-p2, #life-box-p1, #life-box-p2, #count-box-p1, #count-box-p2");if(n) {
 const t=n.id.endsWith("p2")?"p2":"p1",o=n.id.startsWith("trash-core")?"trash":n.id.startsWith("reserve")?"reserve":n.id.startsWith("life")?"life":"count";transferZoneCoreToTarget(e.player,e.place,o,t)
@@ -1112,15 +1153,19 @@ const e=document.createElement("span");e.className="text-[10px] font-black text-
 })
 }
 function layoutCompactZones() {
+const plans=[];
 ["p1","p2"].forEach(e=> {
 ["god","openhand"].forEach(t=> {
-const o=document.getElementById(`zone-${t}-${e}`),a=[...o.querySelectorAll(":scope > .card")],n=Math.max(0,o.clientWidth-68),r=Math.max(12,Math.min("god"===t?26:16,n/Math.max(1,a.length-1)));a.forEach((e,t)=> {
-e.style.setProperty("--stack-x",6+t*r+"px")
+const o=document.getElementById(`zone-${t}-${e}`);if(!o)return;
+const a=[...o.querySelectorAll(":scope > .card")],n=Math.max(0,o.clientWidth-68),r=Math.max(12,Math.min("god"===t?26:16,n/Math.max(1,a.length-1)));
+plans.push([a,r]);
 })
-})
-})
+});
+plans.forEach(([a,r])=>{a.forEach((e,t)=>{const v=6+t*r+"px";if(e.style.getPropertyValue("--stack-x")!==v)e.style.setProperty("--stack-x",v)})})
 }
 function updateAllUI() {
+window._bsInUpdateAllUI=!0;
+try {
 BSHookRegistry.runBefore("ui:beforeUpdate");
 refreshFieldStats(),["p1_life","p1_reserve","p1_count","p1_trash_core","p2_life","p2_reserve","p2_count","p2_trash_core"].forEach(e=> {
 const t=document.getElementById("val_"+e);t&&String(t.innerText)!==String(gameState[e])&&(t.innerText=gameState[e])
@@ -1150,6 +1195,9 @@ const e=document.getElementById("section-main-p1"),t=document.getElementById("se
 }
 applyStickyHandUI(),updateHandOverlapLayout(),layoutCompactZones(),updatePlaymatResponsiveScale(),refreshAllFieldCardsPosition(),currentModalInfo&&renderZoneModalContent();
 BSHookRegistry.runAfter("ui:afterUpdate");
+} finally {
+window._bsInUpdateAllUI=!1;
+}
 }
 !function() {
 const e=document.getElementById("playmat-root");
@@ -1361,9 +1409,6 @@ const cp="p2_count"===e?"p2":"p1";
 playCountIncreaseAnimation(cp,n);
 const ts=Date.now();
 lastSeenActionEffectTime=ts,gameState.lastActionEffect={type:"countIncrease",player:cp,delta:n,timestamp:ts};
-if(!isSyncing&&window.BSGameBus&&typeof window.BSGameBus.emitAfter==="function") {
-window.BSGameBus.emitAfter("AFTER_OWN_COUNT_INCREASED",{owner:cp,delta:n});
-}
 }
 const t= {
 p1_reserve:"reserve-box-p1",p2_reserve:"reserve-box-p2",p1_trash_core:"trash-core-box-p1",p2_trash_core:"trash-core-box-p2",p1_life:"life-box-p1",p2_life:"life-box-p2"
@@ -1468,10 +1513,10 @@ catch(e) {
 }),e.addEventListener("pointermove",e=> {
 if(a!==e.pointerId)return;const o=t();if(o) {
 if(!s&&Math.hypot(e.clientX-n,e.clientY-r)>5) {
-s=!0,draggedSoulOwner=o,draggedCard=null,isDraggingCenterCore=!1,draggedZoneCoreInfo=null,draggedGodCoreCardId=null;const t=document.getElementById("core-drag-ghost");t&&(t.style.background="radial-gradient(circle at 35% 35%, #fecaca 0%, #ef4444 45%, #7f1d1d 100%)",t.style.filter="drop-shadow(0 0 12px rgba(239, 68, 68, 1))",t.style.left=`${e.clientX}px`,t.style.top=`${e.clientY}px`,t.style.display="block")
+s=!0,draggedSoulOwner=o,draggedCard=null,isDraggingCenterCore=!1,draggedZoneCoreInfo=null,draggedGodCoreCardId=null;const t=document.getElementById("core-drag-ghost");if(t){t.style.background="radial-gradient(circle at 35% 35%, #fecaca 0%, #ef4444 45%, #7f1d1d 100%)";bsShowDragGhost(t,e.clientX,e.clientY)}
 }
 if(s) {
-e.preventDefault();const t=document.getElementById("core-drag-ghost");t&&(t.style.left=`${e.clientX}px`,t.style.top=`${e.clientY}px`),document.querySelectorAll(".drag-over").forEach(e=>e.classList.remove("drag-over"));const a=document.elementFromPoint(e.clientX,e.clientY);if(!a)return;const n=a.closest(".card"),r=a.closest(`#trash-core-box-${o}, #reserve-box-${o}, #life-box-${o}, #count-box-${o}`);n?n.classList.add("drag-over"):r&&r.classList.add("drag-over")
+e.preventDefault();bsMoveDragGhost(document.getElementById("core-drag-ghost"),e.clientX,e.clientY,null,hit=>hit.closest(".card")||hit.closest(`#trash-core-box-${o}, #reserve-box-${o}, #life-box-${o}, #count-box-${o}`))
 }
 }
 });
@@ -1484,7 +1529,7 @@ catch(e) {
 }
 a=null;
 const r=document.getElementById("core-drag-ghost");
-r&&(r.style.display="none",r.style.background="",r.style.filter=""),document.querySelectorAll(".drag-over").forEach(e=>e.classList.remove("drag-over"));
+r&&(r.style.display="none",r.style.background="",r.style.filter=""),bsClearDragOver();
 const l=t();
 if(s) {
 if(s=!1,draggedSoulOwner=null,"pointerup"===n.type&&l) {
@@ -1712,10 +1757,10 @@ e.setPointerCapture(a.pointerId)
 }
 catch(e) {
 }
-t&&(t.style.left=`${a.clientX}px`,t.style.top=`${a.clientY}px`,t.style.display="block")
+bsShowDragGhost(t,a.clientX,a.clientY)
 }
 }),e.addEventListener("pointermove",e=> {
-if(o!==e.pointerId||!isDraggingCenterCore)return;e.preventDefault(),t&&(t.style.left=`${e.clientX}px`,t.style.top=`${e.clientY}px`),document.querySelectorAll(".drag-over").forEach(e=>e.classList.remove("drag-over"));const a=document.elementFromPoint(e.clientX,e.clientY);if(!a)return;const n=a.closest(".card"),r=a.closest("#trash-core-box-p1, #trash-core-box-p2, #reserve-box-p1, #reserve-box-p2, #life-box-p1, #life-box-p2, #count-box-p1, #count-box-p2");n?n.classList.add("drag-over"):r&&r.classList.add("drag-over")
+if(o!==e.pointerId||!isDraggingCenterCore)return;e.preventDefault();bsMoveDragGhost(t,e.clientX,e.clientY,null,hit=>hit.closest(".card")||hit.closest("#trash-core-box-p1, #trash-core-box-p2, #reserve-box-p1, #reserve-box-p2, #life-box-p1, #life-box-p2, #count-box-p1, #count-box-p2"))
 });
 const a=a=> {
 if(o===a.pointerId) {
@@ -1724,7 +1769,7 @@ e.hasPointerCapture(a.pointerId)&&e.releasePointerCapture(a.pointerId)
 }
 catch(e) {
 }
-if(o=null,isDraggingCenterCore=!1,t&&(t.style.display="none"),document.querySelectorAll(".drag-over").forEach(e=>e.classList.remove("drag-over")),"pointerup"===a.type) {
+if(o=null,isDraggingCenterCore=!1,t&&(t.style.display="none"),bsClearDragOver(),"pointerup"===a.type) {
 const e=document.elementFromPoint(a.clientX,a.clientY);
 if(!e)return;
 const t=e.closest(".card");
@@ -2506,27 +2551,39 @@ const activeTurn=gameState.activeTurnPlayer||"p1";
 const ab=gameState.activeBattle;
 if(t) {
 const canCombat = typeof window.isCombatEligibleCard === "function" ? window.isCombatEligibleCard(o) : true;
-const effRot = window.BSComputedState?.getEffectiveCard?.(o);
+const useV2Bridge = Boolean(window.BSUIBridge);
+const effRot = useV2Bridge ? window.BSUIBridge.getEffectiveCardStats?.(o) : window.BSComputedState?.getEffectiveCard?.(o);
+const canBlockExh = Boolean(effRot?.restrictions?.canBlockExhausted ?? effRot?.canBlockExhausted);
+const cantAtkOrBlk = Boolean(effRot?.restrictions?.cantAttackOrBlock ?? effRot?.cantAttackOrBlock);
+const cantBlk = Boolean(effRot?.restrictions?.cantBlock ?? effRot?.cantBlock);
+const cantAtk = Boolean(effRot?.restrictions?.cantAttack ?? effRot?.cantAttack);
+const atkCardRef = ab?.attackerId ? gameState.cards[ab.attackerId] : null;
+const atkEffRot = atkCardRef ? (useV2Bridge ? window.BSUIBridge.getEffectiveCardStats?.(atkCardRef) : window.BSComputedState?.getEffectiveCard?.(atkCardRef)) : null;
+const atkUnblockable = Boolean(atkEffRot?.restrictions?.unblockable ?? atkEffRot?.unblockable);
+
 if(curPh==="ATTACK" && deg===0 && o.owner===activeTurn && !ab && canCombat) {
-if(effRot?.cantAttackOrBlock) {
+if(cantAtkOrBlk || cantAtk) {
 if(typeof showNotice==="function") showNotice("🚫 受到場上效果限制：此卡目前不可進行攻擊！");
 return;
 }
+if(!useV2Bridge) {
 o.rotation=90;
 o.battleState="attacking";
+}
 if(typeof window.declareAttackBattle==="function") window.declareAttackBattle(o.id);
-} else if(curPh==="ATTACK" && (deg===0 || (deg===90 && effRot?.canBlockExhausted)) && ab && ab.status==="DECLARE" && o.owner===ab.defenderOwner && canCombat) {
-if(effRot?.cantAttackOrBlock || effRot?.cantBlock) {
+} else if(curPh==="ATTACK" && (deg===0 || (deg===90 && canBlockExh)) && ab && (ab.step==="BLOCK_DECLARE" || (!useV2Bridge && ab.status==="DECLARE")) && o.owner===ab.defenderOwner && canCombat) {
+if(cantAtkOrBlk || cantBlk) {
 if(typeof showNotice==="function") showNotice("🚫 受到場上效果限制：此卡目前不可進行防禦！");
 return;
 }
-const atkC = ab.attackerId ? gameState.cards[ab.attackerId] : null;
-if(atkC && window.BSComputedState?.getEffectiveCard?.(atkC)?.unblockable) {
+if(atkUnblockable) {
 if(typeof showNotice==="function") showNotice("🚫 攻擊中的 Spirit 受到效果影響：不可被防禦！");
 return;
 }
+if(!useV2Bridge) {
 o.rotation=90;
 o.battleState="blocking";
+}
 if(typeof window.selectBattleBlocker==="function") window.selectBattleBlocker(o.id);
 } else if(deg===90 && ab && (ab.attackerId===o.id || ab.blockerId===o.id)) {
 if(typeof window.pulseBattleHud==="function") window.pulseBattleHud();
@@ -2550,6 +2607,10 @@ if(typeof window.cancelActiveBattle==="function") window.cancelActiveBattle();
 return;
 }
 if(ab && ab.blockerId===o.id) {
+if(window.BSUIBridge) {
+if(typeof showNotice==="function") showNotice("⚠️ 自動規則模式下防禦已宣告，不可重選防禦者");
+return;
+}
 if(typeof window.reselectBattleBlocker==="function") window.reselectBattleBlocker();
 return;
 }
@@ -2566,26 +2627,34 @@ a&&applyCardVisualState(o,a),updateAllUI(),updateRoomState()
 function playCardFlip3DAnimation(e,t=null) {
 const o=document.getElementById(e),a=gameState.cards[e];
 if(!o||!a)return void(t&&t());
-const n=a.zone&&(a.zone.startsWith("field-")||a.zone.startsWith("zone-god-")),r=a.zone&&a.zone.startsWith("hand-")&&!o.closest(".opponent-hand"),s=n&&a.rotation||0,l=r&&(o.matches(":hover")||o.classList.contains("hand-card-popped")),d=l?"translateY(-48px) ":n&&s?`rotate(${s}deg) `:"",c=l?1.14:1.12,i=l?1.06:1;
+if(o._bsFlipAnim1){try{o._bsFlipAnim1.cancel()}catch(_){}}
+if(o._bsFlipAnim2){try{o._bsFlipAnim2.cancel()}catch(_){}}
+const preImg=!a.isFaceDown?(resolveTurnImage(a)||a.imgBase64||cardImageCache[e]):null;
+if(preImg&&!a._bsPreloaded){const im=new Image();im.src=preImg;a._bsPreloaded=!0;}
+const n=a.zone&&(a.zone.startsWith("field-")||a.zone.startsWith("zone-god-")),r=a.zone&&a.zone.startsWith("hand-")&&!o.closest(".opponent-hand"),s=n&&a.rotation||0,l=r&&(o.matches(":hover")||o.classList.contains("hand-card-popped")),d=l?"translate3d(0,-48px,0) ":n&&s?`translateZ(0) rotate(${s}deg) `:"translateZ(0) ",c=l?1.14:1.12,i=l?1.06:1;
 o.classList.add("is-flipping");
 const u=o.animate([ {
 transform:`${d}perspective(800px) rotateY(0deg) scale(${i})`
 }, {
 transform:`${d}perspective(800px) rotateY(90deg) scale(${c})`
 }], {
-duration:135,easing:"cubic-bezier(0.4, 0, 0.85, 0.65)",fill:"forwards"
+duration:130,easing:"cubic-bezier(0.4, 0, 0.85, 0.65)",fill:"forwards"
 });
+o._bsFlipAnim1=u;
 u.onfinish=()=> {
+if(o._bsFlipAnim1!==u)return;
 t?t():applyCardVisualState(a,o);
-const e=o.animate([ {
+const v=o.animate([ {
 transform:`${d}perspective(800px) rotateY(-90deg) scale(${c})`
 }, {
 transform:`${d}perspective(800px) rotateY(0deg) scale(${i})`
 }], {
-duration:185,easing:"cubic-bezier(0.16, 1, 0.3, 1)",fill:"forwards"
+duration:175,easing:"cubic-bezier(0.16, 1, 0.3, 1)",fill:"forwards"
 });
-e.onfinish=()=> {
-u.cancel(),e.cancel(),o.classList.remove("is-flipping"),applyCardVisualState(a,o)
+o._bsFlipAnim2=v;
+v.onfinish=()=> {
+if(o._bsFlipAnim2!==v)return;
+o._bsFlipAnim1=null,o._bsFlipAnim2=null,u.cancel(),v.cancel(),o.classList.remove("is-flipping"),applyCardVisualState(a,o)
 }
 }
 }
@@ -2650,10 +2719,10 @@ if(d!==t.pointerId)return;
 const o=gameState.cards[e.id];
 if(!coreHasDragged&&(o?.cores||0)>0&&Math.hypot(t.clientX-coreTapX,t.clientY-coreTapY)>6) {
 coreHasDragged=!0,draggedGodCoreCardId=e.id;
-const a=document.getElementById("core-drag-ghost");a&&(a.style.left=`${t.clientX}px`,a.style.top=`${t.clientY}px`,a.style.display="block")
+bsShowDragGhost(document.getElementById("core-drag-ghost"),t.clientX,t.clientY)
 }
 if(!coreHasDragged||!draggedGodCoreCardId)return;
-t.preventDefault(),t.stopPropagation();const a=document.getElementById("core-drag-ghost");a&&(a.style.left=`${t.clientX}px`,a.style.top=`${t.clientY}px`),document.querySelectorAll(".drag-over").forEach(e=>e.classList.remove("drag-over"));const n=document.elementFromPoint(t.clientX,t.clientY);if(!n)return;const s=n.closest(".card"),l=n.closest("#trash-core-box-p1, #trash-core-box-p2, #reserve-box-p1, #reserve-box-p2, #life-box-p1, #life-box-p2, #count-box-p1, #count-box-p2"),c=n.closest("#center-divider-hud-box, #center-core-spawner");s&&s.id!==draggedGodCoreCardId?s.classList.add("drag-over"):c?c.classList.add("drag-over"):l&&l.classList.add("drag-over")
+t.preventDefault(),t.stopPropagation();bsMoveDragGhost(document.getElementById("core-drag-ghost"),t.clientX,t.clientY,null,hit=>{const s=hit.closest(".card");if(s&&s.id!==draggedGodCoreCardId)return s;return hit.closest("#center-divider-hud-box, #center-core-spawner")||hit.closest("#trash-core-box-p1, #trash-core-box-p2, #reserve-box-p1, #reserve-box-p2, #life-box-p1, #life-box-p2, #count-box-p1, #count-box-p2")})
 });
 const c=t=> {
 if(d!==t.pointerId)return;
@@ -2668,7 +2737,7 @@ coreHasDragged=!1;
 const a=draggedGodCoreCardId;
 draggedGodCoreCardId=null;
 const o=document.getElementById("core-drag-ghost");
-if(o&&(o.style.display="none"),document.querySelectorAll(".drag-over").forEach(e=>e.classList.remove("drag-over")),!wasDrag) {
+if(o&&(o.style.display="none"),bsClearDragOver(),!wasDrag) {
 if("pointerup"===t.type)moveOneCardCoreToReserve(e.id);
 return
 }
@@ -2778,15 +2847,11 @@ hideCardPreview(),draggedCard=e,draggedSoulOwner=null,t.style.opacity="0.4";
 const n=document.getElementById("touch-drag-ghost");
 if(!n)return;
 const r=gameState.cards[e],s=r?.imgBase64||cardImageCache[e]||"";
-n.style.backgroundImage=r&&!r.isFaceDown&&s?`url(${s})`:"none",n.style.transform=`translate(-50%, -50%) scale(${(1.06*boardScale).toFixed(3)})`,n.style.left=`${o}px`,n.style.top=`${a}px`,n.style.display="block"
+n.style.backgroundImage=r&&!r.isFaceDown&&s?`url(${s})`:"none";
+bsShowDragGhost(n,o,a,(1.06*boardScale).toFixed(3))
 }
 function moveTouchCardDrag(e,t) {
-const o=document.getElementById("touch-drag-ghost");
-o&&(o.style.left=`${e}px`,o.style.top=`${t}px`),document.querySelectorAll(".drag-over").forEach(e=>e.classList.remove("drag-over"));
-const a=document.elementFromPoint(e,t);
-if(!a)return;
-const n=a.closest(".god-zone-wrapper")||a.closest(".openhand-zone-wrapper")||a.closest("#exclude-card-box-p1, #exclude-card-box-p2")||a.closest("#deck-box-p1, #deck-box-p2")||a.closest(".zone")||a.closest(".hand-panel");
-n&&n.classList.add("drag-over")
+bsMoveDragGhost(document.getElementById("touch-drag-ghost"),e,t,(1.06*boardScale).toFixed(3),a=>a.closest(".god-zone-wrapper")||a.closest(".openhand-zone-wrapper")||a.closest("#exclude-card-box-p1, #exclude-card-box-p2")||a.closest("#deck-box-p1, #deck-box-p2")||a.closest(".zone")||a.closest(".hand-panel"))
 }
 function endTouchCardDrag(e,t,o) {
 resetAllTouchDragState();
@@ -3127,7 +3192,7 @@ catch(e) {
 if(o===t.pointerId) {
 if(!r&&Math.hypot(t.clientX-a,t.clientY-n)>6) {
 const o=gameState[`${e}Deck`];if(!o||0===o.length)return;r=!0,s=o[0];const a=gameState.cards[s];a&&(a.isFaceDown=!1),draggedCard=s;const n=document.getElementById("touch-drag-ghost");if(n) {
-const e=a?.imgBase64||cardImageCache[s]||"";n.style.backgroundImage=e?`url(${e})`:"none",n.style.left=`${t.clientX}px`,n.style.top=`${t.clientY}px`,n.style.display="block"
+const e=a?.imgBase64||cardImageCache[s]||"";n.style.backgroundImage=e?`url(${e})`:"none";bsShowDragGhost(n,t.clientX,t.clientY,(1.06*boardScale).toFixed(3))
 }
 }
 r&&(t.preventDefault(),moveTouchCardDrag(t.clientX,t.clientY))
@@ -3501,9 +3566,13 @@ let o=t.querySelector(".card-level-badge");
 const a=e.braveHostId||e.isFaceDown||!e.zone?.startsWith("field-")&&!e.zone?.startsWith("zone-god-")?null:lookupCatalog(e),lvArr=Array.isArray(a?.levels)?a.levels:[];
 if(!lvArr.length)return void o?.remove();
 const n=gameState[e.owner+"_count"]||0,r=getDisplayedCardCoreCount(e),s=lvArr.filter(e=>null!=e.count?n>=e.count:r>=e.core).sort((e,t)=>t.level-e.level)[0];
+const created=!o;
 o||(o=document.createElement("span"),o.className="card-level-badge",t.append(o));
 const l=s?s.bp+(a.oc&&n>=a.oc.count?a.oc.bp:0)+(typeof braveBonusFor==="function"?braveBonusFor(e):0):0;
-o.textContent=s?"Lv"+s.level+(l?" / BP "+l:""):"Lv —",positionCardOverlays(e,t)
+const nextTxt=s?"Lv"+s.level+(l?" / BP "+l:""):"Lv —";
+const ovKey=`${e.zone||""}|${e.rotation||0}|${deviceMode}`;
+if(o.textContent!==nextTxt)o.textContent=nextTxt;
+if(created||t.dataset.bsOvKey!==ovKey){t.dataset.bsOvKey=ovKey;positionCardOverlays(e,t);}
 }
 function refreshFieldStats() {
 Object.values(gameState.cards).forEach(e=> {

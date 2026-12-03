@@ -807,7 +807,7 @@ color:#f4dfb0;
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="js/bs_core.js?v=7.8.3"></script>
+<script src="js/bs_core.js?v=8.0.0"></script>
 <script type="module">
 import {
 initializeApp,
@@ -3480,12 +3480,6 @@ hideCardPreview();
 updateAllUI();
 announceCardFlash(card.id,['#ffffff']);
 updateRoomState();
-if (isSummon && !(window.isFullManualMode && window.isFullManualMode()) && typeof window.checkFieldSummonOracle === "function") {
-setTimeout(() => window.checkFieldSummonOracle(card.owner, card), 120);
-}
-if (isSummon && !(window.isFullManualMode && window.isFullManualMode()) && typeof window.triggerCardEffects === "function") {
-setTimeout(() => window.triggerCardEffects(card.id, "ON_SUMMON"), 260);
-}
 return true;
 }
 function combineBrave(cardId, hostId) {
@@ -3607,9 +3601,9 @@ BSHookRegistry.register("ui:afterUpdate", () => {
 layoutBraves();
 }, { id: "brave:afterUpdate", priority: 10 });
 const baseRefreshPositions = refreshAllFieldCardsPosition;
-refreshAllFieldCardsPosition = function () { baseRefreshPositions(); layoutBraves(); };
+refreshAllFieldCardsPosition = function () { baseRefreshPositions(); if (!window._bsInUpdateAllUI) layoutBraves(); };
 const baseLayoutCompactZones = layoutCompactZones;
-layoutCompactZones = function () { baseLayoutCompactZones(); layoutBraves(); };
+layoutCompactZones = function () { baseLayoutCompactZones(); if (!window._bsInUpdateAllUI) layoutBraves(); };
 const baseRotateCard = rotateCardBySide;
 rotateCardBySide = function (...args) { baseRotateCard(...args); layoutBraves(); };
 const baseEndTouchCardDrag = endTouchCardDrag;
@@ -3866,14 +3860,6 @@ gameState.lastActionEffect={type:'cardFlash',cardId:id,colors,timestamp};
 lastSeenActionEffectTime=timestamp;
 playCardAttributeFlash(id,colors);
 }
-const applyStateBeforeCardFlash=window.applyGameState;
-window.applyGameState=function(state) {
-const previous=gameState.lastActionEffect?.timestamp;
-applyStateBeforeCardFlash(state);
-const effect=state?.lastActionEffect;
-if(effect?.type==='cardFlash'&&effect.timestamp!==previous&&Array.isArray(effect.colors))
-playCardAttributeFlash(effect.cardId,effect.colors.filter(c=>/^#[a-f0-9]{6}$/i.test(c)).slice(0,6));
-};
 const compactLayoutBeforeRepairs=layoutCompactZones;
 layoutCompactZones=function() {
 compactLayoutBeforeRepairs();
@@ -4525,9 +4511,6 @@ const colors = typeof attributeFlashColors === "function"
 : ["#ffffff"];
 announceAdventExplosion(card.id, colors);
 updateRoomState();
-if (typeof window.triggerCardEffects === "function" && !window.__bsSandboxSilent && !(window.isFullManualMode && window.isFullManualMode())) {
-setTimeout(() => window.triggerCardEffects(card.id, "ON_ADVENT"), 340);
-}
 return true;
 }
 window.performAdvent = performAdvent;
@@ -4686,7 +4669,7 @@ layoutAdvents();
 const baseRefreshPosForAdvent = refreshAllFieldCardsPosition;
 refreshAllFieldCardsPosition = function () {
 baseRefreshPosForAdvent();
-layoutAdvents();
+if (!window._bsInUpdateAllUI) layoutAdvents();
 };
 const baseRotateForAdvent = rotateCardBySide;
 rotateCardBySide = function (...args) {
@@ -4767,28 +4750,6 @@ c.adventOrder = local.adventOrder || 0;
 return payload;
 };
 window.buildStatePayload = buildStatePayload;
-const baseApplyStateForAdvent = window.applyGameState;
-window.applyGameState = function (state) {
-const prevEffectTime = gameState.lastActionEffect?.timestamp;
-baseApplyStateForAdvent(state);
-if (Array.isArray(state?.cards)) {
-state.cards.forEach(c => {
-if (gameState.cards[c.id]) {
-gameState.cards[c.id].adventHostId = c.adventHostId || null;
-gameState.cards[c.id].adventOrder = c.adventOrder || 0;
-}
-});
-}
-layoutAdvents();
-refreshFieldStats();
-const effect = state?.lastActionEffect;
-if (effect?.type === "adventExplosion" && effect.timestamp !== prevEffectTime && Array.isArray(effect.colors)) {
-playAdventExplosionEffect(
-effect.cardId,
-effect.colors.filter(c => /^#[a-f0-9]{6}$/i.test(c)).slice(0, 6)
-);
-}
-};
 })();
 </script>
 <style>
@@ -5289,36 +5250,11 @@ payload.turnCount = Math.max(1, parseInt(gameState.turnCount, 10) || 1);
 return payload;
 };
 window.buildStatePayload = buildStatePayload;
-const baseApplyStateForGod = window.applyGameState;
-window.applyGameState = function (state) {
-const prevTime = gameState.lastActionEffect?.timestamp;
-if (typeof state?.turnCount === "number" && state.turnCount >= 1) {
-gameState.turnCount = state.turnCount;
-}
-baseApplyStateForGod(state);
-updateTurnCounterUI();
-const effect = state?.lastActionEffect;
-if (!effect || effect.timestamp === prevTime) return;
-if (effect.type === "godSacredDeploy" && Array.isArray(effect.colors)) {
-playGrandwalkerSacredEffect(
-effect.cardId,
-effect.colors.filter(c => /^#[a-f0-9]{6}$/i.test(c)).slice(0, 6)
-);
-} else if (effect.type === "godSkillSpend" && effect.cardId) {
-const el = document.getElementById(effect.cardId);
-const spawner = document.getElementById("center-core-spawner");
-if (el && spawner) {
-playCoreTransferAnimation(el, spawner, `✨ ${effect.skillName || "技"} (-${effect.cost} CORE ➔ 空間)`, "cost", effect.cost || 1);
-}
-} else if (effect.type === "endTurnBanner" && effect.targetPlayer) {
-playYourTurnHighlight(effect.targetPlayer, effect.turnCount || gameState.turnCount);
-}
-};
 updateTurnCounterUI();
 })();
 </script>
 <style>
-#preview-manifest-btn{border:1px solid #b09466;background:#14110eed;color:#e0b25b;padding:7px 18px;margin-top:7px;border-radius:3px;cursor:pointer;pointer-events:auto;white-space:nowrap}#preview-manifest-btn.manifest-disabled{opacity:0.45}body:not(.mobile-mode) #preview-manifest-btn{display:none !important}.mini-translation-source.has-manifest:not(.has-turn) > .mini-translate-btn:not(.mini-manifest-btn){transform:translate(-50%,-50%) rotate(var(--card-ui-rotation,0deg)) translate(-26px,calc(-1 * var(--card-ui-edge,70px) - 14px))}.mini-translation-source.has-manifest:not(.has-turn) > .mini-manifest-btn{transform:translate(-50%,-50%) rotate(var(--card-ui-rotation,0deg)) translate(26px,calc(-1 * var(--card-ui-edge,70px) - 14px))}.mini-translation-source.has-manifest.has-turn > .mini-translate-btn:not(.mini-turn-btn):not(.mini-manifest-btn){transform:translate(-50%,-50%) rotate(var(--card-ui-rotation,0deg)) translate(-52px,calc(-1 * var(--card-ui-edge,70px) - 14px))}.mini-translation-source.has-manifest.has-turn > .mini-turn-btn{transform:translate(-50%,-50%) rotate(var(--card-ui-rotation,0deg)) translate(0px,calc(-1 * var(--card-ui-edge,70px) - 14px))}.mini-translation-source.has-manifest.has-turn > .mini-manifest-btn{transform:translate(-50%,-50%) rotate(var(--card-ui-rotation,0deg)) translate(52px,calc(-1 * var(--card-ui-edge,70px) - 14px))}.mini-manifest-btn.manifest-disabled{opacity:0.45}@keyframes manifestGodGlowPulse{0%,100%{box-shadow:0 0 18px 5px rgba(250,204,21,0.95),0 0 34px 10px rgba(245,158,11,0.7),inset 0 0 14px rgba(254,240,138,0.75);transform:scale(1.04)}50%{box-shadow:0 0 28px 9px rgba(254,240,138,1),0 0 46px 14px rgba(234,179,8,0.9),inset 0 0 20px rgba(255,255,255,0.85);transform:scale(1.09)}}.card.manifest-god-candidate{border:2px solid #fef08a !important;cursor:pointer !important;z-index:900 !important;animation:manifestGodGlowPulse 1s infinite ease-in-out !important}#manifest-select-banner{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:12600;display:flex;align-items:center;gap:12px;background:rgba(10,9,8,0.96);border:1.5px solid #facc15;box-shadow:0 10px 35px rgba(0,0,0,0.95),0 0 22px rgba(250,204,21,0.55);color:#fef08a;padding:8px 16px;border-radius:3px;font-size:12px;font-weight:800;letter-spacing:0.08em;max-width:94vw}#manifest-select-banner.hidden{display:none !important}#manifest-select-cancel{border:1px solid #b09466;background:#1a1714;color:#dcd6cc;padding:3px 10px;border-radius:2px;font-size:11px;cursor:pointer;white-space:nowrap}#manifest-select-cancel:hover{background:#c8aa76;color:#090807}
+#preview-manifest-btn{border:1px solid #b09466;background:#14110eed;color:#e0b25b;padding:7px 18px;margin-top:7px;border-radius:3px;cursor:pointer;pointer-events:auto;white-space:nowrap}#preview-manifest-btn.manifest-disabled{opacity:0.45}body:not(.mobile-mode) #preview-manifest-btn{display:none !important}.mini-translation-source.has-manifest:not(.has-turn) > .mini-translate-btn:not(.mini-manifest-btn){transform:translate(-50%,-50%) rotate(var(--card-ui-rotation,0deg)) translate(-26px,calc(-1 * var(--card-ui-edge,70px) - 14px))}.mini-translation-source.has-manifest:not(.has-turn) > .mini-manifest-btn{transform:translate(-50%,-50%) rotate(var(--card-ui-rotation,0deg)) translate(26px,calc(-1 * var(--card-ui-edge,70px) - 14px))}.mini-translation-source.has-manifest.has-turn > .mini-translate-btn:not(.mini-turn-btn):not(.mini-manifest-btn){transform:translate(-50%,-50%) rotate(var(--card-ui-rotation,0deg)) translate(-52px,calc(-1 * var(--card-ui-edge,70px) - 14px))}.mini-translation-source.has-manifest.has-turn > .mini-turn-btn{transform:translate(-50%,-50%) rotate(var(--card-ui-rotation,0deg)) translate(0px,calc(-1 * var(--card-ui-edge,70px) - 14px))}.mini-translation-source.has-manifest.has-turn > .mini-manifest-btn{transform:translate(-50%,-50%) rotate(var(--card-ui-rotation,0deg)) translate(52px,calc(-1 * var(--card-ui-edge,70px) - 14px))}.mini-manifest-btn.manifest-disabled{opacity:0.45}@keyframes manifestGodGlowPulse{0%,100%{transform:translateZ(0) scale(1.03);opacity:1}50%{transform:translateZ(0) scale(1.07);opacity:0.94}}.card.manifest-god-candidate{border:2px solid #fef08a !important;box-shadow:0 0 18px 5px rgba(250,204,21,0.92),0 0 30px 8px rgba(245,158,11,0.65) !important;cursor:pointer !important;z-index:900 !important;will-change:transform,opacity;animation:manifestGodGlowPulse 1s infinite ease-in-out !important}#manifest-select-banner{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:12600;display:flex;align-items:center;gap:12px;background:rgba(10,9,8,0.96);border:1.5px solid #facc15;box-shadow:0 10px 35px rgba(0,0,0,0.95),0 0 22px rgba(250,204,21,0.55);color:#fef08a;padding:8px 16px;border-radius:3px;font-size:12px;font-weight:800;letter-spacing:0.08em;max-width:94vw}#manifest-select-banner.hidden{display:none !important}#manifest-select-cancel{border:1px solid #b09466;background:#1a1714;color:#dcd6cc;padding:3px 10px;border-radius:2px;font-size:11px;cursor:pointer;white-space:nowrap}#manifest-select-cancel:hover{background:#c8aa76;color:#090807}
 </style>
 <div id="manifest-select-banner" class="hidden" role="status" aria-live="polite">
 <span id="manifest-select-text">✨ 顕現：請點擊發光的創界神支付 1 個 Core</span>
@@ -5961,19 +5897,6 @@ document.getElementById(id)?.classList.add("manifest-god-candidate");
 });
 }
 }, { id: "manifest:afterUpdate", priority: 30 });
-const baseApplyStateForManifest = window.applyGameState;
-window.applyGameState = function (state) {
-const prevTime = gameState.lastActionEffect?.timestamp;
-baseApplyStateForManifest(state);
-const effect = state?.lastActionEffect;
-if (effect?.type === "manifestCrossStar" && effect.timestamp !== prevTime && Array.isArray(effect.colors)) {
-playManifestCrossStarEffect(
-effect.cardId,
-effect.colors.filter(c => /^#[a-f0-9]{6}$/i.test(c)).slice(0, 6),
-effect.godCardId || null
-);
-}
-};
 })();
 </script>
 <style>
@@ -7087,7 +7010,7 @@ ensureFieldSymbolBars();
 const baseRefreshStatsForSym = refreshFieldStats;
 refreshFieldStats = function () {
 baseRefreshStatsForSym();
-ensureFieldSymbolBars();
+if (!window._bsInUpdateAllUI) ensureFieldSymbolBars();
 };
 window.getCardSymbolColorSet = function (card) {
 const colors = new Set();
@@ -7146,7 +7069,7 @@ ensureFieldSymbolBars();
 })();
 </script>
 <style>
-#preview-magic-use-btn{border:1px solid #b09466;background:#14110eed;color:#e0b25b;padding:7px 18px;margin-top:7px;border-radius:3px;cursor:pointer;font-weight:700}#preview-magic-use-btn.magic-disabled,.mini-magic-use-btn.magic-disabled{opacity:0.45 !important;cursor:not-allowed !important;filter:grayscale(0.35)}body:not(.mobile-mode) #preview-magic-use-btn{display:none !important}.mini-translation-source.has-magic-use:not(.has-turn) > .mini-translate-btn:not(.mini-magic-use-btn){transform:translate(-50%,-50%) rotate(var(--card-ui-rotation,0deg)) translate(-26px,calc(-1 * var(--card-ui-edge,70px) - 14px))}.mini-translation-source.has-magic-use:not(.has-turn) > .mini-magic-use-btn{transform:translate(-50%,-50%) rotate(var(--card-ui-rotation,0deg)) translate(26px,calc(-1 * var(--card-ui-edge,70px) - 14px))}@keyframes magicCandidatePulse{0%,100%{box-shadow:0 0 14px 4px rgba(56,189,248,0.95),0 0 28px 8px rgba(250,204,21,0.55);border-color:#fde047}50%{box-shadow:0 0 24px 8px rgba(56,189,248,1),0 0 42px 14px rgba(250,204,21,0.85);border-color:#ffffff}}.card.magic-pay-candidate{animation:magicCandidatePulse 1.05s infinite ease-in-out !important;cursor:pointer !important;z-index:980 !important}.magic-cancel-bar{pointer-events:auto;position:absolute;top:calc(100% + 18px);left:50%;transform:translateX(-50%);z-index:95;display:inline-flex;align-items:center;gap:10px;padding:5px 14px;border-radius:3px;background:rgba(10,9,8,0.92);border:1px solid #facc15;box-shadow:0 6px 24px rgba(0,0,0,0.9),0 0 18px rgba(250,204,21,0.45);white-space:nowrap}.magic-cancel-bar.hidden{display:none !important}.magic-cancel-btn{border:1px solid rgba(248,113,113,0.85);background:rgba(153,27,27,0.88);color:#ffffff;padding:3px 10px;border-radius:2px;font-size:11px;font-weight:900;cursor:pointer;transition:background-color 0.15s ease,transform 0.12s ease}.magic-cancel-btn:hover{background:#ef4444;transform:scale(1.04)}
+#preview-magic-use-btn{border:1px solid #b09466;background:#14110eed;color:#e0b25b;padding:7px 18px;margin-top:7px;border-radius:3px;cursor:pointer;font-weight:700}#preview-magic-use-btn.magic-disabled,.mini-magic-use-btn.magic-disabled{opacity:0.45 !important;cursor:not-allowed !important;filter:grayscale(0.35)}body:not(.mobile-mode) #preview-magic-use-btn{display:none !important}.mini-translation-source.has-magic-use:not(.has-turn) > .mini-translate-btn:not(.mini-magic-use-btn){transform:translate(-50%,-50%) rotate(var(--card-ui-rotation,0deg)) translate(-26px,calc(-1 * var(--card-ui-edge,70px) - 14px))}.mini-translation-source.has-magic-use:not(.has-turn) > .mini-magic-use-btn{transform:translate(-50%,-50%) rotate(var(--card-ui-rotation,0deg)) translate(26px,calc(-1 * var(--card-ui-edge,70px) - 14px))}@keyframes magicCandidatePulse{0%,100%{transform:translateZ(0) scale(1);opacity:1}50%{transform:translateZ(0) scale(1.035);opacity:0.92}}.card.magic-pay-candidate{border-color:#fde047 !important;box-shadow:0 0 16px 5px rgba(56,189,248,0.95),0 0 28px 8px rgba(250,204,21,0.6) !important;will-change:transform,opacity;animation:magicCandidatePulse 1.05s infinite ease-in-out !important;cursor:pointer !important;z-index:980 !important}.magic-cancel-bar{pointer-events:auto;position:absolute;top:calc(100% + 18px);left:50%;transform:translateX(-50%);z-index:95;display:inline-flex;align-items:center;gap:10px;padding:5px 14px;border-radius:3px;background:rgba(10,9,8,0.92);border:1px solid #facc15;box-shadow:0 6px 24px rgba(0,0,0,0.9),0 0 18px rgba(250,204,21,0.45);white-space:nowrap}.magic-cancel-bar.hidden{display:none !important}.magic-cancel-btn{border:1px solid rgba(248,113,113,0.85);background:rgba(153,27,27,0.88);color:#ffffff;padding:3px 10px;border-radius:2px;font-size:11px;font-weight:900;cursor:pointer;transition:background-color 0.15s ease,transform 0.12s ease}.magic-cancel-btn:hover{background:#ef4444;transform:scale(1.04)}
 </style>
 <script>
 (function () {
@@ -7158,9 +7081,17 @@ return /^magic$/i.test(type);
 }
 function canUseMagicInHand(card) {
 if (!card || card.isFaceDown) return false;
-if (!card.zone || !card.zone.startsWith("hand-")) return false;
+if (!card.zone) return false;
+const inHand = card.zone.startsWith("hand-");
+const inOpenhand = card.zone.startsWith("zone-openhand-");
+if (!inHand && !inOpenhand) return false;
+if (inHand) {
 const handEl = document.getElementById(card.zone);
 if (handEl && handEl.classList.contains("opponent-hand")) return false;
+} else if (inOpenhand) {
+const vm = String(gameState.viewMode || "SPECTATOR").toUpperCase();
+if ((vm === "P1" && card.owner !== "p1") || (vm === "P2" && card.owner !== "p2")) return false;
+}
 return isMagicCard(card);
 }
 function getFieldPayableCards(owner) {
@@ -7552,18 +7483,6 @@ e.stopPropagation();
 e.stopImmediatePropagation();
 payOneCoreFromFieldCard(cardEl.id);
 }, true);
-const baseApplyStateForMagic = window.applyGameState;
-window.applyGameState = function (state) {
-const prevEffectTime = gameState.lastActionEffect?.timestamp;
-baseApplyStateForMagic(state);
-const eff = state?.lastActionEffect;
-if (eff?.type === "magicCast" && eff.timestamp !== prevEffectTime && eff.cardId) {
-const safeColors = Array.isArray(eff.colors)
-? eff.colors.filter(c => /^#[a-f0-9]{6}$/i.test(c)).slice(0, 6)
-: ["#38bdf8"];
-playMagicCastEffect(eff.cardId, safeColors);
-}
-};
 })();
 </script>
 <style>
@@ -8177,7 +8096,7 @@ refreshAllCardReducedCostBadges();
 })();
 </script>
 <style>
-.play-pay-toggle-btn{width:100%;padding:3px 6px;border-radius:2px;font-size:9.5px;font-weight:900;letter-spacing:0.06em;cursor:pointer;border:1px solid rgba(56,189,248,0.65);background:rgba(12,74,110,0.55);color:#bae6fd;transition:all 0.15s ease;text-align:center;white-space:nowrap}.play-pay-toggle-btn:hover{background:#0284c7;color:#ffffff;border-color:#ffffff}.play-pay-toggle-btn.is-off{border-color:rgba(176,148,102,0.4);background:rgba(16,15,14,0.78);color:#9e9484}body.phone-mode .play-pay-toggle-btn{font-size:11px !important;padding:5px 4px !important}@keyframes playPayPulse{0%,100%{box-shadow:0 0 14px 4px rgba(56,189,248,0.95),0 0 26px 8px rgba(250,204,21,0.55);border-color:#fde047}50%{box-shadow:0 0 24px 8px rgba(56,189,248,1),0 0 40px 14px rgba(250,204,21,0.85);border-color:#ffffff}}.card.play-pay-candidate{animation:playPayPulse 1.05s infinite ease-in-out !important;cursor:pointer !important;z-index:980 !important}@keyframes playPaySoulPulse{0%,100%{transform:scale(1.18);filter:drop-shadow(0 0 10px rgba(250,204,21,1)) drop-shadow(0 0 16px rgba(239,68,68,1))}50%{transform:scale(1.38);filter:drop-shadow(0 0 16px rgba(255,255,255,1)) drop-shadow(0 0 22px rgba(250,204,21,1))}}.soul-core-token.play-pay-soul-candidate{animation:playPaySoulPulse 0.95s infinite ease-in-out !important;cursor:pointer !important;z-index:990 !important}.play-pay-cancel-bar{pointer-events:auto;position:absolute;top:calc(100% + 18px);left:50%;transform:translateX(-50%);z-index:96;display:inline-flex;align-items:center;gap:10px;padding:5px 14px;border-radius:3px;background:rgba(10,9,8,0.94);border:1px solid #38bdf8;box-shadow:0 6px 24px rgba(0,0,0,0.92),0 0 18px rgba(56,189,248,0.45);white-space:nowrap}.play-pay-cancel-bar.hidden{display:none !important}.play-pay-cancel-btn{border:1px solid rgba(248,113,113,0.85);background:rgba(153,27,27,0.88);color:#ffffff;padding:3px 10px;border-radius:2px;font-size:11px;font-weight:900;cursor:pointer;transition:background-color 0.15s ease,transform 0.12s ease}.play-pay-cancel-btn:hover{background:#ef4444;transform:scale(1.04)}
+.play-pay-toggle-btn{width:100%;padding:3px 6px;border-radius:2px;font-size:9.5px;font-weight:900;letter-spacing:0.06em;cursor:pointer;border:1px solid rgba(56,189,248,0.65);background:rgba(12,74,110,0.55);color:#bae6fd;transition:all 0.15s ease;text-align:center;white-space:nowrap}.play-pay-toggle-btn:hover{background:#0284c7;color:#ffffff;border-color:#ffffff}.play-pay-toggle-btn.is-off{border-color:rgba(176,148,102,0.4);background:rgba(16,15,14,0.78);color:#9e9484}body.phone-mode .play-pay-toggle-btn{font-size:11px !important;padding:5px 4px !important}@keyframes playPayPulse{0%,100%{transform:translateZ(0) scale(1);opacity:1}50%{transform:translateZ(0) scale(1.035);opacity:0.92}}.card.play-pay-candidate{border-color:#fde047 !important;box-shadow:0 0 16px 5px rgba(56,189,248,0.95),0 0 28px 8px rgba(250,204,21,0.6) !important;will-change:transform,opacity;animation:playPayPulse 1.05s infinite ease-in-out !important;cursor:pointer !important;z-index:980 !important}@keyframes playPaySoulPulse{0%,100%{transform:translateZ(0) scale(1.16)}50%{transform:translateZ(0) scale(1.34)}}.soul-core-token.play-pay-soul-candidate{filter:drop-shadow(0 0 10px rgba(250,204,21,0.95));will-change:transform;animation:playPaySoulPulse 0.95s infinite ease-in-out !important;cursor:pointer !important;z-index:990 !important}.play-pay-cancel-bar{pointer-events:auto;position:absolute;top:calc(100% + 18px);left:50%;transform:translateX(-50%);z-index:96;display:inline-flex;align-items:center;gap:10px;padding:5px 14px;border-radius:3px;background:rgba(10,9,8,0.94);border:1px solid #38bdf8;box-shadow:0 6px 24px rgba(0,0,0,0.92),0 0 18px rgba(56,189,248,0.45);white-space:nowrap}.play-pay-cancel-bar.hidden{display:none !important}.play-pay-cancel-btn{border:1px solid rgba(248,113,113,0.85);background:rgba(153,27,27,0.88);color:#ffffff;padding:3px 10px;border-radius:2px;font-size:11px;font-weight:900;cursor:pointer;transition:background-color 0.15s ease,transform 0.12s ease}.play-pay-cancel-btn:hover{background:#ef4444;transform:scale(1.04)}
 </style>
 <style>
 #summon-core-modal .scm-card{width:min(440px,94vw);background:rgba(16,13,10,0.96);border:1.5px solid rgba(200,170,118,0.72);box-shadow:0 24px 60px rgba(0,0,0,0.85),inset 0 1px 0 rgba(253,230,138,0.18);border-radius:4px;padding:16px 18px;color:#ede6d8}
@@ -9537,6 +9456,8 @@ document.body.appendChild(svg);
 const orb = document.createElement("div");
 Object.assign(orb.style, {
 position: "fixed",
+left: "0px",
+top: "0px",
 width: "14px",
 height: "14px",
 borderRadius: "50%",
@@ -9544,13 +9465,16 @@ background: orbBg,
 boxShadow: orbShadow,
 pointerEvents: "none",
 zIndex: "16946",
-transform: "translate(-50%, -50%)"
+willChange: "transform, opacity",
+transform: "translate3d(-100px, -100px, 0) translate(-50%, -50%)"
 });
 document.body.appendChild(orb);
 const totalLaps = Math.max(1, Number(loops) || 2);
 const totalDist = perim * totalLaps;
 const startT = performance.now();
 const dur = 580 * totalLaps;
+const baseX = rect.left - pad;
+const baseY = rect.top - pad;
 const step = (now) => {
 const t = Math.min(1, (now - startT) / dur);
 const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -9559,8 +9483,7 @@ const modDist = dist % perim;
 trail.setAttribute("stroke-dashoffset", String(tailLen - modDist));
 coreLine.setAttribute("stroke-dashoffset", String(coreLen - modDist));
 const pt = trail.getPointAtLength(modDist);
-orb.style.left = `${rect.left - pad + pt.x}px`;
-orb.style.top = `${rect.top - pad + pt.y}px`;
+orb.style.transform = `translate3d(${(baseX + pt.x).toFixed(1)}px, ${(baseY + pt.y).toFixed(1)}px, 0) translate(-50%, -50%)`;
 const fade = t > 0.86 ? Math.max(0, (1 - t) / 0.14) : (t < 0.06 ? t / 0.06 : 1);
 svg.style.opacity = String(fade);
 orb.style.opacity = String(fade);
@@ -9573,9 +9496,9 @@ orb.remove();
 };
 requestAnimationFrame(step);
 el.animate([
-{ boxShadow: "0 0 0 0 rgba(0,0,0,0)", filter: "brightness(1)" },
-{ boxShadow: cardGlow, filter: "brightness(1.28)", offset: 0.45 },
-{ boxShadow: "0 0 0 0 rgba(0,0,0,0)", filter: "brightness(1)" }
+{ transform: "scale(1)", opacity: 1 },
+{ transform: "scale(1.03)", opacity: 0.92, offset: 0.45 },
+{ transform: "scale(1)", opacity: 1 }
 ], { duration: dur + 60, easing: "ease-out" });
 };
 BSHookRegistry.register("card:beforeMove", ({ id, card, prevZone, targetZone, options }) => {
@@ -9677,7 +9600,7 @@ ensureMirageFormUI();
 /* =========================================================================
 PART 1: 左上角 BS 版本號齒輪控制（語意化 major.minor：支援 3.7 -> 3.8 -> 3.9 -> 3.10 -> 3.11）
 ========================================================================= */
-const BS_DEFAULT_VERSION = "7.8.3";
+const BS_DEFAULT_VERSION = "8.0.0";
 window.BS_APP_VERSION = BS_DEFAULT_VERSION;
 (function renderBsVersionLabel() {
 const text = `BS v${BS_DEFAULT_VERSION}`;
@@ -9688,30 +9611,8 @@ const badge = document.getElementById("changelog-current-ver");
 if (badge) badge.textContent = `v${BS_DEFAULT_VERSION}`;
 })();
 /* =========================================================================
-PART 2: 創界神「契約技／神技」與「契約域／神域」自動計數 (Count) 系統
+PART 2: 創界神「契約技／神技」與計數 (Count) 動畫輔助
 ========================================================================= */
-function normBsCountText(str) {
-return String(str || "")
-.normalize("NFKC")
-.replace(/獸/g, "獣")
-.replace(/劍/g, "剣")
-.replace(/龍/g, "竜")
-.replace(/裝/g, "装")
-.replace(/屬/g, "属")
-.replace(/鬪|鬥/g, "闘")
-.replace(/靈/g, "霊");
-}
-function getGodCardLevelNow(card) {
-if (!card) return 0;
-const data = lookupCatalog(card);
-if (!data || !Array.isArray(data.levels) || !data.levels.length) return 1;
-const cores = getDisplayedCardCoreCount(card);
-const cnt = gameState[`${card.owner}_count`] || 0;
-const matched = data.levels
-.filter(l => (l.count != null ? cnt >= l.count : cores >= l.core))
-.sort((a, b) => b.level - a.level)[0];
-return matched ? matched.level : 0;
-}
 function addCountWithEffect(owner, delta, maxCap, sourceCardId, reasonLabel) {
 if (!owner || !delta || delta <= 0) return;
 const key = `${owner}_count`;
@@ -9732,118 +9633,9 @@ window.playCountIncreaseAnimation(owner, actualDelta);
 } else if (srcEl && targetBox) {
 playCoreTransferAnimation(srcEl, targetBox, `${reasonLabel} +${actualDelta} COUNT`, "refresh", actualDelta);
 }
-if (!isSyncing && window.BSGameBus && typeof window.BSGameBus.emitAfter === "function") {
-window.BSGameBus.emitAfter("AFTER_OWN_COUNT_INCREASED", { owner, delta: actualDelta, cardId: sourceCardId });
-}
 updateAllUI();
 updateRoomState();
 }
-function splitEffectBlocks(effectText) {
-const text = normBsCountText(effectText || "");
-const headers = [...text.matchAll(/【([^】]+)】/g)];
-if (!headers.length) return [];
-const blocks = [];
-for (let i = 0; i < headers.length; i++) {
-const start = headers[i].index;
-const end = i + 1 < headers.length ? headers[i + 1].index : text.length;
-blocks.push({
-header: headers[i][1].trim(),
-body: text.slice(start, end)
-});
-}
-return blocks;
-}
-if (typeof window.useGrandwalkerSkill === "function") {
-const baseUseGodSkill = window.useGrandwalkerSkill;
-window.useGrandwalkerSkill = function (cardId, cost, skillName = "技") {
-const card = gameState.cards[cardId];
-const beforeCores = card ? (card.cores || 0) : 0;
-const res = baseUseGodSkill(cardId, cost, skillName);
-const afterCores = card ? (card.cores || 0) : 0;
-if (card && afterCores < beforeCores) {
-const data = lookupCatalog(card);
-const blocks = splitEffectBlocks(data?.effect || "");
-const normSkill = normBsCountText(skillName || "");
-const matchedBlock = blocks.find(b => {
-const h = b.header;
-if (!/(?:神技|契約技)/.test(h)) return false;
-if (normSkill && h.includes(normSkill)) return true;
-const mCost = h.match(/[：:]\s*(\d+)/);
-return mCost && parseInt(mCost[1], 10) === Number(cost);
-});
-const hasAstCountSkill = Boolean(window.BSRuleCompiler && typeof window.BSRuleCompiler.getEffectsForCard === "function" && (window.BSRuleCompiler.getEffectsForCard(card) || []).some(e => e && e.kind === "TRIGGERED" && Array.isArray(e.events) && (e.events.includes("FLASH_WINDOW") || e.events.includes("MAIN_STEP_ACTIVATE")) && JSON.stringify(e.script || {}).includes('"MODIFY_COUNTER"')));
-if (matchedBlock && !hasAstCountSkill) {
-const cntMatch = matchedBlock.body.match(/(?:自己)?(?:計數值|カウント)(?:須|要|可以)?\s*\+\s*(\d+)/);
-if (cntMatch) {
-const addAmt = parseInt(cntMatch[1], 10) || 0;
-const capMatch = matchedBlock.body.match(/(?:計數值)?最多為\s*(\d+)\s*點?/);
-const cap = capMatch ? parseInt(capMatch[1], 10) : null;
-if (addAmt > 0) {
-setTimeout(() => addCountWithEffect(card.owner, addAmt, cap, card.id, `✨ ${skillName}`), 220);
-}
-}
-}
-}
-return res;
-};
-}
-function checkGrandwalkerDomainCountTriggers(owner, deployedCard) {
-if (!deployedCard || deployedCard.isFaceDown) return;
-const depData = lookupCatalog(deployedCard);
-if (!depData) return;
-const depType = String(depData.type || "").toLowerCase();
-const depFam = normBsCountText(depData.family || "");
-const isDepNexus = depType.includes("nexus") || depType.includes("ネクサス") || depType.includes("創界神") || depType.includes("契約神");
-const isDepSpirit = depType.includes("spirit") || depType.includes("スピリット");
-const godCards = typeof getGodCards === "function" ? getGodCards(owner) : [];
-godCards.forEach((godCard, idx) => {
-if (godCard.isFaceDown || godCard.id === deployedCard.id) return;
-if (window.BSRuleCompiler && typeof window.BSRuleCompiler.getEffectsForCard === "function") {
-const astEffs = window.BSRuleCompiler.getEffectsForCard(godCard) || [];
-if (astEffs.some(e => e.kind === "TRIGGERED" && Array.isArray(e.events) && e.events.includes("AFTER_ALLY_DEPLOY"))) return;
-}
-const godData = lookupCatalog(godCard);
-if (!godData?.effect) return;
-const curLv = getGodCardLevelNow(godCard);
-const blocks = splitEffectBlocks(godData.effect);
-for (const b of blocks) {
-if (!/(?:契約域|神域)/.test(b.header)) continue;
-const lvMatches = [...b.body.split(/\r?\n/)[0].matchAll(/Lv\s*(\d+)/gi)].map(m => parseInt(m[1], 10));
-if (lvMatches.length > 0 && !lvMatches.includes(curLv)) continue;
-const cntMatch = b.body.match(/(?:自己)?(?:計數值|カウント)(?:須|要|可以)?\s*\+\s*(\d+)/);
-if (!cntMatch) continue;
-const addAmt = parseInt(cntMatch[1], 10) || 0;
-if (addAmt <= 0) continue;
-if (!/(?:配置時|召喚時)/.test(b.body)) continue;
-const famMatch = b.body.match(/系統\s*[：:]\s*[「『]([^」』]+)[」』]/);
-if (famMatch) {
-const reqFams = famMatch[1].split(/\s*[/／・･、,]\s*/).filter(Boolean);
-if (reqFams.length && !reqFams.some(f => depFam.includes(f))) continue;
-}
-const wantsNexus = /的\s*Nexus\s*(?:配置|召喚)|Nexus\s*配置時/i.test(b.body);
-const wantsSpirit = /的\s*Spirit\s*(?:召喚|配置)|Spirit\s*召喚時/i.test(b.body);
-if (wantsNexus && !wantsSpirit && !isDepNexus) continue;
-if (wantsSpirit && !wantsNexus && !isDepSpirit) continue;
-if (wantsNexus && wantsSpirit && !isDepNexus && !isDepSpirit) continue;
-const capMatch = b.body.match(/(?:計數值)?最多為\s*(\d+)\s*點?/);
-const cap = capMatch ? parseInt(capMatch[1], 10) : null;
-setTimeout(() => addCountWithEffect(owner, addAmt, cap, godCard.id, `✨ ${b.header}`), 260 + idx * 140);
-}
-});
-}
-BSHookRegistry.register("card:afterMove", ({ card, prevZone, targetZone }) => {
-if (window.isFullManualMode && window.isFullManualMode()) return;
-if (!isSyncing && card && card.zone === targetZone) {
-const enteringBoard = (targetZone.startsWith("field-") || targetZone.startsWith("zone-god-")) &&
-!prevZone.startsWith("field-") && !prevZone.startsWith("zone-god-");
-if (enteringBoard) {
-const owner = targetZone.endsWith("p2") ? "p2" : "p1";
-if (card.owner === owner && !window.BSGameBus) {
-checkGrandwalkerDomainCountTriggers(owner, card);
-}
-}
-}
-}, { id: "godCount:afterMove", priority: 60 });
 })();
 </script>
 <style>
@@ -10139,9 +9931,8 @@ if (e.key === "Escape") closeChangelogModal();
 </div>
 </div>
 </div>
-<script src="js/bs_phases_auras.js?v=7.8.3"></script>
 <style>
-.bs-battle-action-bar{pointer-events:auto;position:absolute;top:calc(100% + 14px);left:50%;transform:translateX(-50%);z-index:98;display:inline-flex;align-items:center;gap:14px;padding:6px 26px;border-radius:0;background:linear-gradient(90deg,rgba(10,9,8,0.02) 0%,rgba(14,11,9,0.52) 14%,rgba(14,11,9,0.56) 86%,rgba(10,9,8,0.02) 100%);border:none;border-top:1px solid rgba(224,178,91,0.58);border-bottom:1px solid rgba(224,178,91,0.58);box-shadow:0 8px 26px rgba(0,0,0,0.42);white-space:nowrap;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 0.16s ease,box-shadow 0.16s ease}.bs-battle-action-bar.hidden{display:none!important}.bs-battle-action-bar.bar-pulse{box-shadow:0 8px 28px rgba(0,0,0,0.6),0 0 28px 4px rgba(250,204,21,0.68);transform:translateX(-50%) scale(1.03)}.bs-battle-sep{width:1px;height:14px;background:rgba(224,178,91,0.34);flex-shrink:0}.bs-battle-dmg-group{display:inline-flex;align-items:center;gap:6px;background:transparent;border:none;padding:0 2px}.bs-battle-dmg-label{font-size:11px;font-weight:900;color:#fda4af;letter-spacing:0.06em;text-shadow:0 1px 4px rgba(0,0,0,0.95)}.bs-battle-dmg-num{font-size:14px;font-weight:900;color:#fff;min-width:16px;text-align:center;text-shadow:0 0 10px rgba(248,113,113,0.85),0 1px 4px #000}.bs-battle-step{background:transparent;border:none;color:rgba(248,225,215,0.78);font-size:14px;font-weight:900;line-height:1;padding:2px 5px;cursor:pointer;transition:color 0.15s ease,transform 0.14s ease,text-shadow 0.15s ease;text-shadow:0 1px 3px #000}.bs-battle-step:hover{color:#fde047;transform:scale(1.22);text-shadow:0 0 10px rgba(250,204,21,0.9)}.bs-battle-item{position:relative;overflow:hidden;background:transparent;border:none;padding:4px 8px;border-radius:2px;font-size:12px;font-weight:900;letter-spacing:0.06em;cursor:pointer;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,0.96);transition:color 0.16s ease,text-shadow 0.16s ease,background-color 0.16s ease,transform 0.14s ease}.bs-battle-item::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 18%,rgba(255,255,255,0.34) 48%,rgba(255,255,255,0.5) 52%,transparent 82%);transform:translateX(-130%);transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);pointer-events:none}.bs-battle-item:hover::before{transform:translateX(130%)}.bs-battle-item:active{transform:scale(0.96)}.bs-battle-item.is-def{color:#bae6fd;text-shadow:0 0 10px rgba(56,189,248,0.55),0 1px 4px #000}.bs-battle-item.is-def:hover,.bs-battle-item.is-def.is-picking{color:#fff;background:rgba(56,189,248,0.18);text-shadow:0 0 14px rgba(125,211,252,1),0 1px 3px #000}.bs-battle-item.is-life{color:#fecaca;text-shadow:0 0 10px rgba(239,68,68,0.6),0 1px 4px #000}.bs-battle-item.is-life:hover{color:#fff;background:rgba(239,68,68,0.2);text-shadow:0 0 16px rgba(248,113,113,1),0 1px 3px #000}.bs-battle-item.is-clash{color:#fde68a;text-shadow:0 0 12px rgba(250,204,21,0.7),0 1px 4px #000}.bs-battle-item.is-clash:hover{color:#fff;background:rgba(250,204,21,0.2);text-shadow:0 0 16px rgba(254,240,138,1),0 1px 3px #000}.bs-battle-item.is-sub{color:rgba(220,214,204,0.85);font-size:11px;padding:4px 6px}.bs-battle-item.is-sub:hover{color:#fde68a;background:rgba(224,178,91,0.14)}.bs-battle-item.is-cancel{color:rgba(253,164,175,0.82);font-size:11.5px;padding:4px 6px}.bs-battle-item.is-cancel:hover{color:#fff;background:rgba(239,68,68,0.18);text-shadow:0 0 10px rgba(248,113,113,0.9)}.bs-battle-bp-vs{font-size:11.5px;font-weight:900;color:#fef08a;letter-spacing:0.04em;text-shadow:0 1px 4px #000}@keyframes bsAttackGlowPulse{0%,100%{box-shadow:0 0 18px 5px rgba(250,204,21,0.92),0 0 36px 10px rgba(234,88,12,0.55)}50%{box-shadow:0 0 28px 9px rgba(254,240,138,1),0 0 48px 14px rgba(249,115,22,0.85)}}.card.is-attacking-card{border:2px solid #fef08a!important;animation:bsAttackGlowPulse 1.15s infinite ease-in-out!important;z-index:260!important}.card.is-blocking-card{border:2px solid #7dd3fc!important;box-shadow:0 0 22px 6px rgba(56,189,248,0.92),0 0 38px 10px rgba(2,132,199,0.55)!important;z-index:255!important}@keyframes bsBlockerPickPulse{0%,100%{box-shadow:0 0 14px 4px rgba(56,189,248,0.85)}50%{box-shadow:0 0 26px 8px rgba(125,211,252,1)}}.card.blocker-selectable{border:2px solid #38bdf8!important;cursor:pointer!important;animation:bsBlockerPickPulse 0.85s infinite ease-in-out!important;z-index:270!important}@keyframes bsRollUpFlash{0%{border-color:#fef08a;box-shadow:0 0 16px 4px rgba(250,204,21,0.95);background:#713f12;color:#fef08a}100%{border-color:#b09466aa;box-shadow:none;background:#090807ed;color:#f1d9a8}}@keyframes bsRollDownFlash{0%{border-color:#f87171;box-shadow:0 0 16px 4px rgba(239,68,68,0.95);background:#7f1d1d;color:#fecaca}100%{border-color:#b09466aa;box-shadow:none;background:#090807ed;color:#f1d9a8}}.card-level-badge.stat-roll-up{animation:bsRollUpFlash 0.72s ease-out}.card-level-badge.stat-roll-down{animation:bsRollDownFlash 0.72s ease-out}body.phone-mode .bs-battle-action-bar{top:calc(100% + 10px);padding:5px 14px;gap:8px;flex-wrap:wrap;justify-content:center;max-width:96vw}
+.bs-battle-action-bar{pointer-events:auto;position:absolute;top:calc(100% + 14px);left:50%;transform:translateX(-50%);z-index:98;display:inline-flex;align-items:center;gap:14px;padding:6px 26px;border-radius:0;background:linear-gradient(90deg,rgba(10,9,8,0.02) 0%,rgba(14,11,9,0.52) 14%,rgba(14,11,9,0.56) 86%,rgba(10,9,8,0.02) 100%);border:none;border-top:1px solid rgba(224,178,91,0.58);border-bottom:1px solid rgba(224,178,91,0.58);box-shadow:0 8px 26px rgba(0,0,0,0.42);white-space:nowrap;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform 0.16s ease,box-shadow 0.16s ease}.bs-battle-action-bar.hidden{display:none!important}.bs-battle-action-bar.bar-pulse{box-shadow:0 8px 28px rgba(0,0,0,0.6),0 0 28px 4px rgba(250,204,21,0.68);transform:translateX(-50%) scale(1.03)}.bs-battle-sep{width:1px;height:14px;background:rgba(224,178,91,0.34);flex-shrink:0}.bs-battle-dmg-group{display:inline-flex;align-items:center;gap:6px;background:transparent;border:none;padding:0 2px}.bs-battle-dmg-label{font-size:11px;font-weight:900;color:#fda4af;letter-spacing:0.06em;text-shadow:0 1px 4px rgba(0,0,0,0.95)}.bs-battle-dmg-num{font-size:14px;font-weight:900;color:#fff;min-width:16px;text-align:center;text-shadow:0 0 10px rgba(248,113,113,0.85),0 1px 4px #000}.bs-battle-step{background:transparent;border:none;color:rgba(248,225,215,0.78);font-size:14px;font-weight:900;line-height:1;padding:2px 5px;cursor:pointer;transition:color 0.15s ease,transform 0.14s ease,text-shadow 0.15s ease;text-shadow:0 1px 3px #000}.bs-battle-step:hover{color:#fde047;transform:scale(1.22);text-shadow:0 0 10px rgba(250,204,21,0.9)}.bs-battle-item{position:relative;overflow:hidden;background:transparent;border:none;padding:4px 8px;border-radius:2px;font-size:12px;font-weight:900;letter-spacing:0.06em;cursor:pointer;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,0.96);transition:color 0.16s ease,text-shadow 0.16s ease,background-color 0.16s ease,transform 0.14s ease}.bs-battle-item::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 18%,rgba(255,255,255,0.34) 48%,rgba(255,255,255,0.5) 52%,transparent 82%);transform:translateX(-130%);transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);pointer-events:none}.bs-battle-item:hover::before{transform:translateX(130%)}.bs-battle-item:active{transform:scale(0.96)}.bs-battle-item.is-def{color:#bae6fd;text-shadow:0 0 10px rgba(56,189,248,0.55),0 1px 4px #000}.bs-battle-item.is-def:hover,.bs-battle-item.is-def.is-picking{color:#fff;background:rgba(56,189,248,0.18);text-shadow:0 0 14px rgba(125,211,252,1),0 1px 3px #000}.bs-battle-item.is-life{color:#fecaca;text-shadow:0 0 10px rgba(239,68,68,0.6),0 1px 4px #000}.bs-battle-item.is-life:hover{color:#fff;background:rgba(239,68,68,0.2);text-shadow:0 0 16px rgba(248,113,113,1),0 1px 3px #000}.bs-battle-item.is-clash{color:#fde68a;text-shadow:0 0 12px rgba(250,204,21,0.7),0 1px 4px #000}.bs-battle-item.is-clash:hover{color:#fff;background:rgba(250,204,21,0.2);text-shadow:0 0 16px rgba(254,240,138,1),0 1px 3px #000}.bs-battle-item.is-sub{color:rgba(220,214,204,0.85);font-size:11px;padding:4px 6px}.bs-battle-item.is-sub:hover{color:#fde68a;background:rgba(224,178,91,0.14)}.bs-battle-item.is-cancel{color:rgba(253,164,175,0.82);font-size:11.5px;padding:4px 6px}.bs-battle-item.is-cancel:hover{color:#fff;background:rgba(239,68,68,0.18);text-shadow:0 0 10px rgba(248,113,113,0.9)}.bs-battle-bp-vs{font-size:11.5px;font-weight:900;color:#fef08a;letter-spacing:0.04em;text-shadow:0 1px 4px #000}@keyframes bsAttackGlowPulse{0%,100%{opacity:1}50%{opacity:0.88}}.card.is-attacking-card{border:2px solid #fef08a!important;box-shadow:0 0 20px 6px rgba(250,204,21,0.92),0 0 34px 9px rgba(234,88,12,0.58)!important;will-change:opacity;animation:bsAttackGlowPulse 1.15s infinite ease-in-out!important;z-index:260!important}.card.is-blocking-card{border:2px solid #7dd3fc!important;box-shadow:0 0 22px 6px rgba(56,189,248,0.92),0 0 38px 10px rgba(2,132,199,0.55)!important;z-index:255!important}@keyframes bsBlockerPickPulse{0%,100%{opacity:1}50%{opacity:0.86}}.card.blocker-selectable{border:2px solid #38bdf8!important;box-shadow:0 0 18px 5px rgba(56,189,248,0.92)!important;will-change:opacity;cursor:pointer!important;animation:bsBlockerPickPulse 0.85s infinite ease-in-out!important;z-index:270!important}@keyframes bsRollUpFlash{0%{border-color:#fef08a;box-shadow:0 0 16px 4px rgba(250,204,21,0.95);background:#713f12;color:#fef08a}100%{border-color:#b09466aa;box-shadow:none;background:#090807ed;color:#f1d9a8}}@keyframes bsRollDownFlash{0%{border-color:#f87171;box-shadow:0 0 16px 4px rgba(239,68,68,0.95);background:#7f1d1d;color:#fecaca}100%{border-color:#b09466aa;box-shadow:none;background:#090807ed;color:#f1d9a8}}.card-level-badge.stat-roll-up{animation:bsRollUpFlash 0.72s ease-out}.card-level-badge.stat-roll-down{animation:bsRollDownFlash 0.72s ease-out}body.phone-mode .bs-battle-action-bar{top:calc(100% + 10px);padding:5px 14px;gap:8px;flex-wrap:wrap;justify-content:center;max-width:96vw}
 </style>
 <script>
 (function () {
@@ -10721,54 +10512,6 @@ if (card?.zone?.endsWith("p2")) return "p2";
 if (card?.zone?.endsWith("p1")) return "p1";
 return card?.owner || "p1";
 }
-function isPureRedSpiritCard(card) {
-const cat = lookupCatalog(card);
-const attr = String(cat?.attribute || "").normalize("NFKC");
-return /[赤紅红]/.test(attr) && !/[紫緑綠绿白黄黃青藍蓝]/.test(attr);
-}
-function hasBpClashCoreToTrashRule(winnerSide, winnerCard) {
-if (!winnerCard || !isPureRedSpiritCard(winnerCard)) return null;
-const candidates = [];
-for (const c of Object.values(gameState.cards)) {
-if (c.zone === `field-${winnerSide}` && !c.isFaceDown && !c.braveHostId && !c.adventHostId) {
-candidates.push(c);
-if (typeof adventChildren === "function") {
-adventChildren(c).forEach(ac => { if (!ac.isFaceDown) candidates.push(ac); });
-}
-}
-}
-for (const c of candidates) {
-const eff = String(lookupCatalog(c)?.effect || "").normalize("NFKC").replace(/[\r\n\s]+/g, "");
-if (/BP比拼破壞的Spirit上全部Core[^。]*放置在廢棄區/.test(eff)) return lookupCatalog(c)?.name || c.catalogNumber || "效果";
-}
-return null;
-}
-function sendLostSpiritCoresDirectlyToTrash(loser, ruleSourceName) {
-if (!loser) return;
-const ow = loser.owner;
-const norm = parseInt(loser.cores, 10) || 0;
-const hasSoul = gameState.soulCoreLocation?.[ow] === loser.id;
-if (norm <= 0 && !hasSoul) return;
-const lEl = document.getElementById(loser.id);
-if (norm > 0) {
-loser.cores = 0;
-gameState[`${ow}_trash_core`] = (parseInt(gameState[`${ow}_trash_core`], 10) || 0) + norm;
-triggerCounterKeyFlash(`${ow}_trash_core`, norm);
-}
-if (hasSoul) {
-gameState.soulCoreLocation[ow] = "trash";
-if (norm === 0) triggerCounterKeyFlash(`${ow}_trash_core`, 1);
-}
-const total = norm + (hasSoul ? 1 : 0);
-if (lEl) applyCardVisualState(loser, lEl);
-playCoreTransferAnimation(
-lEl ? lEl.querySelector(".card-controls") || lEl : loser.id,
-`trash-core-box-${ow}`,
-`🔥 ${ruleSourceName}：${total} CORE ➔ 廢棄區`,
-"redWhite",
-total
-);
-}
 window.declareAttackBattle = function (attackerId) {
 const card = gameState.cards[attackerId];
 if (!window.isCombatEligibleCard(card)) return;
@@ -10961,31 +10704,18 @@ const aSide = getBattleCardFieldSide(attacker);
 const bSide = getBattleCardFieldSide(blocker);
 const atkImmBattle = Boolean(window.BSComputedState?.getEffectiveCard?.(attacker)?.immuneBattleDestroy);
 const blkImmBattle = Boolean(window.BSComputedState?.getEffectiveCard?.(blocker)?.immuneBattleDestroy);
-const tryBattleDestroy = async (loser, winner, winnerSide) => {
-if (window.BSGameBus && typeof window.BSGameBus.emitBefore === "function") {
-const leaveRes = await window.BSGameBus.emitBefore("BEFORE_CARD_LEAVE_FIELD", {
-cardId: loser.id,
-owner: loser.owner,
-reason: "destroy",
-destroyReason: "battle_destroy",
-actorOwner: winnerSide,
-sourceCardId: winner.id
-});
-if (leaveRes?.stayOnField || leaveRes?.replacedLeave) return false;
-}
-const ruleNm = hasBpClashCoreToTrashRule(winnerSide, winner);
-if (ruleNm) sendLostSpiritCoresDirectlyToTrash(loser, ruleNm);
+const tryBattleDestroy = async (loser) => {
 moveCardToZone(loser.id, `zone-trash-${loser.owner}`);
 return true;
 };
 let anyDestroyed = false;
 if (outcome === "ATTACKER_WIN") {
-if (!blkImmBattle) anyDestroyed = await tryBattleDestroy(blocker, attacker, aSide);
+if (!blkImmBattle) anyDestroyed = await tryBattleDestroy(blocker);
 } else if (outcome === "BLOCKER_WIN") {
-if (!atkImmBattle) anyDestroyed = await tryBattleDestroy(attacker, blocker, bSide);
+if (!atkImmBattle) anyDestroyed = await tryBattleDestroy(attacker);
 } else if (outcome === "TIE") {
-if (!blkImmBattle) anyDestroyed = (await tryBattleDestroy(blocker, attacker, aSide)) || anyDestroyed;
-if (!atkImmBattle) anyDestroyed = (await tryBattleDestroy(attacker, blocker, bSide)) || anyDestroyed;
+if (!blkImmBattle) anyDestroyed = (await tryBattleDestroy(blocker)) || anyDestroyed;
+if (!atkImmBattle) anyDestroyed = (await tryBattleDestroy(attacker)) || anyDestroyed;
 }
 gameState.activeBattle = null;
 if (typeof window.pruneExpiredTempBuffs === "function") window.pruneExpiredTempBuffs("BATTLE");
@@ -11121,32 +10851,18 @@ bar.innerHTML = `${flashHtml}${dmgHtml}
 bar.classList.remove("hidden");
 syncBattleCardHighlights();
 }
-const origApplyStateForV41 = window.applyGameState;
-window.applyGameState = function (state) {
-const prevTs = gameState.lastActionEffect?.timestamp;
-origApplyStateForV41(state);
-const pb = state?.lastPhaseBanner;
-if (pb && pb.id && pb.id !== window.__lastSeenPhaseBannerId) {
-window.__lastSeenPhaseBannerId = pb.id;
-if (typeof window.playPhaseBannerCutIn === "function") {
-window.playPhaseBannerCutIn(pb.phaseKey, pb.ownerLabel || "", false);
-}
-}
-const eff = state?.lastActionEffect;
-if (eff && eff.timestamp && eff.timestamp !== prevTs) {
-if (eff.type === "battleClash" && eff.attackerId && eff.blockerId) {
-playBattleClashAnimation(eff.attackerId, eff.blockerId, eff.outcome || "NO_DESTROY");
-} else if (eff.type === "mirageSet" && eff.cardId) {
-setTimeout(() => window.playMirageOrbitEffect && window.playMirageOrbitEffect(eff.cardId, eff.theme || "gold", eff.loops || 2), 290);
-} else if (eff.type === "battleLifeHit" && eff.attackerId && eff.defOwner) {
-if (eff.isLethal) {
-playLethalFinisherAnimation(eff.attackerId, () => playBattleLifeHitAnimation(eff.attackerId, eff.defOwner));
-} else {
-playBattleLifeHitAnimation(eff.attackerId, eff.defOwner);
-}
-}
-}
+window.playBattleClashAnimation = playBattleClashAnimation;
+window.playLethalFinisherAnimation = playLethalFinisherAnimation;
+window.playBattleLifeHitAnimation = playBattleLifeHitAnimation;
+window.getBattleActionBar = getBattleActionBar;
+window.syncBattleCardHighlights = syncBattleCardHighlights;
+window.renderBattleActionBar = renderBattleActionBar;
+window.getIsPickingBlockerMode = () => isPickingBlockerMode;
+window.setIsPickingBlockerMode = (val) => {
+isPickingBlockerMode = Boolean(val);
+syncBattleCardHighlights();
 };
+window.syncBattleCardHighlights = syncBattleCardHighlights;
 BSHookRegistry.register("ui:afterUpdate", () => {
 for (const cid of [...cardStatTracker.keys()]) {
 const c = gameState.cards[cid];
@@ -11154,9 +10870,9 @@ if (!c || !c.zone?.startsWith("field-") || c.isFaceDown || c.braveHostId || c.ad
 cardStatTracker.delete(cid);
 }
 }
-renderBattleActionBar();
+window.renderBattleActionBar();
 }, { id: "battle:afterUpdate", priority: 75 });
-renderBattleActionBar();
+window.renderBattleActionBar();
 })();
 </script>
 <style>
@@ -11453,21 +11169,6 @@ return "廢棄區";
 const baseMoveForSoulState = moveCardToZone;
 moveCardToZone = function (id, zone, options = {}) {
 const card = gameState.cards[id];
-if (card && !isSyncing && !window.__bsBypassSoulStatePrompt && !options?.forbidSoulState && !(window.isFullManualMode && window.isFullManualMode())) {
-const fromBoard = (card.zone || "").startsWith("field-") || (card.zone || "").startsWith("zone-god-");
-const zStr = String(zone || "");
-const toLeaveZone = zStr.startsWith("zone-trash-") || zStr.startsWith("deck-") || zStr.startsWith("hand-");
-if (fromBoard && toLeaveZone) {
-const advSources = getAdventChildrenLocal(id);
-const hasAnyContract = (!card.isFaceDown && isContractCard(card)) || advSources.some(s => !s.isFaceDown && isContractCard(s));
-if (hasAnyContract) {
-handleBoardLeaveWithContracts(id, zone, options, getLeaveZoneLabel(zone), (cid, z, opts) => {
-baseMoveForSoulState(cid, z, opts);
-});
-return;
-}
-}
-}
 if (card && !String(zone || "").startsWith("field-")) {
 card.isSoulState = false;
 }
@@ -11490,25 +11191,6 @@ playCoreTransferAnimation(godStartRect || getZoneAnchorBoxRect(prevZoneBeforeLea
 }
 return res;
 };
-const baseTriggerDeckChoiceForSoul = triggerDeckChoiceForCard;
-triggerDeckChoiceForCard = function (cardId, player) {
-const card = gameState.cards[cardId];
-if (card && !isSyncing && !window.__bsBypassSoulStatePrompt && !(window.isFullManualMode && window.isFullManualMode())) {
-const fromBoard = (card.zone || "").startsWith("field-") || (card.zone || "").startsWith("zone-god-");
-if (fromBoard) {
-const advSources = getAdventChildrenLocal(cardId);
-const hasAnyContract = (!card.isFaceDown && isContractCard(card)) || advSources.some(s => !s.isFaceDown && isContractCard(s));
-if (hasAnyContract) {
-handleBoardLeaveWithContracts(cardId, `deck-${player}-top`, {}, "牌組", (cid) => {
-baseTriggerDeckChoiceForSoul(cid, player);
-});
-return;
-}
-}
-}
-return baseTriggerDeckChoiceForSoul(cardId, player);
-};
-window.triggerDeckChoiceForCard = triggerDeckChoiceForCard;
 window.reviveContractGrandwalker = function (cardId) {
 const card = gameState.cards[cardId];
 if (!card || !card.isSoulState || !isContractGrandwalkerCard(card)) return;
@@ -11620,15 +11302,6 @@ previewReviveBtn.classList.toggle("hidden", !show);
 BSHookRegistry.register("preview:hide", () => {
 previewReviveBtn.classList.add("hidden");
 }, { id: "soulState:hidePreview", priority: 80 });
-const baseApplyStateForSoul = window.applyGameState;
-window.applyGameState = function (state) {
-const prevTs = gameState.lastActionEffect?.timestamp;
-baseApplyStateForSoul(state);
-const eff = state?.lastActionEffect;
-if (eff?.type === "soulStateEnter" && eff.cardId && eff.timestamp !== prevTs) {
-setTimeout(() => window.playSoulStateEnterAnimation && window.playSoulStateEnterAnimation(eff.cardId), 60);
-}
-};
 })();
 </script>
 <style>
@@ -11636,9 +11309,9 @@ setTimeout(() => window.playSoulStateEnterAnimation && window.playSoulStateEnter
 .oa-tray-card{position:relative;width:82px;height:114px;border-radius:4px;background:#080808;background-size:cover;background-position:center;border:2px solid #ef4444;box-shadow:0 0 16px 3px rgba(239,68,68,0.75);cursor:pointer;transition:transform 0.14s ease,box-shadow 0.14s ease,border-color 0.14s ease;flex-shrink:0}
 .oa-tray-card:hover{transform:translateY(-4px) scale(1.04);box-shadow:0 0 24px 6px rgba(248,113,113,0.98)}
 .oa-tray-card.oa-board-picked{border-color:#fde047!important;box-shadow:0 0 24px 7px rgba(239,68,68,1),0 0 12px 3px #fde047!important;transform:translateY(-6px) scale(1.06)}
-@keyframes oaTargetRedPulse{0%,100%{box-shadow:0 0 16px 4px rgba(239,68,68,0.92),inset 0 0 22px rgba(239,68,68,0.45)}50%{box-shadow:0 0 28px 8px rgba(248,113,113,1),inset 0 0 30px rgba(239,68,68,0.68)}}
-.card.oa-board-selectable,.god-oracle-card-item.oa-board-selectable{border:2.5px solid #ef4444!important;animation:oaTargetRedPulse 0.95s infinite ease-in-out!important;cursor:pointer!important;z-index:920!important}
-.card.oa-board-selectable::before,.god-oracle-card-item.oa-board-selectable::before{content:"";position:absolute;inset:0;background:rgba(239,68,68,0.22);border-radius:3px;pointer-events:none;z-index:20}
+@keyframes oaTargetRedPulse{0%,100%{opacity:0.55}50%{opacity:1}}
+.card.oa-board-selectable,.god-oracle-card-item.oa-board-selectable{border:2.5px solid #ef4444!important;box-shadow:0 0 18px 5px rgba(239,68,68,0.92)!important;cursor:pointer!important;z-index:920!important}
+.card.oa-board-selectable::before,.god-oracle-card-item.oa-board-selectable::before{content:"";position:absolute;inset:0;background:rgba(239,68,68,0.28);border-radius:3px;pointer-events:none;z-index:20;will-change:opacity;animation:oaTargetRedPulse 0.95s infinite ease-in-out}
 .card.oa-board-selectable:hover,.god-oracle-card-item.oa-board-selectable:hover{filter:brightness(1.18)}
 .card.oa-board-picked,.god-oracle-card-item.oa-board-picked{border:3px solid #fde047!important;box-shadow:0 0 26px 8px rgba(239,68,68,1),0 0 12px 3px #fde047,inset 0 0 26px rgba(239,68,68,0.58)!important;animation:none!important}
 .card.oa-board-picked::before,.god-oracle-card-item.oa-board-picked::before{background:rgba(239,68,68,0.36)!important}
@@ -11663,8 +11336,9 @@ setTimeout(() => window.playSoulStateEnterAnimation && window.playSoulStateEnter
 .bs-status-pill .bs-pill-scope{font-size:9.5px;font-weight:700;opacity:.78;padding:0 4px;border-left:1px solid rgba(255,255,255,.2)}
 .card.is-battle-cost-locked{border-color:#ef4444!important;box-shadow:0 0 12px rgba(239,68,68,0.85),inset 0 0 10px rgba(127,29,29,0.5)!important}
 .card-battle-lock-tag{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(127,29,29,0.94);color:#fef2f2;border:1px solid #fca5a5;font-size:9px;font-weight:900;padding:2px 5px;border-radius:2px;pointer-events:none;z-index:60;white-space:nowrap}
-@keyframes burstReadyPulse{0%,100%{box-shadow:0 0 14px 4px rgba(251,146,60,0.96),0 0 32px 10px rgba(239,68,68,0.75);border-color:#fde047}50%{box-shadow:0 0 24px 8px rgba(250,204,21,1),0 0 46px 14px rgba(249,115,22,0.9);border-color:#ffffff}}
-.burst-zone .card.burst-ready-glow{animation:burstReadyPulse 1.05s infinite ease-in-out!important;cursor:pointer!important;z-index:910!important}
+@keyframes burstReadyPulse{0%,100%{opacity:0.62}50%{opacity:1}}
+.burst-zone .card.burst-ready-glow{border-color:#fde047!important;box-shadow:0 0 18px 5px rgba(251,146,60,0.96),0 0 30px 8px rgba(239,68,68,0.75)!important;cursor:pointer!important;z-index:910!important}
+.burst-zone .card.burst-ready-glow::before{content:"";position:absolute;inset:-2px;border-radius:4px;border:2px solid #fef08a;background:rgba(250,204,21,0.16);pointer-events:none;z-index:20;will-change:opacity;animation:burstReadyPulse 1.05s infinite ease-in-out}
 .burst-ready-cta{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:920;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:auto}
 .burst-ready-fire-btn{background:linear-gradient(135deg,#dc2626 0%,#f97316 55%,#facc15 100%);color:#140702;border:1.5px solid #fef08a;font-size:10px;font-weight:900;padding:4px 8px;border-radius:3px;white-space:nowrap;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,0.92)}
 .burst-ready-fire-btn:hover{filter:brightness(1.15);transform:scale(1.05)}
@@ -11684,7 +11358,6 @@ setTimeout(() => window.playSoulStateEnterAnimation && window.playSoulStateEnter
 <div id="oa-hand-pick-actions" class="hidden flex justify-end gap-2 pt-2 border-t border-[#b09466]/25"></div>
 </div>
 </div>
-<script src="js/bs_fx_burst.js?v=7.8.3"></script>
 <style>
 #bs5-standby-hud{position:fixed;top:clamp(54px,8.5vh,96px);left:50%;transform:translateX(-50%);z-index:12550;width:min(640px,94vw);pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px}
 #bs5-standby-hud.hidden,#bs5-standby-hud.bs5-privacy-hidden{display:none!important}
@@ -11761,7 +11434,6 @@ body:not(.mobile-mode) #preview-flash-act-btn,body:not(.mobile-mode) #preview-ac
 <div id="bs5-mirror-shell" class="bs5-mirror-shell"></div>
 <div id="bs5-mirror-tray" class="bs5-mirror-tray hidden"></div>
 </div>
-<script src="js/bs_engine.js?v=7.8.3"></script>
 <div id="bs-verif-lab-modal" class="fixed inset-0 z-[12450] hidden flex justify-center items-center p-4" style="background:rgba(6,5,4,0.42);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)">
 <div class="w-full max-w-3xl max-h-[86vh] flex flex-col p-5 gap-3 rounded-sm shadow-2xl" style="background:linear-gradient(180deg,rgba(16,15,12,0.94) 0%,rgba(10,9,8,0.97) 100%);border:1.5px solid rgba(200,170,118,0.72)">
 <div class="flex items-center justify-between gap-2 border-b border-[#b09466]/35 pb-2.5 flex-wrap">
@@ -11795,7 +11467,7 @@ const m = document.getElementById("bs-verif-lab-modal");
 if (m) m.addEventListener("pointerdown", e => { if (e.target === m) window.closeVerificationLabModal(); });
 })();
 </script>
-<script src="js/bs_selftest.js?v=7.8.3"></script>
+<script src="js/bs_selftest.js?v=8.0.0"></script>
 <style>
 #bs-effect-editor-modal{position:fixed;inset:0;z-index:31000;background:rgba(4,4,4,0.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:6px}
 #bs-effect-editor-modal.hidden{display:none!important}
@@ -12267,6 +11939,11 @@ if (m) m.addEventListener("pointerdown", e => { if (e.target === m) window.close
 <button type="button" class="bsee-dd-item" role="menuitem" data-bsee-add-event="FLASH_WINDOW" onclick="closeBseeDropdowns();addEffectToEditor('TRIGGERED','FLASH_WINDOW','閃光時機')"><span>⚡ 閃光時機</span><span class="bsee-dd-sub">淨時機</span></button>
 <button type="button" class="bsee-dd-item" role="menuitem" data-bsee-add-event="MAIN_WINDOW" onclick="closeBseeDropdowns();addEffectToEditor('TRIGGERED','MAIN_WINDOW','主要階段')"><span>📜 主要階段</span><span class="bsee-dd-sub">淨時機</span></button>
 <button type="button" class="bsee-dd-item" role="menuitem" data-bsee-add-event="ON_BURST" onclick="closeBseeDropdowns();addEffectToEditor('TRIGGERED','ON_BURST','爆裂發動時')"><span>💣 爆裂發動時</span><span class="bsee-dd-sub">淨時機</span></button>
+<button type="button" class="bsee-dd-item" role="menuitem" data-bsee-add-event="AFTER_MAGIC_USED" onclick="closeBseeDropdowns();addEffectToEditor('TRIGGERED','AFTER_MAGIC_USED','魔法使用後')"><span>✨ 魔法使用後</span><span class="bsee-dd-sub">v2 時機</span></button>
+<button type="button" class="bsee-dd-item" role="menuitem" data-bsee-add-event="AFTER_BURST_DECLARED" onclick="closeBseeDropdowns();addEffectToEditor('TRIGGERED','AFTER_BURST_DECLARED','爆裂宣告時')"><span>💥 爆裂宣告時</span><span class="bsee-dd-sub">v2 時機</span></button>
+<button type="button" class="bsee-dd-item" role="menuitem" data-bsee-add-event="AFTER_TENSEI" onclick="closeBseeDropdowns();addEffectToEditor('TRIGGERED','AFTER_TENSEI','轉醒後')"><span>🔄 轉醒後 (v2)</span><span class="bsee-dd-sub">v2 時機</span></button>
+<button type="button" class="bsee-dd-item" role="menuitem" data-bsee-add-event="AFTER_GRAN_RELEASE" onclick="closeBseeDropdowns();addEffectToEditor('TRIGGERED','AFTER_GRAN_RELEASE','界放後')"><span>🌟 界放發揮後</span><span class="bsee-dd-sub">v2 時機</span></button>
+<button type="button" class="bsee-dd-item" role="menuitem" data-bsee-add-event="AFTER_CONTRACT_ADVENT" onclick="closeBseeDropdowns();addEffectToEditor('TRIGGERED','AFTER_CONTRACT_ADVENT','契約煌臨時')"><span>🔥 契約煌臨時</span><span class="bsee-dd-sub">v2 時機</span></button>
 <div class="bsee-dd-sep"></div>
 <div class="bsee-dd-group">其他效果種類</div>
 <button type="button" class="bsee-dd-item" role="menuitem" data-bsee-add-kind="CONTINUOUS" onclick="closeBseeDropdowns();addEffectToEditor('CONTINUOUS')"><span>🛡️ 常時效果</span><span class="bsee-dd-sub">常時生效</span></button>
@@ -12378,9 +12055,10 @@ if (m) m.addEventListener("pointerdown", e => { if (e.target === m) window.close
 <div id="bsee-unsup-inbox-list" class="bsee-submodal-body"></div>
 </div>
 </div>
-<script src="js/bs_engine_v2_bundle.js?v=7.8.3"></script>
-<script src="js/bs_editor.js?v=7.8.3"></script>
-<script src="js/bs_ui_bridge.js?v=7.8.3"></script>
+<script src="js/bs_shell_ui.js?v=8.0.0"></script>
+<script src="js/bs_engine_v2_bundle.js?v=8.0.0"></script>
+<script src="js/bs_editor.js?v=8.0.0"></script>
+<script src="js/bs_ui_bridge.js?v=8.0.0"></script>
 <style>
 #card-translation{z-index:33500!important}
 #card-preview{z-index:33600!important}
@@ -12779,5 +12457,22 @@ cursor:pointer!important;
   .bsds-track{height:286px}
   #pool-deck-builder .bspb2-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
+</style>
+<style id="bs-gpu-perf-v1">
+/* Step 1 GPU/Compositor Optimization: disable all stacked backdrop-filter blur passes (eliminates GPU blur cost & Chromium blue-box compositor glitch) and promote drag/flip layers */
+*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.card-controls{background:rgba(10,9,8,0.9)!important}
+.god-zone-wrapper,.openhand-zone-wrapper{background:rgba(12,11,10,0.72)!important}
+.center-divider-hud{background:rgba(12,11,10,0.84)!important}
+.hand-panel{background:rgba(12,11,10,0.78)!important}
+.hand-panel.sticky-bottom-hand{background:rgba(12,11,10,0.88)!important}
+.bs-battle-action-bar{background:linear-gradient(90deg,rgba(10,9,8,0.12) 0%,rgba(14,11,9,0.88) 14%,rgba(14,11,9,0.9) 86%,rgba(10,9,8,0.12) 100%)!important}
+#touch-drag-ghost,#core-drag-ghost{left:0;top:0;will-change:transform}
+#core-drag-ghost{filter:none!important;box-shadow:0 0 10px rgba(56,189,248,0.95)!important}
+.card.is-flipping .card-controls{visibility:hidden!important}
+.physical-core-gem{filter:none!important}
+.zero-life-shake{box-shadow:0 0 28px 6px rgba(239,68,68,0.9)!important}
+@keyframes zeroLifeShakeRed{0%,100%{transform:translate3d(0,0,0)}25%{transform:translate3d(-3px,1px,0)}75%{transform:translate3d(3px,-1px,0)}}
+@keyframes victoryPulse{0%{opacity:0.82}100%{opacity:1}}
 </style>
 </body></html>

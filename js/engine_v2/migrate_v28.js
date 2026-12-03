@@ -35,6 +35,15 @@ function normalizeScriptNode(node) {
       out[k] = deepClone(v);
     }
   }
+  if (
+    out.op === "ADD_MODIFIER" &&
+    out.modifier &&
+    out.modifier.opponentLifeLocked === true &&
+    /(?:自己|己方)(?:的)?生命值/.test(String(out.text || ""))
+  ) {
+    delete out.modifier.opponentLifeLocked;
+    out.modifier.selfLifeLocked = true;
+  }
   return out;
 }
 
@@ -65,6 +74,7 @@ function buildActivation(ef) {
     ["fromHandAccel", "fromHandAccel"],
     ["fromHandChange", "fromHandChange"],
     ["fromOpenhandTrigger", "fromOpenhand"],
+    ["fromOpenhandMagic", "fromOpenhandMagic"],
     ["fromTrashTrigger", "fromTrash"],
     ["fromTrashFlash", "fromTrashFlash"],
     ["fromSoulState", "fromSoulState"],
@@ -73,7 +83,10 @@ function buildActivation(ef) {
     ["inTrash", "inTrash"],
     ["handUsable", "handUsable"],
     ["openhandOnly", "openhandOnly"],
-    ["allowSoulState", "allowSoulState"]
+    ["allowSoulState", "allowSoulState"],
+    ["requireConfirm", "requireConfirm"],
+    ["ignoreBurstLock", "ignoreBurstLock"],
+    ["magicMainAndFlash", "magicMainAndFlash"]
   ];
   for (const [src, dst] of mapBool) {
     if (ef[src] !== undefined) act[dst] = ef[src];
@@ -96,7 +109,7 @@ const CONDITION_KEYS = [
   "allyFilterType", "allyMinBaseCost", "allyMinCost", "allyRequireBrave",
   "milledBy", "milledByColor", "milledByFamily", "milledByName", "milledByType",
   "revealedBy", "revealedByColor", "revealedByName", "revealDest",
-  "freeCastOnLifeReduced", "repeatOnCount", "refinedDeck"
+  "freeCastOnLifeReduced", "repeatOnCount", "refinedDeck", "byOpponentOnly"
 ];
 
 function buildConditions(ef) {
@@ -234,26 +247,42 @@ function applyLegacy13DataPatches(cardNumber, rawEffects) {
     });
   }
 
-  if (cardNumber === "BS62-CX01" && !out.some(e => e.events?.includes("AFTER_TRASH_CORE_TO_SPIRIT"))) {
-    out.push({
-      schema: 28,
-      kind: "TRIGGERED",
-      events: ["AFTER_TRASH_CORE_TO_SPIRIT"],
-      header: "【魂狀態】【契約煌臨元】/【Spirit】Lv1・Lv2『廢棄區Core以緋炎效果置於Spirit上時』",
-      minLv: 0,
-      fromSoulState: true,
-      fromAdventSource: true,
-      allyFilterFamily: ["緋炎"],
-      noStack: true,
-      script: {
-        op: "MODIFY_COUNTER",
-        owner: "self",
-        stat: "count",
-        delta: 1,
-        optional: false,
-        text: "〔不能重複〕自己廢棄區的Core以自己持有系統：「緋炎」的效果放置在Spirit上時，自己計數值須+1。"
-      }
-    });
+  if (cardNumber === "BS62-CX01") {
+    if (!out.some(e => e.events?.includes("AFTER_TRASH_CORE_TO_SPIRIT"))) {
+      out.push({
+        schema: 28,
+        kind: "TRIGGERED",
+        events: ["AFTER_TRASH_CORE_TO_SPIRIT"],
+        header: "【魂狀態】【契約煌臨元】/【Spirit】Lv1・Lv2『廢棄區Core以緋炎效果置於Spirit上時』",
+        minLv: 0,
+        fromSoulState: true,
+        fromAdventSource: true,
+        allyFilterFamily: ["緋炎"],
+        noStack: true,
+        script: {
+          op: "MODIFY_COUNTER",
+          owner: "self",
+          stat: "count",
+          delta: 1,
+          optional: false,
+          text: "〔不能重複〕自己廢棄區的Core以自己持有系統：「緋炎」的效果放置在Spirit上時，自己計數值須+1。"
+        }
+      });
+    }
+    if (!out.some(e => e.modifier?.bpClashCoresToTrash)) {
+      out.push({
+        schema: 28,
+        kind: "CONTINUOUS",
+        header: "【魂狀態】【契約煌臨元】/【Spirit】Lv1・Lv2（純紅BP比拼破壞Core進廢棄區）",
+        minLv: 0,
+        fromSoulState: true,
+        fromAdventSource: true,
+        modifier: {
+          bpClashCoresToTrash: { winnerMonoColor: "紅" }
+        },
+        text: "對手被自己純紅色Spirit以BP比拼破壞的Spirit上全部Core須放置在廢棄區。"
+      });
+    }
   }
 
   if (cardNumber === "BS66-CX01" && !out.some(e => e.events?.includes("AFTER_OWN_COUNT_INCREASED"))) {
@@ -503,6 +532,9 @@ export function migrateCardV28ToV2(rawCard) {
   if (rawCard.mirageCost !== undefined) card.mirageCost = rawCard.mirageCost;
   if (rawCard.mirageReduction !== undefined) card.mirageReduction = rawCard.mirageReduction;
   if (rawCard.braveBp !== undefined) card.braveBp = rawCard.braveBp;
+  if (rawCard.summonCondition !== undefined) card.summonCondition = deepClone(rawCard.summonCondition);
+  if (rawCard.braveCondition !== undefined) card.braveCondition = deepClone(rawCard.braveCondition);
+  if (rawCard.isTwinBrave !== undefined) card.isTwinBrave = Boolean(rawCard.isTwinBrave);
 
   return card;
 }

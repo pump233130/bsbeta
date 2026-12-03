@@ -66,7 +66,9 @@ const EVENT_OPTIONS = [
 ["AFTER_CARD_MOVED", "卡牌移動後 (AFTER_CARD_MOVED)"],
 ["AFTER_BRAVE_ATTACHED", "合體時 (AFTER_BRAVE_ATTACHED)"],
 ["AFTER_BURST_SET", "爆裂設置時 (AFTER_BURST_SET)"],
-["AFTER_MIRAGE_SET", "幻境設置時 (AFTER_MIRAGE_SET)"]
+["AFTER_MIRAGE_SET", "幻境設置時 (AFTER_MIRAGE_SET)"],
+["AFTER_MAGIC_USED", "魔法卡使用後 (AFTER_MAGIC_USED)"],
+["AFTER_BURST_DECLARED", "爆裂宣告翻開時 (AFTER_BURST_DECLARED)"]
 ])
 ];
 const BURST_CONDITION_OPTIONS = [
@@ -81,6 +83,12 @@ const BURST_CONDITION_OPTIONS = [
 ["OPP_HAND_INCREASED", "對手手牌增加後"],
 ["OPP_TO_OPENHAND", "對手以效果放卡至手元區後 (OPP_TO_OPENHAND)"],
 ["OWN_SPIRIT_BLOCKED", "自己 Spirit 被阻擋時"],
+...(window.BSEngineV2?.V2_EDITOR_EXTRA_BURST_CONDITIONS || [
+["OPP_DEPLOY_EFFECT", "對手僅『配置時』發揮後 (OPP_DEPLOY_EFFECT)"],
+["OWN_SPIRIT_DESTROYED_OR_BLOCKED", "自己 Spirit 被破壞／消滅或被阻擋後 (OWN_SPIRIT_DESTROYED_OR_BLOCKED)"],
+["ALLY_DESTROYED_BY_OPP", "自己 Spirit 因對手效果被破壞後 (ALLY_DESTROYED_BY_OPP)"],
+["OPP_MAGIC_USED", "對手使用魔法卡後 (OPP_MAGIC_USED)"]
+]),
 ["ANY", "任意時機（手動翻開）"]
 ];
 const REPLACE_EVENTS = [
@@ -111,7 +119,11 @@ const NODE_TYPE_OPTIONS = [
 ["CTRL:CHOOSE", "🔀 玩家多選一分支 (CHOOSE)"],
 ["CTRL:REPEAT", "🔁 重複執行 (REPEAT)"],
 ["CTRL:DERIVED_BARRIER", "⏳ 這個效果發揮後：先結算派生效果 (DERIVED_BARRIER)"],
-["CTRL:TRAILING_MOD", "🛡️ 尾句強化：計數/條件時不可防止或無色 (TRAILING_MOD)"]
+["CTRL:TRAILING_MOD", "🛡️ 尾句強化：計數/條件時不可防止或無色 (TRAILING_MOD)"],
+...(window.BSEngineV2?.V2_EDITOR_EXTRA_NODES || [
+["OP:BP_COMPARE", "⚔️ BP 比拼破壞敗者 (BP_COMPARE)"],
+["CTRL:PARAM_OVERRIDE", "🏷️ 前置改寫數值：寫有的 X 變更為 Y (PARAM_OVERRIDE)"]
+])
 ];
 const ZONES_LIST = [
 ["field", "場上(field)"], ["god", "創界神(god)"], ["hand", "手牌(hand)"],
@@ -487,6 +499,7 @@ text: "【界放:1】自己創界神 Nexus 上 1 個 Core 移至自身，達成�
 };
 if (op === "MOVE_SOUL_CORE") return { op: "MOVE_SOUL_CORE", fromZones: ["reserve", "trash"], toZone: "count", optional: true, text: "將魂 Core 移至計數區" };
 if (op === "CHANGE_SWAP") return { op: "CHANGE_SWAP", targetQuery: makeDefaultQuery("self"), refreshNew: true, optional: true, text: "以回復狀態與場上 Spirit 替換" };
+if (op === "BP_COMPARE") return { op: "BP_COMPARE", ownQuery: { card: "$self" }, oppQuery: makeDefaultQuery("opponent"), optional: true, text: "與對手 1 張 Spirit 進行 BP 比拼並破壞敗者" };
 if (op === "CONTROL_FLOW_PHASE") return { op: "CONTROL_FLOW_PHASE", action: "end_attack_step", optional: false, text: "結束攻擊階段" };
 if (op === "MANUAL_REMIND") return { op: "MANUAL_REMIND", message: "請手動結算此效果（僅於手動兜底開關 ON 時提醒）", optional: false, text: "手動結算提醒" };
 return { op: "REORDER_CARDS", owner: "self", zone: "deck", position: "top", count: 3, dest: "top", optional: false, text: "查看自己卡組上方 3 張卡牌並依任意順序放回卡組頂" };
@@ -927,7 +940,8 @@ BEFORE_CARD_LEAVE_FIELD: "離場前", BEFORE_LIFE_REDUCE: "扣血前", BEFORE_MA
 ...(window.BSEngineV2?.V2_EDITOR_EXTRA_EVENT_SHORTS || {
 AFTER_TENSEI: "轉醒後", AFTER_CONTRACT_ADVENT: "契約煌臨時", AFTER_GRAN_RELEASE: "界放後",
 AFTER_CARD_ANNIHILATED: "消滅時", AFTER_CARD_LEFT_FIELD: "離場時", AFTER_CARD_MOVED: "移動後",
-AFTER_BRAVE_ATTACHED: "合體時", AFTER_BURST_SET: "爆裂設置時", AFTER_MIRAGE_SET: "幻境設置時"
+AFTER_BRAVE_ATTACHED: "合體時", AFTER_BURST_SET: "爆裂設置時", AFTER_MIRAGE_SET: "幻境設置時",
+AFTER_MAGIC_USED: "魔法使用後", AFTER_BURST_DECLARED: "爆裂宣告時"
 })
 };
 const ZONE_SHORT_MAP = {
@@ -972,7 +986,13 @@ const EFFECT_FLAG_DEFS = [
 ["requireSoulCore", "🔴 需持有魂 Core (requireSoulCore)", "🔴 需魂Core"],
 ["requireNexusBrave", "🏛️ 需與 Nexus 合體 (requireNexusBrave)", "🏛️ 需Nexus合體"],
 ["allowSoulState", "👻 允許含魂狀態對象 (allowSoulState)", "👻 含魂狀態"],
-["selfOnlyExhaust", "🌀 僅限此卡自身疲勞 (selfOnlyExhaust)", "🌀 僅自身疲勞"]
+["selfOnlyExhaust", "🌀 僅限此卡自身疲勞 (selfOnlyExhaust)", "🌀 僅自身疲勞"],
+["requireConfirm", "✅ 強制彈出確認提示 (requireConfirm)", "✅ 確認彈窗"],
+["fromOpenhandMagic", "🖐️ 手元區可使用魔法 (fromOpenhandMagic)", "🖐️ 手元魔法"],
+["freeCastOnLifeReduced", "🩸 生命減少時免費施放 (freeCastOnLifeReduced)", "🩸 扣血免費"],
+["byOpponentOnly", "🎯 僅限對手效果觸發 (byOpponentOnly)", "🎯 僅對手觸發"],
+["ignoreBurstLock", "💥 無視爆裂封鎖發動 (ignoreBurstLock)", "💥 無視封爆"],
+["magicMainAndFlash", "✨ 魔法 Main/Flash 雙時機 (magicMainAndFlash)", "✨ Main/Flash"]
 ])
 ];
 function makeSvgArrow() {
@@ -1122,6 +1142,19 @@ if (nonFieldZones.length) parts.push(nonFieldZones.map(z => ZONE_SHORT_MAP[z] ||
 if (Array.isArray(q.types) && q.types.length) parts.push(q.types.map(t => TYPE_SHORT_MAP[t] || t).slice(0, 4).join("/"));
 else if (!nonFieldZones.length && Array.isArray(q.zones) && q.zones.length) parts.push(q.zones.map(z => ZONE_SHORT_MAP[z] || z).slice(0, 2).join("/"));
 return parts.join("") || "目標卡";
+}
+function summarizeWhileAttackingShort(wa, selfAttackingOnly) {
+if (selfAttackingOnly || wa === true || (wa && typeof wa === "object" && wa.selfOnly)) return "自身攻擊期間";
+if (!wa || typeof wa !== "object") return "";
+return `${summarizeQueryShort(wa)}攻擊期間`;
+}
+function openWhileAttackingPopover(anchor, wa, selfAttackingOnly, onApply) {
+const initQ = (selfAttackingOnly || wa === true)
+? { selfOnly: true }
+: (wa && typeof wa === "object" ? deepClone(wa) : { owner: "self", types: ["spirit"] });
+openQuickQueryFilterPopover(anchor, initQ, (nq) => {
+onApply(nq && nq.selfOnly ? true : nq);
+});
 }
 function summarizeModifierShort(mod) {
 if (!mod || typeof mod !== "object") return "持續效果";
@@ -6773,7 +6806,12 @@ const ACTION_PALETTE_ITEMS = [
 { cat: "adv", title: "💎 覆寫標誌顏色與數量（例：變為 5 個藍色標誌）", desc: "ADD_MODIFIER：overrideSymbolColors = 藍5", kw: "標誌 5個 藍色 覆寫 overrideSymbolColors setSymbols cb16 トランザム", makeNode: () => ({ op: "ADD_MODIFIER", scope: "battle", targetQuery: { card: "$self" }, modifier: { overrideSymbolColors: ["藍", "藍", "藍", "藍", "藍"] }, optional: false, text: "這次戰鬥期間，這張Spirit的標誌變為5個藍色標誌" }) },
 { cat: "base", title: "↩️ 對手手元區 1 張返回卡組最下方", desc: "MOVE_CARDS：對手 openhand ➔ deck_bottom", kw: "手元 openhand 回底 卡組最下方 bs69 劍獸", makeNode: () => ({ op: "MOVE_CARDS", query: { owner: "opponent", zones: ["openhand"], count: 1 }, to: { owner: "card_owner", zone: "deck_bottom" }, optional: true, text: "對手手元區 1 張卡牌返回卡組最下方" }) },
 { cat: "adv", title: "🚫 戰鬥期間封鎖對手使用與手元區同 Cost 卡牌", desc: "ADD_MODIFIER (全域)：lockEnemyOpenhandCosts (BS69-X04)", kw: "手元 同cost 封鎖 lockEnemyOpenhandCosts bs69 界放", makeNode: () => ({ op: "ADD_MODIFIER", scope: "battle", modifier: { lockEnemyOpenhandCosts: true }, optional: false, text: "這次戰鬥期間，對手不可使用與對手手元區相同Cost的卡牌" }) },
-{ cat: "adv", title: "🚫 戰鬥期間對手不可使用手牌中的卡牌", desc: "ADD_MODIFIER (全域)：noHandUse (BS47-074)", kw: "禁手牌 不可使用手牌 noHandUse 星讀 bs47", makeNode: () => ({ op: "ADD_MODIFIER", scope: "battle", modifier: { noHandUse: true }, optional: false, text: "這次戰鬥期間，對手不可使用手牌中的卡牌" }) }
+{ cat: "adv", title: "🚫 戰鬥期間對手不可使用手牌中的卡牌", desc: "ADD_MODIFIER (全域)：noHandUse (BS47-074)", kw: "禁手牌 不可使用手牌 noHandUse 星讀 bs47", makeNode: () => ({ op: "ADD_MODIFIER", scope: "battle", modifier: { noHandUse: true }, optional: false, text: "這次戰鬥期間，對手不可使用手牌中的卡牌" }) },
+{ cat: "adv", title: "⚔️ BP 比拼破壞敗者 (BP_COMPARE)", desc: "BP_COMPARE：己方與對手 Spirit BP 比拼並破壞敗者", kw: "bp 比拼 破壞 決鬥 compare", makeNode: () => makeDefaultNode("OP:BP_COMPARE") },
+{ cat: "tpl", title: "✨ 魔法〈Main/Flash〉含派生隔離與確認彈窗", desc: "TRIGGERED (MAIN_WINDOW/FLASH_WINDOW) + DERIVED_BARRIER + requireConfirm", kw: "魔法 magic main flash 派生 確認彈窗", makeEffect: () => ({ schema: 28, customEdited: true, kind: "TRIGGERED", events: ["MAIN_WINDOW", "FLASH_WINDOW"], header: "〈Main / Flash〉魔法效果", requireConfirm: true, magicMainAndFlash: true, script: { type: "SEQ", nodes: [{ op: "MOVE_CARDS", query: { owner: "opponent", zones: ["field"], types: ["spirit"], count: 1 }, to: { owner: "card_owner", zone: "trash", reason: "destroy" }, optional: false, text: "破壞對手 1 張 Spirit" }, { type: "DERIVED_BARRIER", text: "這個效果發揮後" }, { op: "MOVE_CARDS", query: { owner: "self", zones: ["deck"], position: "top", count: 1 }, to: { owner: "self", zone: "hand" }, optional: false, text: "抽 1 張牌" }] } }) },
+{ cat: "tpl", title: "🖐️ 手元區魔法發動範本（無視禁手牌）", desc: "TRIGGERED (FLASH_WINDOW) + fromOpenhandMagic + requireConfirm", kw: "手元 openhand 魔法 magic 無視禁手牌", makeEffect: () => ({ schema: 28, customEdited: true, kind: "TRIGGERED", events: ["FLASH_WINDOW"], header: "〈Flash〉手元區魔法", fromOpenhandMagic: true, requireConfirm: true, script: { op: "ADD_MODIFIER", scope: "battle", targetQuery: { owner: "self", zones: ["field"], types: ["spirit"], count: 1 }, modifier: { bpDelta: 5000 }, optional: false, text: "這次戰鬥期間，自己 1 張 Spirit BP +5000" } }) },
+{ cat: "tpl", title: "💥 爆裂觸發範本（對手使用魔法後＋派生隔離）", desc: "TRIGGERED (ON_BURST) + OPP_MAGIC_USED + DERIVED_BARRIER", kw: "爆裂 burst 魔法後 opp_magic_used 派生 確認", makeEffect: () => ({ schema: 28, customEdited: true, kind: "TRIGGERED", events: ["ON_BURST"], burstCondition: "OPP_MAGIC_USED", header: "【爆裂：對手使用魔法卡後】", requireConfirm: true, script: { type: "SEQ", nodes: [{ op: "MOVE_CARDS", query: { owner: "opponent", zones: ["field"], types: ["spirit"], count: 1 }, to: { owner: "card_owner", zone: "trash", reason: "destroy" }, optional: false, text: "破壞對手 1 張 Spirit" }, { type: "DERIVED_BARRIER", text: "這個效果發揮後" }, { op: "MOVE_CARDS", query: { card: "$self" }, to: { owner: "self", zone: "field", reason: "summon", freePlay: true }, optional: true, text: "這張卡無需支付 Cost 召喚" }] } }) },
+{ cat: "tpl", title: "🚫 攔截無效化對手魔法 (BEFORE_MAGIC_RESOLVE)", desc: "INTERRUPT (BEFORE_MAGIC_RESOLVE) + cancelMagic", kw: "攔截 無效 魔法 cancelMagic interrupt 反制", makeEffect: () => ({ schema: 28, customEdited: true, kind: "INTERRUPT", event: "BEFORE_MAGIC_RESOLVE", header: "『對手魔法解決前攔截』", modifier: { cancelMagic: true }, text: "無效化對手的魔法卡效果" }) }
 ];
 window.openActionCommandPalette = function (efIdxOrCustom = null) {
 const isCustom = efIdxOrCustom && typeof efIdxOrCustom === "object" && typeof efIdxOrCustom.onPick === "function";
