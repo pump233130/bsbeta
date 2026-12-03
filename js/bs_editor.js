@@ -56,7 +56,18 @@ const EVENT_OPTIONS = [
 ["ON_MILLED_FROM_DECK", "從卡組被破棄／捨棄時 (ON_MILLED_FROM_DECK)"],
 ["ON_DISCARDED_FROM_HAND", "手牌被效果破棄／捨棄時 (ON_DISCARDED_FROM_HAND)"],
 ["AFTER_OWN_HAND_OR_DECK_TO_TRASH", "自己手牌／卡組有卡放至廢棄區時 (AFTER_OWN_HAND_OR_DECK_TO_TRASH)"],
-["ON_REVEALED_FROM_DECK", "從卡組被公開時 (ON_REVEALED_FROM_DECK)"]
+["ON_REVEALED_FROM_DECK", "從卡組被公開時 (ON_REVEALED_FROM_DECK)"],
+...(window.BSEngineV2?.V2_EDITOR_EXTRA_EVENTS || [
+["AFTER_TENSEI", "轉醒後 (AFTER_TENSEI)"],
+["AFTER_CONTRACT_ADVENT", "契約煌臨時 (AFTER_CONTRACT_ADVENT)"],
+["AFTER_GRAN_RELEASE", "界放發揮後 (AFTER_GRAN_RELEASE)"],
+["AFTER_CARD_ANNIHILATED", "這張卡消滅時 (AFTER_CARD_ANNIHILATED)"],
+["AFTER_CARD_LEFT_FIELD", "離開場上時 (AFTER_CARD_LEFT_FIELD)"],
+["AFTER_CARD_MOVED", "卡牌移動後 (AFTER_CARD_MOVED)"],
+["AFTER_BRAVE_ATTACHED", "合體時 (AFTER_BRAVE_ATTACHED)"],
+["AFTER_BURST_SET", "爆裂設置時 (AFTER_BURST_SET)"],
+["AFTER_MIRAGE_SET", "幻境設置時 (AFTER_MIRAGE_SET)"]
+])
 ];
 const BURST_CONDITION_OPTIONS = [
 ["LIFE_REDUCED", "自己生命值減少後 (LIFE_REDUCED)"],
@@ -516,15 +527,22 @@ if (saveBtn) saveBtn.disabled = true;
 return;
 }
 const chk = window.BSRuleCompiler?.validate ? window.BSRuleCompiler.validate(draftEffects) : { ok: true, errors: [] };
-if (chk.ok) {
-badge.textContent = `✅ AST 驗證通過 (${draftEffects.length} 條)`;
+let v2Chk = { valid: true, errors: [] };
+if (window.BSEngineV2?.editorEffectsToV2Card && curCardNumber) {
+const curCat = window.catalogByNumber?.get(curCardNumber) || { number: curCardNumber, name: curCardNumber, type: "Spirit" };
+v2Chk = window.BSEngineV2.editorEffectsToV2Card(curCat, draftEffects);
+}
+const allOk = Boolean(chk.ok && v2Chk.valid);
+const allErrs = [...(chk.errors || []), ...(v2Chk.errors || [])];
+if (allOk) {
+badge.textContent = `✅ AST + v2 驗證通過 (${draftEffects.length} 條)`;
 badge.style.background = "rgba(6,78,59,0.7)";
 badge.style.borderColor = "rgba(52,211,153,0.75)";
 badge.style.color = "#a7f3d0";
 if (saveBtn) saveBtn.disabled = !curCardNumber;
 } else {
-badge.textContent = `❌ 驗證失敗 (${chk.errors.length})`;
-badge.title = chk.errors.join("\n");
+badge.textContent = `❌ 驗證失敗 (${allErrs.length})`;
+badge.title = allErrs.join("\n");
 badge.style.background = "rgba(127,29,29,0.85)";
 badge.style.borderColor = "#f87171";
 badge.style.color = "#fecaca";
@@ -800,8 +818,10 @@ const num = String(cardNumber || "").trim().toUpperCase();
 const cat = window.catalogByNumber?.get(num) || (catalogEntries || []).find(c => c.number === num);
 if (!cat) return;
 curCardNumber = cat.number;
-const rawCurrent = Array.isArray(cat.structuredEffects) && cat.structuredEffects.length
-? deepClone(cat.structuredEffects)
+const rawCurrent = (Array.isArray(cat.effects) && cat.effects.length) || (Array.isArray(cat.structuredEffects) && cat.structuredEffects.length)
+? (window.BSEngineV2?.v2CardToEditorEffects
+? window.BSEngineV2.v2CardToEditorEffects(cat)
+: deepClone(cat.structuredEffects || cat.effects))
 : (window.BSRuleCompiler?.compileCard ? deepClone(window.BSRuleCompiler.compileCard(cat)) : []);
 beforeSnapshot = stripInternalKeys(rawCurrent);
 draftEffects = deepClone(beforeSnapshot);
@@ -903,7 +923,12 @@ AFTER_CARD_RETURNED_TO_DECK: "回卡組時", AFTER_ENEMY_DESTROYED: "對手被�
 AFTER_ENEMY_ATTACK_OR_BLOCK: "對手攻/防時", AFTER_ENEMY_HAND_INCREASED: "對手增手牌時",
 AFTER_ENEMY_GAIN_CORE_FROM_SPACE: "對手空間加Core", ON_MILLED_FROM_DECK: "被捨棄卡組時",
 AFTER_LIFE_REDUCED: "生命削減時", AFTER_CARD_EXHAUSTED: "疲勞時", AFTER_CARD_REFRESHED: "回復時",
-BEFORE_CARD_LEAVE_FIELD: "離場前", BEFORE_LIFE_REDUCE: "扣血前", BEFORE_MAGIC_RESOLVE: "Magic解決前"
+BEFORE_CARD_LEAVE_FIELD: "離場前", BEFORE_LIFE_REDUCE: "扣血前", BEFORE_MAGIC_RESOLVE: "Magic解決前",
+...(window.BSEngineV2?.V2_EDITOR_EXTRA_EVENT_SHORTS || {
+AFTER_TENSEI: "轉醒後", AFTER_CONTRACT_ADVENT: "契約煌臨時", AFTER_GRAN_RELEASE: "界放後",
+AFTER_CARD_ANNIHILATED: "消滅時", AFTER_CARD_LEFT_FIELD: "離場時", AFTER_CARD_MOVED: "移動後",
+AFTER_BRAVE_ATTACHED: "合體時", AFTER_BURST_SET: "爆裂設置時", AFTER_MIRAGE_SET: "幻境設置時"
+})
 };
 const ZONE_SHORT_MAP = {
 field: "場上", god: "創界神", hand: "手牌", openhand: "手元", trash: "廢棄區",
@@ -938,7 +963,17 @@ const EFFECT_FLAG_DEFS = [
 ["requireBrave", "需【合體中】", "⚔️ 需合體中"],
 ["selfAttackingOnly", "僅限自身攻擊時", "⚔️ 自身攻擊時"],
 ["noStack", "不可重複", "1× 不可重複"],
-["allyExcludeSelf", "己方觸發排除自身", "排除自身"]
+["allyExcludeSelf", "己方觸發排除自身", "排除自身"],
+...(window.BSEngineV2?.V2_EDITOR_EXTRA_FLAGS || [
+["oncePerGame", "🌟 整場對戰限 1 次 (oncePerGame)", "🌟 整場1次"],
+["oncePerPhase", "⏱️ 每階段限 1 次 (oncePerPhase)", "⏱️ 階段1次"],
+["selfOnlyLeave", "🛡️ 僅限此卡自身離場 (selfOnlyLeave)", "🛡️ 僅自身離場"],
+["soulStateMode", "👻 契約魂狀態留場置換 (soulStateMode)", "👻 魂狀態留場"],
+["requireSoulCore", "🔴 需持有魂 Core (requireSoulCore)", "🔴 需魂Core"],
+["requireNexusBrave", "🏛️ 需與 Nexus 合體 (requireNexusBrave)", "🏛️ 需Nexus合體"],
+["allowSoulState", "👻 允許含魂狀態對象 (allowSoulState)", "👻 含魂狀態"],
+["selfOnlyExhaust", "🌀 僅限此卡自身疲勞 (selfOnlyExhaust)", "🌀 僅自身疲勞"]
+])
 ];
 function makeSvgArrow() {
 const span = el("span", { className: "bsee-flow-arrow", "aria-hidden": "true" });
@@ -7392,6 +7427,11 @@ if (activeTab === "json" && jsonParseErr) return showNotice(jsonParseErr);
 const cleanAfter = stripInternalKeys(draftEffects).map(e => ({ ...e, schema: Math.max(28, Number(e?.schema || 28)), customEdited: true }));
 const chk = window.BSRuleCompiler?.validate ? window.BSRuleCompiler.validate(cleanAfter) : { ok: true, errors: [] };
 if (!chk.ok) return showNotice("AST 驗證失敗：\n" + chk.errors.join("\n"));
+if (window.BSEngineV2?.editorEffectsToV2Card) {
+const curCat = window.catalogByNumber?.get(curCardNumber) || { number: curCardNumber, name: curCardNumber, type: "Spirit" };
+const v2Chk = window.BSEngineV2.editorEffectsToV2Card(curCat, cleanAfter);
+if (!v2Chk.valid) return showNotice("v2 Schema 驗證失敗：\n" + v2Chk.errors.join("\n"));
+}
 const saveBtn = document.getElementById("bsee-save-btn");
 const stEl = document.getElementById("bsee-status-msg");
 if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "⏳ 儲存同步中…"; }
@@ -7416,6 +7456,7 @@ delete c.__bs5SuppAtkStart;
 };
 updateCatObj(window.catalogByNumber?.get(curCardNumber));
 updateCatObj((catalogEntries || []).find(c => c.number === curCardNumber));
+window.BSUIBridge?.invalidateCatalogCard?.(curCardNumber);
 const formNum = (document.getElementById("catalog-number")?.value || "").trim().toUpperCase();
 const jsonHidden = document.getElementById("catalog-structured-effects");
 if (formNum === curCardNumber && jsonHidden) jsonHidden.value = JSON.stringify(cleanAfter, null, 2);

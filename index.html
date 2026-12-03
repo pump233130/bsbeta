@@ -1892,16 +1892,18 @@ const room = window.currentRoomCode;
 const stateJson = JSON.stringify(state);
 const view = gameState.viewMode;
 const effType = state.lastActionEffect?.type || "";
-const isUrgent = URGENT_EFFECT_TYPES.has(effType) || Boolean(state.lastPhaseBanner?.id) || (state.bs5LiveHud !== undefined);
+const hasV2Urgent = Boolean(state.v2PromptHeader?.promptId || state.v2PromptResponse?.ts);
+const isUrgent = URGENT_EFFECT_TYPES.has(effType) || Boolean(state.lastPhaseBanner?.id) || (state.bs5LiveHud !== undefined) || hasV2Urgent;
 const hudSig = state.bs5LiveHud ? `${state.bs5LiveHud.ts || 1}:${state.bs5LiveHud.title || ""}` : "none";
-const effectSig = `${isUrgent ? (state.lastActionEffect?.timestamp || 0) : 0}|${state.lastShuffle?.timestamp || 0}|${state.lastLottery?.timestamp || 0}|${state.lastPhaseBanner?.id || ""}|${hudSig}`;
+const v2Sig = `${state.v2PromptHeader?.promptId || ""}:${state.v2PromptResponse?.ts || 0}`;
+const effectSig = `${isUrgent ? (state.lastActionEffect?.timestamp || 0) : 0}|${state.lastShuffle?.timestamp || 0}|${state.lastLottery?.timestamp || 0}|${state.lastPhaseBanner?.id || ""}|${hudSig}|${v2Sig}`;
 if (stateDebounceTimer && effectSig !== pendingEffectSig) {
 clearTimeout(stateDebounceTimer);
 stateDebounceTimer = null;
 flushQueuedRoomState();
 }
 pendingStatePayload = { room, stateJson, view, effectSig };
-const hasNewUrgent = effectSig !== lastFlushedEffectSig && effectSig !== "0|0|0||none";
+const hasNewUrgent = effectSig !== lastFlushedEffectSig && effectSig !== "0|0|0||none|:0";
 if (hasNewUrgent) {
 pendingEffectSig = effectSig;
 if (stateDebounceTimer) { clearTimeout(stateDebounceTimer); stateDebounceTimer = null; }
@@ -12376,7 +12378,9 @@ if (m) m.addEventListener("pointerdown", e => { if (e.target === m) window.close
 <div id="bsee-unsup-inbox-list" class="bsee-submodal-body"></div>
 </div>
 </div>
+<script src="js/bs_engine_v2_bundle.js?v=7.8.3"></script>
 <script src="js/bs_editor.js?v=7.8.3"></script>
+<script src="js/bs_ui_bridge.js?v=7.8.3"></script>
 <style>
 #card-translation{z-index:33500!important}
 #card-preview{z-index:33600!important}
@@ -12405,6 +12409,7 @@ body.bs-full-manual-mode #bs-battle-lock-bar,
 body.bs-full-manual-mode #bs-battle-action-bar,
 body.bs-full-manual-mode #bs5-standby-hud,
 body.bs-full-manual-mode #bs5-opponent-mirror-hud,
+body.bs-full-manual-mode #bsv2-prompt-overlay,
 body.bs-full-manual-mode .god-domain-inline{display:none!important}
 .god-oracle-window,
 #bs5-standby-hud .bs5-shell,
