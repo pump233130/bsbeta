@@ -1421,6 +1421,27 @@ function opMoveCards(state, catalog, node, execCtx, helpers) {
         returnedCount: inst.zone === "deck" ? affectedIds.length : undefined
       });
 
+      const companionPayload = {
+        cardId: target.id,
+        targetCardId: target.id,
+        owner: inst.owner,
+        fromZone,
+        destZone: inst.zone,
+        byOwner: execCtx.owner,
+        byOwnEffect: execCtx.owner === inst.owner,
+        sourceCardId: execCtx.sourceCardId
+      };
+      if (evType === "AFTER_SUMMON") {
+        helpers.emitEvent(state, catalog, { type: "AFTER_ALLY_SUMMON", ...companionPayload });
+        helpers.emitEvent(state, catalog, { type: "AFTER_ENEMY_SUMMON", ...companionPayload });
+        helpers.emitEvent(state, catalog, { type: "AFTER_ALLY_PLAY_OR_TURN", ...companionPayload });
+      } else if (evType === "AFTER_DEPLOY") {
+        helpers.emitEvent(state, catalog, { type: "AFTER_ALLY_DEPLOY", ...companionPayload });
+        helpers.emitEvent(state, catalog, { type: "AFTER_ALLY_PLAY_OR_TURN", ...companionPayload });
+      } else if (evType === "AFTER_BURST_SET") {
+        helpers.emitEvent(state, catalog, { type: "AFTER_OWN_BURST_SET", ...companionPayload });
+      }
+
       // Emit hand-increase event outside draw phase for opponent Burst / Triggers!
       if (inst.zone === "hand" && fromZone !== "hand" && state.phase !== "draw") {
         helpers.emitEvent(state, catalog, {

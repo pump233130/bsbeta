@@ -1166,6 +1166,18 @@ export function dispatchPhase2Command(state, command, catalog, helpers) {
         cause: "block",
         sourceCardId: command.blockerId
       });
+      helpers.emitEvent(state, catalog, {
+        type: "AFTER_ALLY_BLOCKED",
+        battleId: b.battleId,
+        cardId: b.attackerId,
+        attackerId: b.attackerId,
+        blockerId: command.blockerId,
+        owner: b.attackerPlayer,
+        byOwner: player,
+        byOwnEffect: false,
+        cause: "block",
+        sourceCardId: command.blockerId
+      });
 
       b.step = "BLOCK_TRIGGERS";
       helpers.runPostEffectSBA(state, catalog);
@@ -2106,10 +2118,27 @@ export function dispatchPhase2Command(state, command, catalog, helpers) {
       helpers.emitEvent(state, catalog, {
         type: "AFTER_BURST_SET",
         cardId: inst.id,
+        owner: player,
         byOwner: player,
         byOwnEffect: false,
         sourceCardId: inst.id
       });
+      helpers.emitEvent(state, catalog, {
+        type: "AFTER_OWN_BURST_SET",
+        cardId: inst.id,
+        owner: player,
+        byOwner: player,
+        byOwnEffect: false,
+        sourceCardId: inst.id
+      });
+
+      helpers.runPostEffectSBA(state, catalog);
+      helpers.commitStandby(state);
+
+      if (!command.holdTriggers) {
+        const drainOut = helpers.drainCurrentTriggerFrame(state, catalog, triggerOpts);
+        if (drainOut.status === "PENDING_PROMPT") return drainOut;
+      }
 
       return createActionOutcome({ status: "FULL", requestedCount: 1, actualCount: 1, affectedIds: [inst.id] });
     }

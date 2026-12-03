@@ -575,6 +575,23 @@ function requestCardLeaveField(state, catalog, req) {
     snapshot
   });
 
+  if (req.destZone === "deck" || req.destZone === "deck_bottom") {
+    emitEvent(state, catalog, {
+      eventId,
+      type: "AFTER_CARD_RETURNED_TO_DECK",
+      cardId: req.cardId,
+      targetCardId: req.cardId,
+      owner: inst.controller,
+      fromZone: inst.zone,
+      destZone: req.destZone,
+      byOwner: req.byOwner || inst.owner,
+      byOwnEffect,
+      sourceCardId: req.sourceCardId || null,
+      returnedCount: 1,
+      snapshot
+    });
+  }
+
   if (!byOwnEffect) {
     emitEvent(state, catalog, {
       eventId,
@@ -670,8 +687,8 @@ export function runPostEffectSBA(state, catalog) {
         continue;
       }
 
-      // 2. 0 BP destruction (covers both continuous aura -BP and temporary modifier -BP)
-      if (comp.effectiveBp <= 0 && (comp.type === "Spirit" || comp.type === "ContractSpirit" || comp.type === "Ultimate")) {
+      // 2. 0 BP destruction (covers both continuous aura -BP and temporary modifier -BP; skip uncataloged 0-BP cards)
+      if ((comp.baseBp > 0 || comp.braveBpBonus > 0) && comp.effectiveBp <= 0 && (comp.type === "Spirit" || comp.type === "ContractSpirit" || comp.type === "Ultimate")) {
         const res = requestCardLeaveField(state, catalog, {
           cardId: comp.id,
           destZone: "trash",
