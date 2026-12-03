@@ -807,7 +807,7 @@ color:#f4dfb0;
 </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="js/bs_core.js?v=8.0.0"></script>
+<script src="js/bs_core.js?v=8.0.1"></script>
 <script type="module">
 import {
 initializeApp,
@@ -1092,6 +1092,7 @@ window.catalogByImage = window.catalogByImage || new Map();
 window.catalogByKey = window.catalogByKey || new Map();
 for (const c of fetched) {
 window.catalogByNumber.set(c.number, c);
+window.BSUIBridge?.invalidateCatalogCard?.(c.number);
 if (c.image) window.catalogByImage.set(c.image, c);
 if (c.imageKey) window.catalogByKey.set(c.imageKey, c);
 for (const ak of (c.imageKeys || [])) window.catalogByKey.set(ak, c);
@@ -3743,6 +3744,7 @@ await new Promise(resolve=>setTimeout(resolve,0));
 }
 if(version!==catalogKeysVersion)return;
 window.catalogByNumber=byNumber;window.catalogByImage=byImage;window.catalogByKey=byKey;
+window.BSUIBridge?.invalidateCatalogCard?.();
 Object.values(gameState.cards).forEach(c=>{
 const cn=String(c.catalogNumber||"").trim().toUpperCase();
 if(!c.imgBase64 && cn && byNumber.get(cn)?.image){
@@ -4273,12 +4275,14 @@ spark.animate([
 ], { duration: 540 + Math.random() * 300, delay: Math.random() * 50, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "both" }).onfinish = () => spark.remove();
 }
 }
+window.playAdventExplosionEffect = playAdventExplosionEffect;
 function announceAdventExplosion(cardId, colors) {
 const timestamp = Math.max(Date.now(), (gameState.lastActionEffect?.timestamp || 0) + 1);
 gameState.lastActionEffect = { type: "adventExplosion", cardId, colors, timestamp };
 lastSeenActionEffectTime = timestamp;
 playAdventExplosionEffect(cardId, colors);
 }
+window.announceAdventExplosion = announceAdventExplosion;
 window.closeAdventConfirmModal = function () {
 pendingAdventDrop = null;
 document.getElementById("advent-confirm-modal")?.classList.add("hidden");
@@ -4373,7 +4377,7 @@ yesBtn.innerText = !soulOk ? "🚫 魂Core 不足（已在廢棄區）"
 yesBtn.onclick = () => {
 const info = pendingAdventDrop;
 closeAdventConfirmModal();
-if (info) performAdvent(info.cardId, info.targetId, info.moveReserveCores || 0);
+if (info) (window.performAdvent || performAdvent)(info.cardId, info.targetId, info.moveReserveCores || 0);
 };
 }
 return true;
@@ -4569,6 +4573,7 @@ card.rx = host.rx; card.ry = host.ry;
 card.rotation = rot;
 }
 }
+window.layoutAdvents = layoutAdvents;
 function updateMiniAdventRelease(el, card) {
 const hasSources = !!(card && card.zone?.startsWith("field-") && adventChildren(card).length > 0 && !card.isFaceDown);
 el.classList.toggle("has-advent-release", hasSources);
@@ -4777,6 +4782,7 @@ if (badge && badge.textContent !== `回合 ${count}`) {
 badge.textContent = `回合 ${count}`;
 }
 }
+window.updateTurnCounterUI = updateTurnCounterUI;
 function playYourTurnHighlight(targetPlayer, turnNum) {
 if (window.__bsSandboxSilent) return;
 if (!["p1", "p2"].includes(targetPlayer)) return;
@@ -4801,6 +4807,7 @@ banner.remove();
 yourTurnTimers[targetPlayer] = null;
 }, 1000);
 }
+window.playYourTurnHighlight = playYourTurnHighlight;
 window.endTurnPhase = function () {
 gameState.usedEffectsTurn = {};
 gameState.turnCount = (parseInt(gameState.turnCount, 10) || 1) + 1;
@@ -4940,6 +4947,7 @@ mote.animate([
 ], { duration: 750 + Math.random() * 350, delay: Math.random() * 180, easing: "ease-out", fill: "both" }).onfinish = () => mote.remove();
 }
 }
+window.playGrandwalkerSacredEffect = playGrandwalkerSacredEffect;
 function announceGrandwalkerSacred(cardId, colors) {
 const timestamp = Math.max(Date.now(), (gameState.lastActionEffect?.timestamp || 0) + 1);
 gameState.lastActionEffect = { type: "godSacredDeploy", cardId, colors, timestamp };
@@ -5611,12 +5619,14 @@ orb.remove();
 revealCard();
 };
 }
+window.playManifestCrossStarEffect = playManifestCrossStarEffect;
 function announceManifestCrossStar(cardId, colors, godCardId = null) {
 const timestamp = Math.max(Date.now(), (gameState.lastActionEffect?.timestamp || 0) + 1);
 gameState.lastActionEffect = { type: "manifestCrossStar", cardId, godCardId, colors, timestamp };
 lastSeenActionEffectTime = timestamp;
 playManifestCrossStarEffect(cardId, colors, godCardId);
 }
+window.announceManifestCrossStar = announceManifestCrossStar;
 function executeManifest(cardId, godCardId) {
 cancelManifestSelection();
 const card = gameState.cards[cardId];
@@ -5795,7 +5805,7 @@ showNotice("無法發動【顕現】：\n" + reasons.join("\n"));
 return;
 }
 if (check.payableGods.length === 1) {
-executeManifest(card.id, check.payableGods[0].id);
+(window.__bsExecuteManifest || executeManifest)(card.id, check.payableGods[0].id);
 } else {
 startManifestGodSelection(card, check.payableGods);
 }
@@ -5807,7 +5817,7 @@ if (cardEl && pendingManifestSelection.candidateIds.includes(cardEl.id)) {
 e.preventDefault();
 e.stopImmediatePropagation();
 const { cardId } = pendingManifestSelection;
-executeManifest(cardId, cardEl.id);
+(window.__bsExecuteManifest || executeManifest)(cardId, cardEl.id);
 }
 }, true);
 document.addEventListener("keydown", e => {
@@ -7184,6 +7194,7 @@ wrap.animate([
 { transform: "translate(-50%, -50%) scale(1.32) rotate(225deg)", opacity: 0 }
 ], { duration: 920, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }).onfinish = () => wrap.remove();
 }
+window.playMagicCastEffect = playMagicCastEffect;
 window.triggerMagicCastEffect = function (cardId) {
 const card = gameState.cards[cardId];
 if (!card) return;
@@ -8258,7 +8269,11 @@ refreshPlayPaymentUI();
 window.__bsBypassPlayPayment = true;
 try {
 if (st.options?.__braveCombineHostId) {
+if (!window.isFullManualMode?.() && typeof window.BSUIBridge?.attachBraveV2 === "function") {
+window.BSUIBridge.attachBraveV2(st.cardId, st.options.__braveCombineHostId, { paidCost: 0 });
+} else {
 executeCombineBraveCore(st.cardId, st.options.__braveCombineHostId, true);
+}
 } else {
 moveCardToZone(st.cardId, st.targetZone, st.options || {});
 }
@@ -8442,7 +8457,11 @@ if (info) {
 window.__bsBypassPlayPayment = true;
 try {
 if (info.options?.__braveCombineHostId) {
+if (!window.isFullManualMode?.() && typeof window.BSUIBridge?.attachBraveV2 === "function") {
+window.BSUIBridge.attachBraveV2(info.cardId, info.options.__braveCombineHostId, { paidCost: 0 });
+} else {
 executeCombineBraveCore(info.cardId, info.options.__braveCombineHostId, true);
+}
 } else {
 moveCardToZone(info.cardId, info.targetZone, info.options || {});
 }
@@ -8506,10 +8525,14 @@ card &&
 card.zone === targetZone &&
 targetZone.startsWith("field-") &&
 (prevZone.startsWith("hand-") || prevZone.startsWith("zone-openhand-")) &&
-/^magic$/i.test(String(lookupCatalog(card)?.type || "").trim()) &&
-typeof window.triggerMagicCastEffect === "function"
+/^magic$/i.test(String(lookupCatalog(card)?.type || "").trim())
 ) {
+if (typeof window.triggerMagicCastEffect === "function") {
 setTimeout(() => window.triggerMagicCastEffect(id), 80);
+}
+if (!options?.__v2Direct && typeof window.onBs6MagicCastResolved === "function") {
+window.onBs6MagicCastResolved(id);
+}
 }
 }, { id: "playPay:afterMove", priority: 50 });
 BSHookRegistry.register("ui:afterUpdate", () => {
@@ -8722,7 +8745,10 @@ if (info) {
 if (info.customCfg?.forceFaceUp && gameState.cards[info.cardId]) {
 gameState.cards[info.cardId].isFaceDown = false;
 }
-startPlayPayment(info.cardId, info.targetZone, info.options, info.calc.actual);
+const nextOpts = (info.customCfg?.forceFaceUp && String(info.targetZone || "").startsWith("zone-burst-"))
+? { ...(info.options || {}), asMirage: true, paidCost: 0 }
+: (info.options || {});
+startPlayPayment(info.cardId, info.targetZone, nextOpts, info.calc.actual);
 }
 };
 }
@@ -8733,8 +8759,11 @@ freeBtn.onclick = () => {
 const info = pendingPlayConfirm;
 closePlayPayConfirmModal();
 if (info) {
+const freeOpts = String(info.targetZone || "").startsWith("zone-burst-")
+? { ...(info.options || {}), asBurst: true, asMirage: false }
+: (info.options || {});
 window.__bsBypassPlayPayment = true;
-try { moveCardToZone(info.cardId, info.targetZone, info.options || {}); } finally { window.__bsBypassPlayPayment = false; }
+try { moveCardToZone(info.cardId, info.targetZone, freeOpts); } finally { window.__bsBypassPlayPayment = false; }
 }
 };
 }
@@ -9130,6 +9159,7 @@ if (newlyAddedCardId && newTileRef) {
 requestAnimationFrame(() => animateRevealSingleCardEnter(owner, newTileRef));
 }
 }
+window.renderRevealWindow = renderRevealWindow;
 window.openEffectRevealWindow = function (owner, cardIds, effectMode) {
 if (!Array.isArray(cardIds) || !cardIds.length) return;
 const dk = gameState[`${owner}Deck`] || [];
@@ -11260,6 +11290,7 @@ el.append(revBtn);
 revBtn?.remove();
 }
 }
+window.updateCardSoulStateVisual = updateCardSoulStateVisual;
 const previewReviveBtn = document.createElement("button");
 previewReviveBtn.id = "preview-revive-btn";
 previewReviveBtn.type = "button";
@@ -11467,7 +11498,7 @@ const m = document.getElementById("bs-verif-lab-modal");
 if (m) m.addEventListener("pointerdown", e => { if (e.target === m) window.closeVerificationLabModal(); });
 })();
 </script>
-<script src="js/bs_selftest.js?v=8.0.0"></script>
+<script src="js/bs_selftest.js?v=8.0.1"></script>
 <style>
 #bs-effect-editor-modal{position:fixed;inset:0;z-index:31000;background:rgba(4,4,4,0.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:6px}
 #bs-effect-editor-modal.hidden{display:none!important}
@@ -12055,10 +12086,10 @@ if (m) m.addEventListener("pointerdown", e => { if (e.target === m) window.close
 <div id="bsee-unsup-inbox-list" class="bsee-submodal-body"></div>
 </div>
 </div>
-<script src="js/bs_shell_ui.js?v=8.0.0"></script>
-<script src="js/bs_engine_v2_bundle.js?v=8.0.0"></script>
-<script src="js/bs_editor.js?v=8.0.0"></script>
-<script src="js/bs_ui_bridge.js?v=8.0.0"></script>
+<script src="js/bs_shell_ui.js?v=8.0.1"></script>
+<script src="js/bs_engine_v2_bundle.js?v=8.0.1"></script>
+<script src="js/bs_editor.js?v=8.0.1"></script>
+<script src="js/bs_ui_bridge.js?v=8.0.1"></script>
 <style>
 #card-translation{z-index:33500!important}
 #card-preview{z-index:33600!important}
